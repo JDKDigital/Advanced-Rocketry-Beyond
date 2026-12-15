@@ -31,6 +31,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.GameType;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -162,6 +164,45 @@ public final class ProcessingTests {
                         && enriched.flowing.get().is(FluidTags.LAVA)
                         && enriched.block.get().defaultBlockState().getLightEmission() == 15,
                 "Enriched lava must burn like lava and illuminate its surroundings");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void mostSpecificMatchingRecipeWins(GameTestHelper helper) {
+        var single = new RecipeHolder<>(
+                ResourceLocation.fromNamespaceAndPath("adv_rocketry", "test/single_quartz"),
+                new ProcessingRecipe(
+                        MachineType.PRECISION_LASER_ETCHER,
+                        20,
+                        20,
+                        List.of(SizedIngredient.of(Items.QUARTZ, 1)),
+                        List.of(),
+                        List.of(ProcessingOutput.of(Items.PAPER, 1))));
+        var combined = new RecipeHolder<>(
+                ResourceLocation.fromNamespaceAndPath("adv_rocketry", "test/combined_quartz"),
+                new ProcessingRecipe(
+                        MachineType.PRECISION_LASER_ETCHER,
+                        20,
+                        20,
+                        List.of(
+                                SizedIngredient.of(Items.QUARTZ, 1),
+                                SizedIngredient.of(Items.REDSTONE, 1),
+                                SizedIngredient.of(Items.GOLD_INGOT, 1)),
+                        List.of(),
+                        List.of(ProcessingOutput.of(Items.BOOK, 1))));
+        var recipes = List.of(single, combined);
+        var everything = new ProcessingInput(
+                MachineType.PRECISION_LASER_ETCHER,
+                List.of(new ItemStack(Items.QUARTZ), new ItemStack(Items.REDSTONE), new ItemStack(Items.GOLD_INGOT)),
+                List.of());
+        var quartzOnly = new ProcessingInput(
+                MachineType.PRECISION_LASER_ETCHER, List.of(new ItemStack(Items.QUARTZ)), List.of());
+        helper.assertTrue(
+                ProcessingRecipe.select(recipes, everything, helper.getLevel()) == combined,
+                "A recipe whose inputs are a subset of another's must not win when the larger recipe can run");
+        helper.assertTrue(
+                ProcessingRecipe.select(recipes, quartzOnly, helper.getLevel()) == single,
+                "The single-input recipe must still run when only its input is present");
         helper.succeed();
     }
 

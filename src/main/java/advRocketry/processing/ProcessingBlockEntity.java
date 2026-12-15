@@ -150,18 +150,15 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         if (recipe == null && dynamicRecipe != null) reset();
         if (recipe == null) {
             if (level.getGameTime() % 20 != 0) return;
-            ProcessingInput input = input();
-            for (RecipeHolder<ProcessingRecipe> holder :
-                    level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get())) {
-                if (ProcessingRecipe.enabled(holder.id()) && holder.value().matches(input, level)) {
-                    recipe = holder.value();
-                    recipeId = holder.id();
-                    pendingOutputs = recipe.roll(level.random);
-                    duration = modifiedDuration(recipe);
-                    renderChanged = true;
-                    setChanged();
-                    break;
-                }
+            RecipeHolder<ProcessingRecipe> holder = ProcessingRecipe.select(
+                    level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get()), input(), level);
+            if (holder != null) {
+                recipe = holder.value();
+                recipeId = holder.id();
+                pendingOutputs = recipe.roll(level.random);
+                duration = modifiedDuration(recipe);
+                renderChanged = true;
+                setChanged();
             }
             if (recipe == null && AdvancedRocketryConfig.makeMaterialsForOtherMods()) {
                 for (var port : getItemInTiles()) {

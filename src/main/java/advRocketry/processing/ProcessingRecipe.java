@@ -15,12 +15,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import org.jetbrains.annotations.Nullable;
 
 public record ProcessingRecipe(
         MachineType machine,
@@ -202,6 +204,27 @@ public record ProcessingRecipe(
             if (remaining > 0) return false;
         }
         return true;
+    }
+
+    @Nullable
+    public static RecipeHolder<ProcessingRecipe> select(
+            Iterable<RecipeHolder<ProcessingRecipe>> recipes, ProcessingInput input, Level level) {
+        RecipeHolder<ProcessingRecipe> best = null;
+        int bestIngredients = -1;
+        int bestItems = -1;
+        for (RecipeHolder<ProcessingRecipe> holder : recipes) {
+            if (!enabled(holder.id()) || !holder.value().matches(input, level)) continue;
+            ProcessingRecipe recipe = holder.value();
+            int ingredients = recipe.inputs.size() + recipe.catalysts.size() + recipe.fluidInputs.size();
+            int items = 0;
+            for (SizedIngredient ingredient : recipe.requiredItems()) items += ingredient.count();
+            if (ingredients > bestIngredients || (ingredients == bestIngredients && items > bestItems)) {
+                best = holder;
+                bestIngredients = ingredients;
+                bestItems = items;
+            }
+        }
+        return best;
     }
 
     public List<SizedIngredient> requiredItems() {

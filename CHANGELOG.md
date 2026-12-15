@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+
+- When more than one recipe can run on the items in a machine, it runs the one that uses the most of them. A recipe needing a single item no longer takes that item from the inputs of a larger recipe, such as a datapack Formation Core recipe on the Precision Laser Etcher losing its Certus Quartz to the Printed Calculation Processor.
+
 ## 1.1.3
 
 - Added `/advancedrocketry tp <planet>` for operators. It teleports you to the surface of any landable planet and creates the planet's dimension first if nobody has visited it yet, so `/execute in` works for it afterwards.
