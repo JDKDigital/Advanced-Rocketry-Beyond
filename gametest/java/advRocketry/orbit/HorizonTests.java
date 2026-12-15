@@ -35,8 +35,10 @@ public final class HorizonTests {
         var mixed = new HorizonModules(List.of(10, 25));
         helper.assertTrue(mixed.output(800) == 1100, "Custom module percentages must multiply");
         helper.assertTrue(mixed.output(3) == 4, "Fractional FE must survive until final output");
-        helper.assertTrue(HorizonModules.displayPercent(mixed.bonusPercent()).equals("37.5"), "Incorrect displayed bonus");
-        helper.assertTrue(new HorizonModules(Collections.nCopies(6, 10000)).output(500000) == Integer.MAX_VALUE,
+        helper.assertTrue(
+                HorizonModules.displayPercent(mixed.bonusPercent()).equals("37.5"), "Incorrect displayed bonus");
+        helper.assertTrue(
+                new HorizonModules(Collections.nCopies(6, 10000)).output(500000) == Integer.MAX_VALUE,
                 "Large custom bonuses must saturate without overflowing");
         helper.succeed();
     }
@@ -81,15 +83,18 @@ public final class HorizonTests {
         }
         encoded.getAsJsonObject().addProperty("horizon_bonus", 90);
         helper.assertTrue(
-                SatelliteProperties.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow().horizonModules()
+                SatelliteProperties.CODEC
+                        .parse(JsonOps.INSTANCE, encoded)
+                        .getOrThrow()
+                        .horizonModules()
                         .equals(properties.horizonModules()),
                 "Legacy chassis must recover its six stock modules");
         encoded.getAsJsonObject().remove("horizon_bonus");
         helper.assertTrue(
                 SatelliteProperties.CODEC
-                                .parse(JsonOps.INSTANCE, encoded)
-                                .getOrThrow()
-                                .horizonModules()
+                        .parse(JsonOps.INSTANCE, encoded)
+                        .getOrThrow()
+                        .horizonModules()
                         .equals(HorizonModules.NONE),
                 "Old satellite components need a zero bonus default");
         GalaxyData galaxy = GalaxyData.get(level.getServer());
@@ -101,21 +106,30 @@ public final class HorizonTests {
         helper.assertTrue(record.energy == 0, "Horizon satellite produced or retained usable power");
         Satellite restored = Satellite.load(record.save());
         helper.assertTrue(
-                restored.horizonModules.equals(properties.horizonModules()) && record.horizonTarget.equals(restored.horizonTarget),
+                restored.horizonModules.equals(properties.horizonModules())
+                        && record.horizonTarget.equals(restored.horizonTarget),
                 "Satellite persistence lost bonus or exclusive target");
         var oldSave = record.save();
         oldSave.putInt("horizon_bonus", 90);
-        helper.assertTrue(Satellite.load(oldSave).horizonModules.equals(restored.horizonModules),
+        helper.assertTrue(
+                Satellite.load(oldSave).horizonModules.equals(restored.horizonModules),
                 "Legacy deployed satellite lost its stock module count");
         oldSave.put("horizon_bonus", new IntArrayTag(new int[] {15, 10, 15}));
-        helper.assertTrue(Satellite.load(oldSave).horizonModules.bonuses().equals(List.of(25, 10, 25)),
+        helper.assertTrue(
+                Satellite.load(oldSave).horizonModules.bonuses().equals(List.of(25, 10, 25)),
                 "Old module lists must upgrade stock bonuses and retain other bonuses");
         var custom = new HorizonModules(List.of(15, 10));
-        var customSave = HorizonModules.CODEC.encodeStart(JsonOps.INSTANCE, custom).getOrThrow();
-        helper.assertTrue(HorizonModules.CODEC.parse(JsonOps.INSTANCE, customSave).getOrThrow().equals(custom),
+        var customSave =
+                HorizonModules.CODEC.encodeStart(JsonOps.INSTANCE, custom).getOrThrow();
+        helper.assertTrue(
+                HorizonModules.CODEC
+                        .parse(JsonOps.INSTANCE, customSave)
+                        .getOrThrow()
+                        .equals(custom),
                 "Saving a new custom 15% module must preserve its configured rate");
         oldSave.putInt("horizon_bonus", 37);
-        helper.assertTrue(Satellite.load(oldSave).horizonModules.output(100) == 137,
+        helper.assertTrue(
+                Satellite.load(oldSave).horizonModules.output(100) == 137,
                 "Unrecognized legacy total must retain its existing bonus");
         helper.assertTrue(
                 OrbitalRegistry.generation(new ItemStack(OrbitalRegistry.BASIC_SOLAR_PANEL.get())) == 32
@@ -154,14 +168,16 @@ public final class HorizonTests {
         helper.assertTrue(!HorizonSatelliteLogic.linkedModules(first).active(), "Undeployed satellite applied a bonus");
         satellite.deployed = true;
         helper.assertTrue(
-                HorizonSatelliteLogic.linkedModules(first).equals(satellite.horizonModules), "Valid Horizon satellite did not apply its module bonuses");
-        helper.assertTrue(
-                first.horizonModules.output(500) == 1907, "Linked generator lost the compound bonus");
+                HorizonSatelliteLogic.linkedModules(first).equals(satellite.horizonModules),
+                "Valid Horizon satellite did not apply its module bonuses");
+        helper.assertTrue(first.horizonModules.output(500) == 1907, "Linked generator lost the compound bonus");
         second.inventory.setStackInSlot(0, chip.copy());
-        helper.assertTrue(!HorizonSatelliteLogic.linkedModules(second).active(), "Copied chip duplicated a satellite bonus");
+        helper.assertTrue(
+                !HorizonSatelliteLogic.linkedModules(second).active(), "Copied chip duplicated a satellite bonus");
         first.inventory.setStackInSlot(0, ItemStack.EMPTY);
         helper.assertTrue(
-                satellite.horizonTarget == null && HorizonSatelliteLogic.linkedModules(second).equals(satellite.horizonModules),
+                satellite.horizonTarget == null
+                        && HorizonSatelliteLogic.linkedModules(second).equals(satellite.horizonModules),
                 "Removing the chip did not release the exclusive link");
         satellite.orbitPlanet = GalaxyData.EARTH_ID;
         helper.assertTrue(!HorizonSatelliteLogic.linkedModules(second).active(), "Wrong orbit retained its bonus");
@@ -170,7 +186,8 @@ public final class HorizonTests {
         helper.assertTrue(!HorizonSatelliteLogic.linkedModules(second).active(), "Normal star applied a Horizon bonus");
         galaxy.stars.put(941, new Star(941, "Horizon test", 100, 1, 0, 0, true));
         satellite.deployed = false;
-        helper.assertTrue(!HorizonSatelliteLogic.linkedModules(second).active(), "Recovered satellite retained its bonus");
+        helper.assertTrue(
+                !HorizonSatelliteLogic.linkedModules(second).active(), "Recovered satellite retained its bonus");
         satellite.deployed = true;
         OrbitalBlock.cleanup(second);
         helper.assertTrue(satellite.horizonTarget == null, "Breaking a generator retained its exclusive link");

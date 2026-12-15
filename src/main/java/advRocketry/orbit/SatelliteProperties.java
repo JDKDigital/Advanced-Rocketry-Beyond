@@ -7,7 +7,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
 public record SatelliteProperties(
-        long id, SatelliteType type, int powerGeneration, int powerStorage, int maxData, HorizonModules horizonModules) {
+        long id,
+        SatelliteType type,
+        int powerGeneration,
+        int powerStorage,
+        int maxData,
+        HorizonModules horizonModules) {
     public SatelliteProperties(long id, SatelliteType type, int powerGeneration, int powerStorage, int maxData) {
         this(id, type, powerGeneration, powerStorage, maxData, HorizonModules.NONE);
     }
@@ -18,7 +23,8 @@ public record SatelliteProperties(
                     Codec.INT.fieldOf("power_generation").forGetter(SatelliteProperties::powerGeneration),
                     Codec.INT.fieldOf("power_storage").forGetter(SatelliteProperties::powerStorage),
                     Codec.INT.fieldOf("max_data").forGetter(SatelliteProperties::maxData),
-                    HorizonModules.CODEC.optionalFieldOf("horizon_bonus", HorizonModules.NONE)
+                    HorizonModules.CODEC
+                            .optionalFieldOf("horizon_bonus", HorizonModules.NONE)
                             .forGetter(SatelliteProperties::horizonModules))
             .apply(instance, SatelliteProperties::new));
     public static final StreamCodec<ByteBuf, SatelliteProperties> STREAM_CODEC = StreamCodec.composite(

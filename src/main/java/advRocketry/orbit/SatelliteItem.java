@@ -49,7 +49,8 @@ public final class SatelliteItem extends Item {
             if (properties.type() == SatelliteType.HORIZON)
                 tooltip.add(Component.translatable(
                         "tooltip.adv_rocketry.horizon.bonus",
-                        HorizonModules.displayPercent(properties.horizonModules().bonusPercent())));
+                        HorizonModules.displayPercent(
+                                properties.horizonModules().bonusPercent())));
             tooltip.add(Texts.translate(
                     "message.adv_rocketry.satellite.power_fe_t_fe_storage",
                     properties.powerGeneration(),

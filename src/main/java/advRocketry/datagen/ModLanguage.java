@@ -218,7 +218,9 @@ final class ModLanguage extends LanguageProvider {
         add("satellite_type.adv_rocketry.horizon", "Horizon Amplifier");
         add("tooltip.adv_rocketry.horizon.bonus", "+%s%% linked black-hole generator output");
         add("tooltip.adv_rocketry.horizon.orbit", "Requires orbit around a black-hole system");
-        add("tooltip.adv_rocketry.horizon.no_power", "Each module multiplies generator output. The satellite itself generates no energy.");
+        add(
+                "tooltip.adv_rocketry.horizon.no_power",
+                "Each module multiplies generator output. The satellite itself generates no energy.");
         add(
                 "status.adv_rocketry.horizon.modules",
                 "Use a Microwave Transmitter with Horizon modules, without solar modules");

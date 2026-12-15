@@ -49,7 +49,11 @@ public final class Satellite {
         tag.putInt("power_storage", powerStorage);
         tag.putInt("max_data", maxData);
         if (horizonModules.active())
-            tag.put("horizon_bonus", HorizonModules.CODEC.encodeStart(NbtOps.INSTANCE, horizonModules).getOrThrow());
+            tag.put(
+                    "horizon_bonus",
+                    HorizonModules.CODEC
+                            .encodeStart(NbtOps.INSTANCE, horizonModules)
+                            .getOrThrow());
         if (horizonTarget != null) {
             tag.putString(
                     "horizon_dimension", horizonTarget.dimension().location().toString());

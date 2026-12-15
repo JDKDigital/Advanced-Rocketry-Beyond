@@ -11,9 +11,11 @@ public final class HorizonModules {
     public static final HorizonModules NONE = new HorizonModules(List.of());
     private static final Codec<List<Integer>> BONUSES = Codec.intRange(1, 60000).listOf(0, 6);
     private static final Codec<HorizonModules> LEGACY = Codec.withAlternative(
-            BONUSES.xmap(values -> new HorizonModules(values.stream()
-                    .map(value -> value == 15 ? DEFAULT_BONUS : value)
-                    .toList()), HorizonModules::bonuses),
+            BONUSES.xmap(
+                    values -> new HorizonModules(values.stream()
+                            .map(value -> value == 15 ? DEFAULT_BONUS : value)
+                            .toList()),
+                    HorizonModules::bonuses),
             Codec.intRange(0, 60000),
             HorizonModules::fromLegacy);
     // A named field distinguishes new datapack-defined 15% modules from old stock modules.
