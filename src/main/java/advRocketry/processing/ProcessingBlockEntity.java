@@ -10,12 +10,17 @@ import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.LegacyStacks;
 import advRocketry.util.TagIo;
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
@@ -33,10 +38,12 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.slf4j.Logger;
 
 public final class ProcessingBlockEntity extends MultiblockMachine implements MenuProvider {
     private ArmorSealingRecipe activeSealing;
     private ItemStack sealingInput = ItemStack.EMPTY;
+    private static final Logger LOGGER = LogUtils.getLogger();
     private Identifier recipeId;
     private ProcessingRecipe dynamicRecipe;
     private ProcessingRecipe.Rolled pendingOutputs = ProcessingRecipe.Rolled.EMPTY;
@@ -410,6 +417,18 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         tag.putBoolean("processing_running", running);
     }
 
+    private <T> Optional<T> saved(CompoundTag tag, String key, Codec<T> codec, DynamicOps<Tag> ops) {
+        Tag saved = tag.get(key);
+        if (saved == null) return Optional.empty();
+        var parsed = codec.parse(ops, saved);
+        parsed.ifError(problem -> LOGGER.warn(
+                "Machine at {} could not read its saved {} and will start the batch again: {}",
+                worldPosition,
+                key,
+                problem.message()));
+        return parsed.result();
+    }
+
     @Override
     protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadTag(tag, registries);
@@ -417,21 +436,21 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
                 ? Identifier.tryParse(tag.getStringOr("processing_recipe", ""))
                 : null;
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        dynamicRecipe = tag.contains("dynamic_processing_recipe")
-                ? ProcessingRecipe.CODEC
-                        .parse(ops, tag.get("dynamic_processing_recipe"))
-                        .result()
-                        .orElse(null)
-                : null;
+        var savedRecipe = saved(tag, "dynamic_processing_recipe", ProcessingRecipe.CODEC, ops);
+        var savedOutputs = saved(tag, "processing_outputs", ProcessingRecipe.Rolled.CODEC, ops);
+        dynamicRecipe = savedRecipe.orElse(null);
         progress = Math.max(0, tag.getIntOr("processing_progress", 0));
         duration = Math.max(1, tag.getIntOr("processing_duration", 0));
         running = tag.getBooleanOr("processing_running", false);
-        pendingOutputs = tag.contains("processing_outputs")
-                ? ProcessingRecipe.Rolled.CODEC
-                        .parse(ops, tag.get("processing_outputs"))
-                        .result()
-                        .orElse(ProcessingRecipe.Rolled.EMPTY)
-                : ProcessingRecipe.Rolled.EMPTY;
+        pendingOutputs = savedOutputs.orElse(ProcessingRecipe.Rolled.EMPTY);
+        if (tag.contains("dynamic_processing_recipe") && savedRecipe.isEmpty()
+                || tag.contains("processing_outputs") && savedOutputs.isEmpty()) {
+            recipeId = null;
+            dynamicRecipe = null;
+            pendingOutputs = ProcessingRecipe.Rolled.EMPTY;
+            progress = 0;
+            running = false;
+        }
         syncedInput = TagIo.item(registries, tag.getCompoundOrEmpty("display_input"));
         syncedOutput = TagIo.item(registries, tag.getCompoundOrEmpty("display_output"));
     }

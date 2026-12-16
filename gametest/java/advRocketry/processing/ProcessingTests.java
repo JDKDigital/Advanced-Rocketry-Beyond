@@ -239,6 +239,24 @@ public final class ProcessingTests {
                         && reloaded.contains("processing_outputs")
                         && reloaded.getIntOr("processing_progress", 0) == 7,
                 "Cross-mod material job lost its recipe or pending output on reload");
+        CompoundTag unreadable = reloaded.copy();
+        unreadable.getCompoundOrEmpty("dynamic_processing_recipe").putString("ticks", "soon");
+        unreadable.putBoolean("processing_running", true);
+        TagIo.load(machine, unreadable, helper.getLevel().registryAccess());
+        CompoundTag cleared = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
+        helper.assertTrue(
+                !cleared.contains("dynamic_processing_recipe")
+                        && !cleared.contains("processing_outputs")
+                        && cleared.getIntOr("processing_progress", -1) == 0
+                        && !cleared.getBooleanOr("processing_running", true),
+                "Unreadable material job kept progress or outputs for the next recipe");
+        CompoundTag lostOutputs = reloaded.copy();
+        lostOutputs.putString("processing_outputs", "none");
+        TagIo.load(machine, lostOutputs, helper.getLevel().registryAccess());
+        cleared = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
+        helper.assertTrue(
+                !cleared.contains("dynamic_processing_recipe") && cleared.getIntOr("processing_progress", -1) == 0,
+                "Material job with unreadable outputs would finish without producing anything");
         ProcessingRecipe lathe = MaterialRecipes.candidate(
                 MachineType.LATHE,
                 new ItemStack(ProcessingRegistry.PART_ITEMS.get("steel_ingot").get()));
