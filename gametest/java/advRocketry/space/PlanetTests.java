@@ -33,9 +33,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.saveddata.WeatherData;
 import net.minecraft.world.phys.Vec3;
 
 @GameTestHolder("adv_rocketry")
@@ -171,6 +173,52 @@ public final class PlanetTests {
                             "Sleeping did not move the planet clock to its morning, clock is at " + now % 24000);
                 })
                 .thenExecute(visitor::close)
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void planetsFollowServerWeatherWithoutAdvancingIt(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var galaxy = GalaxyData.get(server);
+        var planet = new Planet(8103, "Weather follower");
+        planet.atmosphere = 100;
+        planet.temperature = 286;
+        planet.oxygen = true;
+        galaxy.planets.put(planet.id, planet);
+        galaxy.setDirty();
+        var level = PlanetRuntime.create(server, planet);
+        var weather = server.getWeatherData();
+        helper.assertTrue(level.getWeatherData() != weather, "Planet level writes to the server weather timers");
+        var storm = new WeatherData(0, 40, 40, true, true);
+        var local = new WeatherData();
+        PlanetWeather.follow(storm, local, planet);
+        helper.assertTrue(
+                local.isRaining() && !local.isThundering(), "Breathable planet did not follow the server rain");
+        helper.assertTrue(
+                local.getClearWeatherTime() == 0 && local.getRainTime() > 24000 && local.getThunderTime() > 24000,
+                "Planet weather can flip on its own timers");
+        planet.atmosphere = 0;
+        PlanetWeather.follow(storm, local, planet);
+        helper.assertTrue(!local.isRaining() && !local.isThundering(), "Vacuum planet has weather");
+        planet.atmosphere = 100;
+        int[] clear = {weather.getClearWeatherTime()};
+        long[] started = {0};
+        helper.startSequence()
+                .thenExecute(() -> {
+                    weather.setClearWeatherTime(100000);
+                    started[0] = server.overworld().getGameTime();
+                    server.getGameRules().set(GameRules.ADVANCE_WEATHER, true, server);
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    server.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
+                    long elapsed = server.overworld().getGameTime() - started[0];
+                    int spent = 100000 - weather.getClearWeatherTime();
+                    weather.setClearWeatherTime(clear[0]);
+                    helper.assertTrue(
+                            Math.abs(spent - elapsed) <= 1,
+                            "Weather timer advanced " + spent + " ticks in " + elapsed + " game ticks");
+                })
                 .thenSucceed();
     }
 

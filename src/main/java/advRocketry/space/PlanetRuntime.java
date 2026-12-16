@@ -32,6 +32,7 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.saveddata.WeatherData;
 import net.minecraft.world.level.storage.LevelData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -179,10 +180,18 @@ public final class PlanetRuntime {
                         seed,
                         List.of(),
                         false) {
+                    private final WeatherData weather = new WeatherData();
+
                     @Override
                     public void tick(BooleanSupplier haveTime) {
+                        PlanetWeather.follow(server.getWeatherData(), weather, planet);
                         super.tick(haveTime);
                         PlanetClock.tick(this, planet, changed);
+                    }
+
+                    @Override
+                    public WeatherData getWeatherData() {
+                        return weather;
                     }
 
                     @Override
