@@ -3,8 +3,8 @@
   "automatic_culling": false,
   "flip_v": true,
   "loader": "neoforge:obj",
-  "model": "adv_rocketry:models/rocket/nucleartoptank.obj",
+  "model": "adv_rocketry:models/rocket/toptank.obj",
   "textures": {
-    "particle": "adv_rocketry:block/rocket/nucleartoptank"
+    "particle": "adv_rocketry:block/rocket/toptank"
   }
 }

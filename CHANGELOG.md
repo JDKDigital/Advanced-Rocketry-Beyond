@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- The Fuel Tank has the same plated look as the Nuclear Fuel Tank.
+
 ## 1.2.0
 
 - New models and textures for the Motor and its three upgrades, the Rocket Motor, Advanced Rocket Motor and Nuclear Rocket Motor, the Basic Laser Gun, and the formed Area Gravity Controller and Astrobody Data Processor.

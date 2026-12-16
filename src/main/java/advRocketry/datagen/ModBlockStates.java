@@ -337,10 +337,10 @@ final class ModBlockStates extends ModBlockStateHelpers {
                 "all",
                 "legacy/advancedrocketry/blocks/moon_turf_dark");
         machineCabinet("nuclear_core");
-        obj("block/nuclear_fuel_tank", "models/rocket/nuclearmiddletank.obj", "block/rocket/nuclearmiddletank");
-        obj("block/nuclear_fuel_tank_bottom", "models/rocket/nuclearbottomtank.obj", "block/rocket/nuclearbottomtank");
-        obj("block/nuclear_fuel_tank_middle", "models/rocket/nuclearmiddletank.obj", "block/rocket/nuclearmiddletank");
-        obj("block/nuclear_fuel_tank_top", "models/rocket/nucleartoptank.obj", "block/rocket/nucleartoptank");
+        obj("block/nuclear_fuel_tank", "models/rocket/middletank.obj", "block/rocket/middletank");
+        obj("block/nuclear_fuel_tank_bottom", "models/rocket/bottomtank.obj", "block/rocket/bottomtank");
+        obj("block/nuclear_fuel_tank_middle", "models/rocket/middletank.obj", "block/rocket/middletank");
+        obj("block/nuclear_fuel_tank_top", "models/rocket/toptank.obj", "block/rocket/toptank");
         obj("block/nuclear_rocket_motor", "models/rocket/nuclearrocketmotor.obj", "block/rocket/nuclearrocketmotor");
         machineCabinet("observatory", true);
         machineCabinet("orbital_laser");

@@ -3,8 +3,8 @@
   "automatic_culling": false,
   "flip_v": true,
   "loader": "neoforge:obj",
-  "model": "adv_rocketry:models/rocket/nuclearbottomtank.obj",
+  "model": "adv_rocketry:models/rocket/bottomtank.obj",
   "textures": {
-    "particle": "adv_rocketry:block/rocket/nuclearbottomtank"
+    "particle": "adv_rocketry:block/rocket/bottomtank"
   }
 }
