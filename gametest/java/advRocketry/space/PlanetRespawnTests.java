@@ -59,13 +59,15 @@ public final class PlanetRespawnTests {
                 boolean oldOxygen = planet.oxygen;
                 long oldRotation = planet.rotationPeriod;
                 var level = PlanetRuntime.create(server, planet);
+                var localClock = level.dimensionType().defaultClock().orElseThrow();
+                long oldLocalTime = clocks.getTotalTicks(localClock);
                 try {
                     planet.atmosphere = 100;
                     planet.temperature = 286;
                     planet.oxygen = true;
                     planet.rotationPeriod = 24000;
                     clocks.setTotalTicks(overworldClock, 18000);
-                    clocks.setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 18000);
+                    clocks.setTotalTicks(localClock, 18000);
                     level.updateSkyBrightness();
                     var head = new BlockPos(2000, 180, 2000);
                     var foot = head.south();
@@ -163,6 +165,7 @@ public final class PlanetRespawnTests {
                             player.startSleepInBed(head).left().orElse(null) == BedSleepingProblem.TOO_FAR_AWAY,
                             "Distant bed allowed sleep in " + id);
                 } finally {
+                    clocks.setTotalTicks(localClock, oldLocalTime);
                     planet.atmosphere = oldPressure;
                     planet.temperature = oldTemperature;
                     planet.oxygen = oldOxygen;

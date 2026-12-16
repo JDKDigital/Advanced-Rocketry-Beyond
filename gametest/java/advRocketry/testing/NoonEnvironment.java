@@ -8,17 +8,25 @@ import net.minecraft.world.clock.WorldClocks;
 public final class NoonEnvironment implements TestEnvironmentDefinition<Long> {
     public static final MapCodec<NoonEnvironment> CODEC = MapCodec.unit(NoonEnvironment::new);
 
+    private static long noonAfter(long ticks) {
+        return ticks - Math.floorMod(ticks, 24000L) + 24000L + 6000L;
+    }
+
     @Override
     public Long setup(ServerLevel level) {
         var clocks = level.getServer().clockManager();
         var clock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
         long previous = clocks.getTotalTicks(clock);
-        clocks.setTotalTicks(clock, previous - Math.floorMod(previous, 24000L) + 24000L + 6000L);
+        clocks.setTotalTicks(clock, noonAfter(previous));
         return previous;
     }
 
     @Override
-    public void teardown(ServerLevel level, Long previous) {}
+    public void teardown(ServerLevel level, Long previous) {
+        var clocks = level.getServer().clockManager();
+        var clock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+        clocks.setTotalTicks(clock, previous + clocks.getTotalTicks(clock) - noonAfter(previous));
+    }
 
     @Override
     public MapCodec<NoonEnvironment> codec() {
