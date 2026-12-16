@@ -23,6 +23,7 @@ import advRocketry.space.GasGiantGases;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.space.TerrainType;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.ServerDrivenEntity;
 import advRocketry.util.TagIo;
 import advRocketry.util.Texts;
@@ -1014,7 +1015,22 @@ public final class RocketEntity extends ServerDrivenEntity {
         refreshDimensions();
     }
 
-    private final class RocketFluidHandler implements IFluidHandler {
+    private record StoredFuel(Identifier fluid, int amount, double carry) {}
+
+    private final class RocketFluidHandler extends HandlerBridge.FluidView<StoredFuel> {
+        @Override
+        protected StoredFuel save() {
+            return new StoredFuel(primaryFluid, propellant, primaryFuelCarry);
+        }
+
+        @Override
+        protected void restore(StoredFuel saved) {
+            primaryFluid = saved.fluid();
+            propellant = saved.amount();
+            primaryFuelCarry = saved.carry();
+            updateNuclearThrust();
+        }
+
         @Override
         public int getTanks() {
             return 1;

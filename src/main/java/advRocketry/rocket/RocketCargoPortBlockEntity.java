@@ -114,7 +114,7 @@ public final class RocketCargoPortBlockEntity extends TagBlockEntity implements 
         }
     };
     private final ItemStackHandler guidanceMirror = new ItemStackHandler(1);
-    private final IFluidHandler automation = new IFluidHandler() {
+    private final IFluidHandler automation = new HandlerBridge.TankView(tank) {
         @Override
         public int getTanks() {
             return 1;

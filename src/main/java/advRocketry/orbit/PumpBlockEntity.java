@@ -110,7 +110,7 @@ public final class PumpBlockEntity extends TagBlockEntity {
     }
 
     public IFluidHandler outputTank() {
-        return new IFluidHandler() {
+        return new HandlerBridge.TankView(tank) {
             @Override
             public int getTanks() {
                 return 1;

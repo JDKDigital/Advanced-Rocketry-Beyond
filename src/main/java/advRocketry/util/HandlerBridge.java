@@ -2,6 +2,8 @@ package advRocketry.util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
@@ -34,7 +36,7 @@ public final class HandlerBridge {
     }
 
     public static ResourceHandler<FluidResource> fluid(IFluidHandler handler) {
-        return new FluidBridge(handler);
+        return FluidBridge.of(handler);
     }
 
     public static EnergyHandler energy(IEnergyStorage handler) {
@@ -48,7 +50,7 @@ public final class HandlerBridge {
 
     public static @Nullable IFluidHandler legacyFluid(@Nullable ResourceHandler<FluidResource> handler) {
         if (handler == null) return null;
-        return handler instanceof FluidBridge bridge ? bridge.handler : IFluidHandler.of(handler);
+        return handler instanceof FluidBridge<?> bridge ? bridge.handler : IFluidHandler.of(handler);
     }
 
     public static @Nullable IEnergyStorage legacyEnergy(@Nullable EnergyHandler handler) {
@@ -147,35 +149,61 @@ public final class HandlerBridge {
         }
     }
 
-    private static final class FluidBridge extends SnapshotJournal<List<FluidStack>>
-            implements ResourceHandler<FluidResource> {
+    public abstract static class FluidView<S> implements IFluidHandler {
+        protected abstract S save();
+
+        protected abstract void restore(S saved);
+    }
+
+    public abstract static class TankView extends FluidView<FluidStack> {
+        private final FluidTank tank;
+
+        protected TankView(FluidTank tank) {
+            this.tank = tank;
+        }
+
+        @Override
+        protected FluidStack save() {
+            return tank.getFluid().copy();
+        }
+
+        @Override
+        protected void restore(FluidStack saved) {
+            tank.setFluid(saved.copy());
+        }
+    }
+
+    private static final class FluidBridge<S> extends SnapshotJournal<S> implements ResourceHandler<FluidResource> {
         private final IFluidHandler handler;
+        private final Supplier<S> save;
+        private final Consumer<S> restore;
 
-        private FluidBridge(IFluidHandler handler) {
+        private FluidBridge(IFluidHandler handler, Supplier<S> save, Consumer<S> restore) {
             this.handler = handler;
+            this.save = save;
+            this.restore = restore;
+        }
+
+        private static FluidBridge<?> of(IFluidHandler handler) {
+            if (handler instanceof FluidTank tank)
+                return new FluidBridge<>(handler, () -> tank.getFluid().copy(), saved -> tank.setFluid(saved.copy()));
+            if (handler instanceof FluidView<?> view) return of(view);
+            throw new IllegalArgumentException("Fluid handler "
+                    + handler.getClass().getName() + " has no tank to restore after an aborted transfer");
+        }
+
+        private static <S> FluidBridge<S> of(FluidView<S> view) {
+            return new FluidBridge<>(view, view::save, view::restore);
         }
 
         @Override
-        protected List<FluidStack> createSnapshot() {
-            var copy = new ArrayList<FluidStack>(handler.getTanks());
-            for (int tank = 0; tank < handler.getTanks(); tank++)
-                copy.add(handler.getFluidInTank(tank).copy());
-            return copy;
+        protected S createSnapshot() {
+            return save.get();
         }
 
         @Override
-        protected void revertToSnapshot(List<FluidStack> snapshot) {
-            if (handler instanceof FluidTank tank && snapshot.size() == 1) {
-                tank.setFluid(snapshot.getFirst().copy());
-                return;
-            }
-            for (int tank = 0; tank < handler.getTanks(); tank++) {
-                var current = handler.getFluidInTank(tank);
-                if (!current.isEmpty()) handler.drain(current.copy(), FluidAction.EXECUTE);
-            }
-            for (var stack : snapshot) {
-                if (!stack.isEmpty()) handler.fill(stack.copy(), FluidAction.EXECUTE);
-            }
+        protected void revertToSnapshot(S snapshot) {
+            restore.accept(snapshot);
         }
 
         @Override

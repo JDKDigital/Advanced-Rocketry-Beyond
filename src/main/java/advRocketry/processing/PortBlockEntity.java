@@ -143,7 +143,7 @@ public final class PortBlockEntity extends TagBlockEntity implements MenuProvide
     }
 
     public IFluidHandler automationTank() {
-        return new IFluidHandler() {
+        return new HandlerBridge.TankView(myTank) {
             @Override
             public int getTanks() {
                 return 1;

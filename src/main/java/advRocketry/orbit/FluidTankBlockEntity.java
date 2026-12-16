@@ -5,6 +5,7 @@ package advRocketry.orbit;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.ModComponents;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
 import java.util.ArrayList;
@@ -29,7 +30,23 @@ public final class FluidTankBlockEntity extends TagBlockEntity {
             setChanged();
         }
     };
-    private final IFluidHandler handler = new IFluidHandler() {
+
+    private record Stored(FluidTank tank, FluidStack fluid) {}
+
+    private final IFluidHandler handler = new HandlerBridge.FluidView<List<Stored>>() {
+        @Override
+        protected List<Stored> save() {
+            List<Stored> stored = new ArrayList<>();
+            for (FluidTankBlockEntity cell : column())
+                stored.add(new Stored(cell.tank, cell.tank.getFluid().copy()));
+            return stored;
+        }
+
+        @Override
+        protected void restore(List<Stored> saved) {
+            for (Stored stored : saved) stored.tank().setFluid(stored.fluid().copy());
+        }
+
         @Override
         public int getTanks() {
             return 1;
