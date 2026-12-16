@@ -173,16 +173,28 @@ public final class GalaxyData extends SavedData {
     }
 
     private static void migrateLegacyFile(MinecraftServer server) {
-        Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
-        Path legacy = data.resolve("advanced_rocketry_galaxy.dat");
-        Path current = TYPE.id().withSuffix(".dat").resolveAgainst(data);
-        if (!Files.exists(legacy) || Files.exists(current)) return;
+        copyLegacyFile(server.getWorldPath(LevelResource.ROOT).resolve("data"), overworldData(server));
+    }
+
+    static Path overworldData(MinecraftServer server) {
+        return server.storageSource.getDimensionPath(Level.OVERWORLD).resolve("data");
+    }
+
+    static Path file(Path data) {
+        return TYPE.id().withSuffix(".dat").resolveAgainst(data);
+    }
+
+    static boolean copyLegacyFile(Path legacyData, Path overworldData) {
+        Path legacy = legacyData.resolve("advanced_rocketry_galaxy.dat");
+        Path current = file(overworldData);
+        if (!Files.exists(legacy) || Files.exists(current)) return false;
         try {
             Files.createDirectories(current.getParent());
             Files.copy(legacy, current);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+        return true;
     }
 
     public Planet planet(Level level) {
