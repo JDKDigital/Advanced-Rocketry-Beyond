@@ -57,10 +57,19 @@ public final class ConnectedModelLoader implements UnbakedModelLoader<ConnectedM
         return new Geometry(StandardModelParameters.parse(json, context), Set.copyOf(connectWith), tint, height);
     }
 
-    private static Material.Baked[] sprites(TextureSlots slots, ModelBaker baker, ModelDebugName name) {
+    private static Material.Baked[][] sprites(TextureSlots slots, ModelBaker baker, ModelDebugName name) {
+        Material.Baked[] sides = sprites(slots, baker, name, "", null);
+        return new Material.Baked[][] {
+            sides, sprites(slots, baker, name, "up_", sides), sprites(slots, baker, name, "down_", sides)
+        };
+    }
+
+    private static Material.Baked[] sprites(
+            TextureSlots slots, ModelBaker baker, ModelDebugName name, String prefix, Material.Baked[] fallback) {
+        if (fallback != null && slots.getMaterial(prefix + VARIANTS[0]) == null) return fallback;
         Material.Baked[] variants = new Material.Baked[VARIANTS.length];
         for (int i = 0; i < VARIANTS.length; i++)
-            variants[i] = baker.materials().resolveSlot(slots, VARIANTS[i], name);
+            variants[i] = baker.materials().resolveSlot(slots, prefix + VARIANTS[i], name);
         return variants;
     }
 
@@ -94,10 +103,10 @@ public final class ConnectedModelLoader implements UnbakedModelLoader<ConnectedM
 
         BlockStateModel bakeBlock(ModelBaker baker, ResolvedModel model) {
             TextureSlots slots = model.getTopTextureSlots();
-            Material.Baked[] sprites = sprites(slots, baker, model);
+            Material.Baked[][] sprites = sprites(slots, baker, model);
             return new ConnectedBakedModel(
                     ConnectedBakedModel.bake(baker, sprites, tint, height),
-                    particle(slots, baker, model, sprites[0]),
+                    particle(slots, baker, model, sprites[0][0]),
                     model.getTopAmbientOcclusion(),
                     connectWith,
                     height < 16);

@@ -67,9 +67,10 @@ public final class ConnectedBakedModel implements DynamicBlockStateModel {
         DOWN[face.ordinal()] = down;
     }
 
-    static BakedQuad[][][] bake(ModelBaker baker, Material.Baked[] sprites, int tint, float height) {
-        BakedQuad[][][] result = new BakedQuad[6][4][sprites.length];
-        for (Direction face : Direction.values())
+    static BakedQuad[][][] bake(ModelBaker baker, Material.Baked[][] faceSprites, int tint, float height) {
+        BakedQuad[][][] result = new BakedQuad[6][4][faceSprites[0].length];
+        for (Direction face : Direction.values()) {
+            Material.Baked[] sprites = faceSprites[face == Direction.UP ? 1 : face == Direction.DOWN ? 2 : 0];
             for (int quadrant = 0; quadrant < 4; quadrant++) {
                 float u0 = (quadrant & 1) * 8, v0 = (quadrant >> 1) * 8, u1 = u0 + 8, v1 = v0 + 8;
                 Vector3f[] box = box(face, u0, v0, u1, v1);
@@ -93,6 +94,7 @@ public final class ConnectedBakedModel implements DynamicBlockStateModel {
                             true,
                             0);
             }
+        }
         return result;
     }
 

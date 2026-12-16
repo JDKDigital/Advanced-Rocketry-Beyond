@@ -2,11 +2,11 @@
   "parent": "minecraft:block/cube",
   "textures": {
     "down": "adv_rocketry:block/framed/biome_scanner_bottom",
-    "east": "adv_rocketry:block/framed/biome_scanner_side",
+    "east": "adv_rocketry:block/framed/biome_scanner_east",
     "north": "adv_rocketry:block/framed/biome_scanner_front",
     "particle": "adv_rocketry:block/framed/biome_scanner_front",
     "south": "adv_rocketry:block/framed/biome_scanner_back",
     "up": "adv_rocketry:block/framed/biome_scanner_top",
-    "west": "adv_rocketry:block/framed/biome_scanner_side"
+    "west": "adv_rocketry:block/framed/biome_scanner_west"
   }
 }

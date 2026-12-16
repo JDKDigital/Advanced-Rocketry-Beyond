@@ -6,8 +6,18 @@
     "base": "adv_rocketry:block/ctm/advstructureblock/base",
     "center": "adv_rocketry:block/ctm/advstructureblock/center",
     "corner": "adv_rocketry:block/ctm/advstructureblock/corner",
+    "down_base": "adv_rocketry:block/ctm/advstructureblock/down/base",
+    "down_center": "adv_rocketry:block/ctm/advstructureblock/down/center",
+    "down_corner": "adv_rocketry:block/ctm/advstructureblock/down/corner",
+    "down_horizontal": "adv_rocketry:block/ctm/advstructureblock/down/horizontal",
+    "down_vertical": "adv_rocketry:block/ctm/advstructureblock/down/vertical",
     "horizontal": "adv_rocketry:block/ctm/advstructureblock/horizontal",
     "particle": "adv_rocketry:block/ctm/advstructureblock/base",
+    "up_base": "adv_rocketry:block/ctm/advstructureblock/up/base",
+    "up_center": "adv_rocketry:block/ctm/advstructureblock/up/center",
+    "up_corner": "adv_rocketry:block/ctm/advstructureblock/up/corner",
+    "up_horizontal": "adv_rocketry:block/ctm/advstructureblock/up/horizontal",
+    "up_vertical": "adv_rocketry:block/ctm/advstructureblock/up/vertical",
     "vertical": "adv_rocketry:block/ctm/advstructureblock/vertical"
   }
 }

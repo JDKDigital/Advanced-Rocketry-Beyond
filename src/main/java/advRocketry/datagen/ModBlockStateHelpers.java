@@ -115,6 +115,13 @@ abstract class ModBlockStateHelpers {
         connectedModels.add(location(path));
     }
 
+    void connectedEnds(String path, String folder) {
+        ModelJson builder = getBuilder(path);
+        for (String face : new String[] {"up", "down"})
+            for (String variant : new String[] {"base", "horizontal", "vertical", "corner", "center"})
+                builder.texture(face + "_" + variant, textureLocation(folder + "/" + face + "/" + variant));
+    }
+
     void states(String name, Map<String, int[]> rotations, String... models) {
         Block block = BuiltInRegistries.BLOCK.getValue(location(name));
         Map<String, List<Spec>> states = variants.computeIfAbsent(block, key -> new LinkedHashMap<>());
