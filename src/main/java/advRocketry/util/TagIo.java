@@ -1,5 +1,6 @@
 package advRocketry.util;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,9 +22,27 @@ import net.neoforged.neoforge.common.util.ValueIOSerializable;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.slf4j.Logger;
 
 public final class TagIo {
     private static final MapCodec<CompoundTag> ROOT = MapCodec.assumeMapUnsafe(CompoundTag.CODEC);
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final ProblemReporter PROBLEMS = new Problems("");
+
+    private record Problems(String path) implements ProblemReporter {
+        @Override
+        public ProblemReporter forChild(ProblemReporter.PathElement child) {
+            return new Problems(path + child.get());
+        }
+
+        @Override
+        public void report(ProblemReporter.Problem problem) {
+            LOGGER.warn(
+                    "Could not read saved Advanced Rocketry data{}: {}",
+                    path.isEmpty() ? "" : " at " + path,
+                    problem.description());
+        }
+    }
 
     private TagIo() {}
 
@@ -38,7 +57,7 @@ public final class TagIo {
     }
 
     public static ValueInput input(HolderLookup.Provider registries, CompoundTag tag) {
-        return TagValueInput.create(ProblemReporter.DISCARDING, registries, tag);
+        return TagValueInput.create(PROBLEMS, registries, tag);
     }
 
     public static void load(BlockEntity entity, CompoundTag tag, HolderLookup.Provider registries) {
@@ -46,7 +65,7 @@ public final class TagIo {
     }
 
     public static CompoundTag save(ValueIOSerializable value, HolderLookup.Provider registries) {
-        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        var output = TagValueOutput.createWithContext(PROBLEMS, registries);
         value.serialize(output);
         return output.buildResult();
     }
@@ -80,7 +99,7 @@ public final class TagIo {
     public static Optional<ItemStack> parseItem(HolderLookup.Provider registries, Tag tag) {
         return ItemStack.CODEC
                 .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
-                .result();
+                .resultOrPartial(problem -> LOGGER.warn("Could not read saved item {}: {}", tag, problem));
     }
 
     public static ItemStack item(HolderLookup.Provider registries, CompoundTag tag) {
@@ -92,7 +111,7 @@ public final class TagIo {
                 ? FluidStack.EMPTY
                 : FluidStack.CODEC
                         .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
-                        .result()
+                        .resultOrPartial(problem -> LOGGER.warn("Could not read saved fluid {}: {}", tag, problem))
                         .orElse(FluidStack.EMPTY);
     }
 

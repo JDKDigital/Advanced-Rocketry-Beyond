@@ -65,6 +65,30 @@ public final class LegacyStacksTests {
     }
 
     @GameTest(template = "empty")
+    public static void unreadableItemsAreReportedAndSkipped(GameTestHelper helper) throws CommandSyntaxException {
+        var level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
+        level.setBlock(pos, MachinePorts.BLOCK_ITEM_INPUT_BLOCK.get().defaultBlockState(), 3);
+        var port = (PortBlockEntity) level.getBlockEntity(pos);
+        CompoundTag saved = port.saveWithoutMetadata(level.registryAccess());
+        saved.put(
+                "inventory",
+                TagParser.parseCompoundFully("{Size:4,Items:[{Slot:0,id:\"adv_rocketry:no_such_item\",count:1},"
+                        + "{Slot:1,id:\"minecraft:iron_ingot\",count:7}]}"));
+        TagIo.load(port, saved, level.registryAccess());
+        helper.assertTrue(port.inventory.getStackInSlot(0).isEmpty(), "Unknown item was not skipped");
+        helper.assertTrue(
+                port.inventory.getStackInSlot(1).is(Items.IRON_INGOT)
+                        && port.inventory.getStackInSlot(1).getCount() == 7,
+                "Readable item next to an unreadable one was lost");
+        helper.assertTrue(
+                TagIo.item(level.registryAccess(), TagParser.parseCompoundFully("{id:\"adv_rocketry:no_such_item\"}"))
+                        .isEmpty(),
+                "Unknown single item was not skipped");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void rocketsAndMissionsKeepItemsSavedBy1211(GameTestHelper helper) throws CommandSyntaxException {
         var registries = helper.getLevel().registryAccess();
         CompoundTag rocket = TagParser.parseCompoundFully("{mission_cargo:[{" + SWORD + "}],ship:{block_entities:["
