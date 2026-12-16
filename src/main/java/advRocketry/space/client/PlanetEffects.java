@@ -140,13 +140,13 @@ public final class PlanetEffects {
         var client = Minecraft.getInstance();
         if (client.level == null
                 || !(event.getEnvironment() instanceof AtmosphericFogEnvironment)
-                || event.getType() != FogType.NONE) return;
+                || event.getType() != FogType.ATMOSPHERIC) return;
         if (event.getCamera().entity() instanceof LivingEntity living
                 && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) return;
         Planet planet = GalaxySync.clientPlanet(client.level.dimension().identifier());
         if (planet == null) return;
         int pressure = AtmosphereSync.clientPressure(client.level.dimension().identifier(), planet.atmosphere);
-        var fog = AtmosphereVisuals.fog(pressure, visor("atmosphere_upgrade"), event.getFarPlaneDistance());
+        var fog = AtmosphereVisuals.fog(pressure, visor("atmosphere_upgrade"), event.getFogData().renderDistanceEnd);
         event.setNearPlaneDistance(fog.near());
         event.setFarPlaneDistance(fog.far());
     }
