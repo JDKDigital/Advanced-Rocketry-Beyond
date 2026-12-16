@@ -5,6 +5,7 @@ package advRocketry.rocket;
 
 import advRocketry.processing.FluidContainers;
 import advRocketry.util.ClientSync;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
@@ -48,7 +49,7 @@ public final class FuelingStationBlockEntity extends TagBlockEntity implements M
     }
 
     public IItemHandler automationItems(Direction side) {
-        return new IItemHandler() {
+        return new HandlerBridge.ItemView(inventory) {
             private int actual(int slot) {
                 return side == null ? slot : side == Direction.DOWN ? 1 : 0;
             }

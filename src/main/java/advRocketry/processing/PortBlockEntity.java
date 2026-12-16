@@ -5,6 +5,7 @@ package advRocketry.processing;
 
 import advRocketry.space.SolarPower;
 import advRocketry.util.ClientSync;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
@@ -106,7 +107,7 @@ public final class PortBlockEntity extends TagBlockEntity implements MenuProvide
 
     public IItemHandler automationInventory() {
         if (hasFluid()) return FluidContainers.automation(inventory);
-        return new IItemHandler() {
+        return new HandlerBridge.ItemView(inventory) {
             @Override
             public int getSlots() {
                 return inventory.getSlots();

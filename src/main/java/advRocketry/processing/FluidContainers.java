@@ -3,6 +3,7 @@
 
 package advRocketry.processing;
 
+import advRocketry.util.HandlerBridge;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
@@ -44,7 +45,7 @@ public final class FluidContainers {
     }
 
     public static IItemHandler automation(ItemStackHandler inventory) {
-        return new IItemHandler() {
+        return new HandlerBridge.ItemView(inventory) {
             @Override
             public int getSlots() {
                 return 2;

@@ -8,6 +8,7 @@ import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.util.ClientSync;
 import advRocketry.util.ComponentText;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.MachineChunkLoading;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
@@ -252,7 +253,7 @@ public final class OrbitalBlockEntity extends TagBlockEntity implements MenuProv
 
     public IItemHandler automationItems() {
         if (!observatory()) return inventory;
-        return new IItemHandler() {
+        return new HandlerBridge.ItemView(inventory) {
             @Override
             public int getSlots() {
                 return 2;

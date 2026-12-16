@@ -68,29 +68,40 @@ public final class HandlerBridge {
         return legacyEnergy(level.getCapability(Capabilities.Energy.BLOCK, pos, side));
     }
 
+    public abstract static class ItemView implements IItemHandler {
+        private final IItemHandlerModifiable backing;
+
+        protected ItemView(IItemHandlerModifiable backing) {
+            this.backing = backing;
+        }
+    }
+
     private static final class ItemBridge extends SnapshotJournal<List<ItemStack>>
             implements ResourceHandler<ItemResource> {
         private final IItemHandler handler;
+        private final IItemHandlerModifiable backing;
 
         private ItemBridge(IItemHandler handler) {
             this.handler = handler;
+            if (handler instanceof IItemHandlerModifiable modifiable) backing = modifiable;
+            else if (handler instanceof ItemView view) backing = view.backing;
+            else
+                throw new IllegalArgumentException("Item handler "
+                        + handler.getClass().getName() + " has no inventory to restore after an aborted transfer");
         }
 
         @Override
         protected List<ItemStack> createSnapshot() {
-            var copy = new ArrayList<ItemStack>(handler.getSlots());
-            for (int slot = 0; slot < handler.getSlots(); slot++)
-                copy.add(handler.getStackInSlot(slot).copy());
+            var copy = new ArrayList<ItemStack>(backing.getSlots());
+            for (int slot = 0; slot < backing.getSlots(); slot++)
+                copy.add(backing.getStackInSlot(slot).copy());
             return copy;
         }
 
         @Override
         protected void revertToSnapshot(List<ItemStack> snapshot) {
-            if (handler instanceof IItemHandlerModifiable modifiable) {
-                for (int slot = 0; slot < snapshot.size() && slot < handler.getSlots(); slot++) {
-                    modifiable.setStackInSlot(slot, snapshot.get(slot).copy());
-                }
-            }
+            for (int slot = 0; slot < snapshot.size() && slot < backing.getSlots(); slot++)
+                backing.setStackInSlot(slot, snapshot.get(slot).copy());
         }
 
         @Override
