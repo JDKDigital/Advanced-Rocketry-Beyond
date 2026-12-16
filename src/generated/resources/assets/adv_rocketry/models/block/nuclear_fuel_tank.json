@@ -3,9 +3,9 @@
   "automatic_culling": false,
   "flip_v": true,
   "loader": "neoforge:obj",
-  "model": "adv_rocketry:models/rocket/nuclearmiddletank.obj",
+  "model": "adv_rocketry:models/rocket/middletank.obj",
   "textures": {
-    "particle": "adv_rocketry:block/rocket/nuclearmiddletank",
-    "texture": "adv_rocketry:block/rocket/nuclearmiddletank"
+    "particle": "adv_rocketry:block/rocket/middletank",
+    "texture": "adv_rocketry:block/rocket/middletank"
   }
 }
