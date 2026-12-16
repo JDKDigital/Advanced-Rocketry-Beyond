@@ -10,6 +10,8 @@ import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -88,31 +90,52 @@ public final class SolarPanelTests {
         helper.succeed();
     }
 
+    private static void turnTo(
+            ServerLevel level, Planet planet, long rotation, long localTime, GameTestHelper helper, String message) {
+        var clocks = level.getServer().clockManager();
+        var overworldClock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+        long scaled = (long) Math.floor(clocks.getTotalTicks(overworldClock) * 24000d / rotation);
+        planet.rotationPeriod = rotation;
+        planet.dayTimeOffset = localTime - Math.floorMod(scaled, 24000L);
+        PlanetClock.sync(level, planet, () -> {});
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        helper.assertTrue(
+                clocks.getRate(clock) == (float) (24000d / rotation),
+                "Planet clock rate does not match a rotation period of " + rotation);
+        helper.assertTrue(SolarPower.daylight(level, BlockPos.ZERO) == (localTime == 6000), message);
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void solarUsesPlanetClock(GameTestHelper helper) {
+    public static void solarFollowsPlanetRotationWithoutPlayers(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);
-        var planet = galaxy.planets.get(1);
+        var planet = new Planet(8105, "Solar clock");
+        galaxy.planets.put(planet.id, planet);
+        galaxy.setDirty();
         var level = PlanetRuntime.create(server, planet);
         var clocks = server.clockManager();
         var clock = level.dimensionType().defaultClock().orElseThrow();
+        helper.assertTrue(level.players().isEmpty(), "Solar test planet has players");
+        long[] fastNoon = {0};
+        long[] fastNoonAt = {0};
         helper.startSequence()
-                .thenExecute(() -> clocks.setTotalTicks(clock, 6000))
+                .thenExecute(() -> turnTo(level, planet, 48000, 6000, helper, "Slow planet should be at noon"))
                 .thenExecuteAfter(
-                        2,
-                        () -> helper.assertTrue(
-                                SolarPower.daylight(level, BlockPos.ZERO), "Planet should be at noon on its own clock"))
-                .thenExecute(() -> clocks.setTotalTicks(clock, 18000))
-                .thenExecuteAfter(
-                        2,
-                        () -> helper.assertTrue(
-                                !SolarPower.daylight(level, BlockPos.ZERO),
-                                "Planet should be at midnight on its own clock"))
-                .thenExecute(() -> clocks.setTotalTicks(clock, 30000))
-                .thenExecuteAfter(
-                        2,
-                        () -> helper.assertTrue(
-                                SolarPower.daylight(level, BlockPos.ZERO), "Planet clock should wrap around to noon"))
+                        2, () -> turnTo(level, planet, 48000, 18000, helper, "Slow planet should be at midnight"))
+                .thenExecuteAfter(2, () -> {
+                    turnTo(level, planet, 12000, 6000, helper, "Fast planet should be at noon");
+                    fastNoon[0] = clocks.getTotalTicks(clock);
+                    fastNoonAt[0] = level.getGameTime();
+                })
+                .thenExecuteAfter(45, () -> {
+                    long elapsed = level.getGameTime() - fastNoonAt[0];
+                    long turned = clocks.getTotalTicks(clock) - fastNoon[0];
+                    helper.assertTrue(
+                            Math.abs(turned - 2 * elapsed) <= 4,
+                            "Fast planet turned " + turned + " ticks in " + elapsed + " game ticks");
+                    helper.assertTrue(SolarPower.daylight(level, BlockPos.ZERO), "Fast planet left daylight too early");
+                    turnTo(level, planet, 12000, 18000, helper, "Fast planet should be at midnight");
+                })
                 .thenSucceed();
     }
 }
