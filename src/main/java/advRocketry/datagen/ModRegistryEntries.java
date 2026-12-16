@@ -41,6 +41,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.attribute.modifier.BooleanModifier;
 import net.minecraft.world.attribute.modifier.ColorModifier;
 import net.minecraft.world.attribute.modifier.FloatModifier;
+import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -109,6 +110,11 @@ final class ModRegistryEntries {
         EasingType skyAngleEase = EasingType.symmetricCubicBezier(0.362F, 0.241F);
         return Timeline.builder(clock)
                 .setPeriodTicks(24000)
+                .addTimeMarker(ClockTimeMarkers.DAY, 1000, true)
+                .addTimeMarker(ClockTimeMarkers.NOON, 6000, true)
+                .addTimeMarker(ClockTimeMarkers.NIGHT, 13000, true)
+                .addTimeMarker(ClockTimeMarkers.MIDNIGHT, 18000, true)
+                .addTimeMarker(ClockTimeMarkers.WAKE_UP_FROM_SLEEP, 0)
                 .addTrack(
                         EnvironmentAttributes.SUN_ANGLE,
                         track -> track.setEasing(skyAngleEase)

@@ -14,6 +14,7 @@ import advRocketry.util.IdOrTag;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,8 +28,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
@@ -101,6 +104,71 @@ public final class PlanetTests {
                     var loaded = Planet.load(planet.save());
                     helper.assertTrue(
                             loaded.dayTimeOffset == planet.dayTimeOffset, "Local clock offset lost after reload");
+                })
+                .thenExecute(visitor::close)
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void sleepingOnAPlanetSkipsToItsMorning(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var galaxy = GalaxyData.get(server);
+        var planet = new Planet(8102, "Sleep clock");
+        planet.rotationPeriod = 48000;
+        planet.atmosphere = 100;
+        planet.temperature = 286;
+        planet.oxygen = true;
+        galaxy.planets.put(planet.id, planet);
+        galaxy.setDirty();
+        var level = PlanetRuntime.create(server, planet);
+        var clocks = server.clockManager();
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        var visitor = TestPlayers.join(server, level, "planet-sleep-test");
+        var player = visitor.player();
+        var head = new BlockPos(2000, 180, 2000);
+        long[] night = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(level.getGameTime() % 20 == 0, "Waiting for a planet clock sync tick");
+                    PlanetClock.tick(level, planet, () -> {});
+                })
+                .thenExecute(() -> {
+                    night[0] = (clocks.getTotalTicks(clock) / 24000 + 1) * 24000 + 18000;
+                    clocks.setTotalTicks(clock, night[0]);
+                    level.updateSkyBrightness();
+                    for (int x = 1998; x <= 2003; x++)
+                        for (int z = 1998; z <= 2003; z++) {
+                            level.setBlock(new BlockPos(x, 179, z), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                            for (int y = 180; y <= 183; y++)
+                                level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    level.setBlock(
+                            head.south(),
+                            Blocks.RED_BED
+                                    .defaultBlockState()
+                                    .setValue(BedBlock.FACING, Direction.NORTH)
+                                    .setValue(BedBlock.PART, BedPart.FOOT),
+                            2);
+                    level.setBlock(
+                            head,
+                            Blocks.RED_BED
+                                    .defaultBlockState()
+                                    .setValue(BedBlock.FACING, Direction.NORTH)
+                                    .setValue(BedBlock.PART, BedPart.HEAD),
+                            2);
+                    player.teleport(new TeleportTransition(
+                            level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+                    helper.assertTrue(
+                            player.startSleepInBed(head).right().isPresent(), "Planet bed rejected sleep at night");
+                    for (int tick = 0; tick < 100; tick++) player.doTick();
+                    helper.assertTrue(player.isSleepingLongEnough(), "Test player did not reach deep sleep");
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(!player.isSleeping(), "Planet did not wake the sleeping player");
+                    long now = clocks.getTotalTicks(clock);
+                    helper.assertTrue(
+                            now > night[0] && now % 24000 < 1000,
+                            "Sleeping did not move the planet clock to its morning, clock is at " + now % 24000);
                 })
                 .thenExecute(visitor::close)
                 .thenSucceed();
