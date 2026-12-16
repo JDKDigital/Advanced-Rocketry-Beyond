@@ -224,6 +224,43 @@ public final class PlanetTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void emptyPlanetsKeepTheirClockInStep(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var galaxy = GalaxyData.get(server);
+        var planet = new Planet(8104, "Empty clock");
+        planet.rotationPeriod = 48000;
+        planet.dayTimeOffset = 5000;
+        galaxy.planets.put(planet.id, planet);
+        galaxy.setDirty();
+        var level = PlanetRuntime.create(server, planet);
+        var clocks = server.clockManager();
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        var overworldClock = server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+        helper.assertTrue(level.players().isEmpty(), "Test planet has players");
+        helper.assertTrue(clocks.getRate(clock) == .5f, "New planet did not set its clock rate");
+        helper.assertTrue(
+                Math.abs(clocks.getTotalTicks(clock) - (clocks.getTotalTicks(overworldClock) * .5 + 5000)) <= 25,
+                "New planet did not set its local time");
+        long moved = clocks.getTotalTicks(clock) + 6000;
+        long[] changedAt = {0};
+        helper.startSequence()
+                .thenExecute(() -> {
+                    clocks.setTotalTicks(clock, moved);
+                    changedAt[0] = level.getGameTime();
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(level.getGameTime() >= changedAt[0] + 40, "Waiting for two clock sync ticks");
+                    helper.assertTrue(
+                            planet.dayTimeOffset > 10000 && planet.dayTimeOffset < 12000,
+                            "Time change on an empty planet was not stored, offset is " + planet.dayTimeOffset);
+                    helper.assertTrue(
+                            clocks.getTotalTicks(clock) >= moved && clocks.getTotalTicks(clock) < moved + 200,
+                            "Empty planet lost its time change");
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "empty")
     public static void everyDefaultPlanetGetsItsOwnClock(GameTestHelper helper) {
         var server = helper.getLevel().getServer();

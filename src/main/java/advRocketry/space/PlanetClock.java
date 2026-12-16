@@ -72,7 +72,10 @@ public final class PlanetClock {
     }
 
     public static void tick(ServerLevel level, Planet planet, Runnable changed) {
-        if (level.getGameTime() % SYNC_INTERVAL != 0 || level.players().isEmpty()) return;
+        if (level.getGameTime() % SYNC_INTERVAL == 0) sync(level, planet, changed);
+    }
+
+    public static void sync(ServerLevel level, Planet planet, Runnable changed) {
         Holder<WorldClock> clock = level.dimensionType().defaultClock().orElse(null);
         if (clock == null || clock.is(WorldClocks.OVERWORLD)) return;
         var overworldClock = level.registryAccess().get(WorldClocks.OVERWORLD).orElse(null);

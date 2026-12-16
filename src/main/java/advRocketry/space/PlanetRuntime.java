@@ -222,6 +222,7 @@ public final class PlanetRuntime {
         server.getPlayerList().addWorldborderListener(level);
         server.forgeGetWorldMap().put(planet.key(), level);
         server.markWorldsDirty();
+        PlanetClock.sync(level, planet, changed);
         TicketStorage tickets = level.getDataStorage().get(TicketStorage.TYPE);
         if (tickets != null) {
             tickets.activateAllDeactivatedTickets();
