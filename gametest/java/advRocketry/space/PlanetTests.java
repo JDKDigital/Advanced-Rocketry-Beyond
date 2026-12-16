@@ -11,8 +11,10 @@ import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestPlayers;
 import advRocketry.util.IdOrTag;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -220,6 +222,40 @@ public final class PlanetTests {
                             "Weather timer advanced " + spent + " ticks in " + elapsed + " game ticks");
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void everyDefaultPlanetGetsItsOwnClock(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var definitions = GalaxyDefinitions.Definitions.of(server.registryAccess());
+        for (long seed = 0; seed < 32; seed++) {
+            long surfaces = GalaxyDefinitions.create(definitions, seed).planets.values().stream()
+                    .filter(Planet::landable)
+                    .count();
+            helper.assertTrue(
+                    surfaces <= PlanetClock.SLOTS,
+                    "Default galaxy for seed " + seed + " has " + surfaces + " surfaces for " + PlanetClock.SLOTS
+                            + " planet clocks");
+        }
+        var clockRegistry = server.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK);
+        var typeRegistry = server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE);
+        Set<Integer> claimed = new HashSet<>();
+        Set<Object> clocks = new HashSet<>();
+        for (int planet = 0; planet < PlanetClock.SLOTS; planet++) {
+            int slot = PlanetClock.leastUsed(claimed);
+            helper.assertTrue(claimed.add(slot), "Clock slot " + slot + " was handed out twice while others were free");
+            var id = Identifier.fromNamespaceAndPath("adv_rocketry", PlanetClock.typeName(slot));
+            var type = typeRegistry.getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, id));
+            var clock = type.value().defaultClock().orElseThrow();
+            helper.assertTrue(
+                    clock.is(clockRegistry.getOrThrow(ResourceKey.create(Registries.WORLD_CLOCK, id))),
+                    "Dimension type " + id + " does not use its own clock");
+            helper.assertTrue(clocks.add(clock), "Clock of " + id + " is used by another dimension type");
+        }
+        helper.assertTrue(!PlanetClock.yields(true, false), "Occupied planet did not take over an idle shared clock");
+        helper.assertTrue(PlanetClock.yields(true, true), "Occupied planet took a shared clock from an occupied one");
+        helper.assertTrue(PlanetClock.yields(false, false), "Empty planet took over a shared clock");
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

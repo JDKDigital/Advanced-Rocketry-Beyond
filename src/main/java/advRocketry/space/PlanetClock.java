@@ -1,20 +1,26 @@
 package advRocketry.space;
 
+import com.mojang.logging.LogUtils;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.Level;
+import org.slf4j.Logger;
 
 public final class PlanetClock {
     private static final int SYNC_INTERVAL = 20;
     private static final long TOLERANCE = 20;
     private static final Map<Integer, State> STATES = new HashMap<>();
-    private static final Map<Holder<WorldClock>, Integer> OWNERS = new HashMap<>();
+    private static final Map<Holder<WorldClock>, Owner> OWNERS = new HashMap<>();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
-    public static final int SLOTS = 32;
+    public static final int SLOTS = 128;
     private static final Map<Integer, Integer> SLOT_BY_PLANET = new HashMap<>();
 
     private PlanetClock() {}
@@ -30,14 +36,34 @@ public final class PlanetClock {
     public static synchronized String claimType(int planetId) {
         Integer slot = SLOT_BY_PLANET.get(planetId);
         if (slot == null) {
-            int[] users = new int[SLOTS];
-            SLOT_BY_PLANET.values().forEach(used -> users[used]++);
-            slot = 0;
-            for (int candidate = 1; candidate < SLOTS; candidate++)
-                if (users[candidate] < users[slot]) slot = candidate;
+            slot = leastUsed(SLOT_BY_PLANET.values());
+            if (SLOT_BY_PLANET.containsValue(slot))
+                LOGGER.warn(
+                        "All {} planet clocks are in use, planet {} shares its day cycle with another planet",
+                        SLOTS,
+                        planetId);
             SLOT_BY_PLANET.put(planetId, slot);
         }
         return typeName(slot);
+    }
+
+    public static int leastUsed(Collection<Integer> claimed) {
+        int[] users = new int[SLOTS];
+        claimed.forEach(used -> users[used]++);
+        int slot = 0;
+        for (int candidate = 1; candidate < SLOTS; candidate++) if (users[candidate] < users[slot]) slot = candidate;
+        return slot;
+    }
+
+    public static boolean yields(boolean occupied, boolean ownerOccupied) {
+        return ownerOccupied || !occupied;
+    }
+
+    private record Owner(int planet, ResourceKey<Level> dimension) {
+        boolean occupied(ServerLevel from) {
+            ServerLevel level = from.getServer().getLevel(dimension);
+            return level != null && !level.players().isEmpty();
+        }
     }
 
     private static final class State {
@@ -59,7 +85,11 @@ public final class PlanetClock {
         long desired = (long) Math.floor(scaled) + planet.dayTimeOffset;
         long actual = clocks.getTotalTicks(clock);
         State state = STATES.get(planet.id);
-        boolean owned = state != null && Integer.valueOf(planet.id).equals(OWNERS.get(clock));
+        Owner owner = OWNERS.get(clock);
+        boolean owned = state != null && owner != null && owner.planet() == planet.id;
+        if (owner != null
+                && owner.planet() != planet.id
+                && yields(!level.players().isEmpty(), owner.occupied(level))) return;
         if (owned) {
             long expected = state.lastTicks + Math.round(rate * (now - state.lastGameTime));
             if (Math.abs(actual - expected) > TOLERANCE) {
@@ -79,7 +109,7 @@ public final class PlanetClock {
             state = new State();
             STATES.put(planet.id, state);
         }
-        OWNERS.put(clock, planet.id);
+        OWNERS.put(clock, new Owner(planet.id, level.dimension()));
         state.lastTicks = actual;
         state.lastGameTime = now;
     }
