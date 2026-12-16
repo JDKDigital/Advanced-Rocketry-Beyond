@@ -24,6 +24,7 @@ import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.space.TerrainType;
 import advRocketry.util.HandlerBridge;
+import advRocketry.util.LegacyStacks;
 import advRocketry.util.ServerDrivenEntity;
 import advRocketry.util.TagIo;
 import advRocketry.util.Texts;
@@ -840,10 +841,11 @@ public final class RocketEntity extends ServerDrivenEntity {
         ListTag cargo = new ListTag();
         for (ItemStack stack : missionCargo) cargo.add(TagIo.save(stack, registryAccess()));
         tag.put("mission_cargo", cargo);
+        LegacyStacks.mark(tag);
     }
 
     private void readState(CompoundTag tag) {
-        RocketStructure.migrateLegacyPropellant(tag);
+        RocketStructure.migrateLegacy(tag);
         structure = RocketStructure.load(tag.getCompoundOrEmpty("ship"));
         propellant = Math.clamp(tag.getIntOr("propellant", 0), 0, structure.capacity);
         primaryFluid = savedFluid(tag, "primary_fluid", structure.fuel);

@@ -6,6 +6,7 @@ package advRocketry.rocket;
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.util.AssemblyFailure;
+import advRocketry.util.LegacyStacks;
 import advRocketry.util.TagIo;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,8 +29,16 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 public final class RocketStructure {
     private static final String LEGACY_BIPROPELLANT = "BIPROPELLANT";
 
+    public static void migrateLegacy(CompoundTag rocket) {
+        if (LegacyStacks.upgrade(rocket))
+            for (Tag entry : rocket.getCompoundOrEmpty("ship").getListOrEmpty("block_entities"))
+                if (entry instanceof CompoundTag entity)
+                    entity.getCompound("data").ifPresent(LegacyStacks::mark);
+        migrateLegacyPropellant(rocket);
+    }
+
     // Convert the liquid volume once, before a saved mission or entity rewrites its block palette.
-    public static void migrateLegacyPropellant(CompoundTag rocket) {
+    private static void migrateLegacyPropellant(CompoundTag rocket) {
         if (!LEGACY_BIPROPELLANT.equals(rocket.getCompoundOrEmpty("ship").getStringOr("fuel", ""))
                 || !rocket.contains("oxidizer")) return;
         double carry = Math.clamp(rocket.getDoubleOr("primary_fuel_carry", 0D), 0, 1)

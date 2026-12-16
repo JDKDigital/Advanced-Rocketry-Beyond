@@ -8,6 +8,7 @@ import advRocketry.DataMaps;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
+import advRocketry.util.LegacyStacks;
 import advRocketry.util.TagIo;
 import java.util.ArrayList;
 import java.util.List;
@@ -445,6 +446,7 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         if (!input.isEmpty()) tag.put("display_input", TagIo.save(input, registries));
         ItemStack output = displayedOutput();
         if (!output.isEmpty()) tag.put("display_output", TagIo.save(output, registries));
+        LegacyStacks.mark(tag);
         return tag;
     }
 

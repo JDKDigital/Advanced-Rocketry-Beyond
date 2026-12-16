@@ -19,13 +19,16 @@ public abstract class TagBlockEntity extends BlockEntity {
         super.saveAdditional(output);
         var tag = new CompoundTag();
         saveTag(tag, TagIo.registries(level));
+        LegacyStacks.mark(tag);
         output.store(tag);
     }
 
     @Override
     protected final void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        loadTag(TagIo.read(input), input.lookup());
+        var tag = TagIo.read(input);
+        LegacyStacks.upgrade(tag);
+        loadTag(tag, input.lookup());
     }
 
     protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {}

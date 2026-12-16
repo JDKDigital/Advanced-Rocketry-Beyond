@@ -30,7 +30,7 @@ public final class Mission {
 
     public Mission(Kind kind, CompoundTag rocket) {
         this.kind = kind;
-        RocketStructure.migrateLegacyPropellant(rocket);
+        RocketStructure.migrateLegacy(rocket);
         this.rocket = rocket;
     }
 
