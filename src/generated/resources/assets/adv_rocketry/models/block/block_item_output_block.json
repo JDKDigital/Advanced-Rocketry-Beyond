@@ -16,8 +16,18 @@
     "base": "adv_rocketry:block/ctm/item_output/base",
     "center": "adv_rocketry:block/ctm/item_output/center",
     "corner": "adv_rocketry:block/ctm/item_output/corner",
+    "down_base": "adv_rocketry:block/ctm/item_output/down/base",
+    "down_center": "adv_rocketry:block/ctm/item_output/down/center",
+    "down_corner": "adv_rocketry:block/ctm/item_output/down/corner",
+    "down_horizontal": "adv_rocketry:block/ctm/item_output/down/horizontal",
+    "down_vertical": "adv_rocketry:block/ctm/item_output/down/vertical",
     "horizontal": "adv_rocketry:block/ctm/item_output/horizontal",
     "particle": "adv_rocketry:block/ctm/item_output/base",
+    "up_base": "adv_rocketry:block/ctm/item_output/up/base",
+    "up_center": "adv_rocketry:block/ctm/item_output/up/center",
+    "up_corner": "adv_rocketry:block/ctm/item_output/up/corner",
+    "up_horizontal": "adv_rocketry:block/ctm/item_output/up/horizontal",
+    "up_vertical": "adv_rocketry:block/ctm/item_output/up/vertical",
     "vertical": "adv_rocketry:block/ctm/item_output/vertical"
   }
 }

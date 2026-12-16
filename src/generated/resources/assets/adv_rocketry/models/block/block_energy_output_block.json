@@ -16,8 +16,18 @@
     "base": "adv_rocketry:block/ctm/energy_output/base",
     "center": "adv_rocketry:block/ctm/energy_output/center",
     "corner": "adv_rocketry:block/ctm/energy_output/corner",
+    "down_base": "adv_rocketry:block/ctm/energy_output/down/base",
+    "down_center": "adv_rocketry:block/ctm/energy_output/down/center",
+    "down_corner": "adv_rocketry:block/ctm/energy_output/down/corner",
+    "down_horizontal": "adv_rocketry:block/ctm/energy_output/down/horizontal",
+    "down_vertical": "adv_rocketry:block/ctm/energy_output/down/vertical",
     "horizontal": "adv_rocketry:block/ctm/energy_output/horizontal",
     "particle": "adv_rocketry:block/ctm/energy_output/base",
+    "up_base": "adv_rocketry:block/ctm/energy_output/up/base",
+    "up_center": "adv_rocketry:block/ctm/energy_output/up/center",
+    "up_corner": "adv_rocketry:block/ctm/energy_output/up/corner",
+    "up_horizontal": "adv_rocketry:block/ctm/energy_output/up/horizontal",
+    "up_vertical": "adv_rocketry:block/ctm/energy_output/up/vertical",
     "vertical": "adv_rocketry:block/ctm/energy_output/vertical"
   }
 }

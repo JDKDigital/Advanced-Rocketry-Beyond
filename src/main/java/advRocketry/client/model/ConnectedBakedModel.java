@@ -74,10 +74,11 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
         DOWN[face.ordinal()] = down;
     }
 
-    static BakedQuad[][][] bake(TextureAtlasSprite[] sprites, ModelState state, int tint, float height) {
+    static BakedQuad[][][] bake(TextureAtlasSprite[][] faceSprites, ModelState state, int tint, float height) {
         FaceBakery bakery = new FaceBakery();
-        BakedQuad[][][] result = new BakedQuad[6][4][sprites.length];
-        for (Direction face : Direction.values())
+        BakedQuad[][][] result = new BakedQuad[6][4][faceSprites[0].length];
+        for (Direction face : Direction.values()) {
+            TextureAtlasSprite[] sprites = faceSprites[face == Direction.UP ? 1 : face == Direction.DOWN ? 2 : 0];
             for (int quadrant = 0; quadrant < 4; quadrant++) {
                 float u0 = (quadrant & 1) * 8, v0 = (quadrant >> 1) * 8, u1 = u0 + 8, v1 = v0 + 8;
                 Vector3f[] box = box(face, u0, v0, u1, v1);
@@ -105,6 +106,7 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
                             null,
                             true);
             }
+        }
         return result;
     }
 

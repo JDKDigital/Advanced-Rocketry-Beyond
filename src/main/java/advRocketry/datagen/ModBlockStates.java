@@ -117,6 +117,11 @@ final class ModBlockStates extends ModBlockStateHelpers {
                 "adv_rocketry:centrifuge_casing");
     }
 
+    private void connectedMachinePort(String name, String folder) {
+        connectedMachinePanel(name, folder);
+        connectedEnds("block/" + name, "block/ctm/" + folder);
+    }
+
     @Override
     protected void registerStatesAndModels() {
         for (String name : BiomeMaterials.ALL.keySet()) {
@@ -216,24 +221,25 @@ final class ModBlockStates extends ModBlockStateHelpers {
                 true,
                 "all",
                 "legacy/libvulpes/blocks/orealuminum");
-        machineCabinet("area_gravity_controller");
-        machineCabinet("astrobody_data_processor");
+        machineCabinet("area_gravity_controller", true);
+        machineCabinet("astrobody_data_processor", true);
         machineCabinet("atmosphere_detector");
         activeMachineCabinet("atmosphere_detector", "atmosphere_detector_active");
         machineCabinet("atmosphere_terraformer");
         model("block/basalt", "minecraft:block/cube_all", null, true, "all", "legacy/advancedrocketry/blocks/basalt");
-        machineCabinet("beacon");
-        machineCabinet("biome_scanner");
-        machineCabinet("black_hole_generator");
+        machineCabinet("beacon", true);
+        machineCabinet("biome_scanner", true);
+        machineCabinet("black_hole_generator", true);
         connected("block/blast_brick", "block/ctm/blast_brick", -1);
         connected("block/block_advanced_structure_block", "block/ctm/advstructureblock", -1);
+        connectedEnds("block/block_advanced_structure_block", "block/ctm/advstructureblock");
         connected("block/block_coilcopper", "block/ctm/coilside_copper", -1);
-        connectedMachinePanel("block_energy_input_block", "energy_input");
-        connectedMachinePanel("block_energy_output_block", "energy_output");
-        connectedMachinePanel("block_fluid_input_block", "fluid_input");
-        connectedMachinePanel("block_fluid_output_block", "fluid_output");
-        connectedMachinePanel("block_item_input_block", "item_input");
-        connectedMachinePanel("block_item_output_block", "item_output");
+        connectedMachinePort("block_energy_input_block", "energy_input");
+        connectedMachinePort("block_energy_output_block", "energy_output");
+        connectedMachinePort("block_fluid_input_block", "fluid_input");
+        connectedMachinePort("block_fluid_output_block", "fluid_output");
+        connectedMachinePort("block_item_input_block", "item_input");
+        connectedMachinePort("block_item_output_block", "item_output");
         obj("block/block_motor_block", "models/libvulpes/motor.obj", "block/motor/motor");
         connectedWithRenderType("block/block_structure_block", "block/ctm/structureblock", -1, "minecraft:cutout");
         machineCabinet("carbon_scrubber");
@@ -331,10 +337,10 @@ final class ModBlockStates extends ModBlockStateHelpers {
                 "all",
                 "legacy/advancedrocketry/blocks/moon_turf_dark");
         machineCabinet("nuclear_core");
-        obj("block/nuclear_fuel_tank", "models/rocket/middletank.obj", "block/rocket/middletank");
-        obj("block/nuclear_fuel_tank_bottom", "models/rocket/bottomtank.obj", "block/rocket/bottomtank");
-        obj("block/nuclear_fuel_tank_middle", "models/rocket/middletank.obj", "block/rocket/middletank");
-        obj("block/nuclear_fuel_tank_top", "models/rocket/toptank.obj", "block/rocket/toptank");
+        obj("block/nuclear_fuel_tank", "models/rocket/nuclearmiddletank.obj", "block/rocket/nuclearmiddletank");
+        obj("block/nuclear_fuel_tank_bottom", "models/rocket/nuclearbottomtank.obj", "block/rocket/nuclearbottomtank");
+        obj("block/nuclear_fuel_tank_middle", "models/rocket/nuclearmiddletank.obj", "block/rocket/nuclearmiddletank");
+        obj("block/nuclear_fuel_tank_top", "models/rocket/nucleartoptank.obj", "block/rocket/nucleartoptank");
         obj("block/nuclear_rocket_motor", "models/rocket/nuclearrocketmotor.obj", "block/rocket/nuclearrocketmotor");
         machineCabinet("observatory", true);
         machineCabinet("orbital_laser");

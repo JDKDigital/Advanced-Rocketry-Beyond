@@ -2,11 +2,11 @@
   "parent": "minecraft:block/cube",
   "textures": {
     "down": "adv_rocketry:block/framed/area_gravity_controller_bottom",
-    "east": "adv_rocketry:block/framed/area_gravity_controller_side",
+    "east": "adv_rocketry:block/framed/area_gravity_controller_east",
     "north": "adv_rocketry:block/framed/area_gravity_controller_front",
     "particle": "adv_rocketry:block/framed/area_gravity_controller_front",
     "south": "adv_rocketry:block/framed/area_gravity_controller_back",
     "up": "adv_rocketry:block/framed/area_gravity_controller_top",
-    "west": "adv_rocketry:block/framed/area_gravity_controller_side"
+    "west": "adv_rocketry:block/framed/area_gravity_controller_west"
   }
 }

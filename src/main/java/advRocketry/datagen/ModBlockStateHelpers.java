@@ -68,6 +68,13 @@ abstract class ModBlockStateHelpers extends BlockStateProvider {
         for (String block : connectWith) loader.connectWith(block);
     }
 
+    void connectedEnds(String path, String folder) {
+        BlockModelBuilder builder = models().getBuilder(path);
+        for (String face : new String[] {"up", "down"})
+            for (String variant : new String[] {"base", "horizontal", "vertical", "corner", "center"})
+                builder.texture(face + "_" + variant, location(folder + "/" + face + "/" + variant));
+    }
+
     void states(String name, Map<String, int[]> rotations, String... models) {
         Block block = BuiltInRegistries.BLOCK.get(location(name));
         VariantBlockStateBuilder builder = getVariantBuilder(block);

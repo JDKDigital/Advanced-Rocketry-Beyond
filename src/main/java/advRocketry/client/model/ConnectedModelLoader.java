@@ -54,10 +54,12 @@ public final class ConnectedModelLoader implements IGeometryLoader<ConnectedMode
                 Function<Material, TextureAtlasSprite> sprites,
                 ModelState state,
                 ItemOverrides overrides) {
-            TextureAtlasSprite[] variants = new TextureAtlasSprite[VARIANTS.length];
-            for (int i = 0; i < VARIANTS.length; i++) variants[i] = sprites.apply(context.getMaterial(VARIANTS[i]));
+            TextureAtlasSprite[] sides = variants(context, sprites, "", null);
+            TextureAtlasSprite[][] variants = {
+                sides, variants(context, sprites, "up_", sides), variants(context, sprites, "down_", sides)
+            };
             TextureAtlasSprite particle =
-                    context.hasMaterial("particle") ? sprites.apply(context.getMaterial("particle")) : variants[0];
+                    context.hasMaterial("particle") ? sprites.apply(context.getMaterial("particle")) : sides[0];
             ResourceLocation hint = context.getRenderTypeHint();
             RenderTypeGroup renderTypes = hint == null ? RenderTypeGroup.EMPTY : context.getRenderType(hint);
             return new ConnectedBakedModel(
@@ -69,6 +71,18 @@ public final class ConnectedModelLoader implements IGeometryLoader<ConnectedMode
                     renderTypes,
                     connectWith,
                     height < 16);
+        }
+
+        private static TextureAtlasSprite[] variants(
+                IGeometryBakingContext context,
+                Function<Material, TextureAtlasSprite> sprites,
+                String prefix,
+                TextureAtlasSprite[] fallback) {
+            if (fallback != null && !context.hasMaterial(prefix + VARIANTS[0])) return fallback;
+            TextureAtlasSprite[] variants = new TextureAtlasSprite[VARIANTS.length];
+            for (int i = 0; i < VARIANTS.length; i++)
+                variants[i] = sprites.apply(context.getMaterial(prefix + VARIANTS[i]));
+            return variants;
         }
     }
 }

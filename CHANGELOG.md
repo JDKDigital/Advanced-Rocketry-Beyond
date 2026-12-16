@@ -3,6 +3,11 @@
 ## 1.1.4
 
 - When more than one recipe can run on the items in a machine, it runs the one that uses the most of them. A recipe needing a single item no longer takes that item from the inputs of a larger recipe, such as a datapack Formation Core recipe on the Precision Laser Etcher losing its Certus Quartz to the Printed Calculation Processor.
+- New models and textures for the Motor and its three upgrades, the Rocket Motor, Advanced Rocket Motor and Nuclear Rocket Motor, the Basic Laser Gun, and the formed Area Gravity Controller and Astrobody Data Processor.
+- The Fuel Tank and Nuclear Fuel Tank each have their own look. The Fuel Tank's panel lines run from one tank block to the next, and the Nuclear Fuel Tank is plated.
+- New block faces for the Atmosphere Terraformer, Carbon Scrubber, Centrifuge, Chemical Reactor, Crystallizer, Cutting Machine, Deployable Rocket Assembler, Docking Port, Electric Arc Furnace, Electrolyzer, Area Gravity Controller, Astrobody Data Processor, Beacon, Biome Scanner and Black Hole Generator.
+- New art for the Advanced Machine Structure, the item and fluid hatches and the power plugs. Hatches and plugs show their icon on the four sides, with plain plating on top and bottom.
+- Resource packs can give a connected block separate top and bottom textures by adding `up_` and `down_` versions of the five texture slots to its model.
 
 ## 1.1.3
 

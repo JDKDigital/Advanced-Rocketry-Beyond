@@ -463,12 +463,16 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
         pose.scale(1.002f, 1.002f, 1.002f);
         var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(AREA_TEXTURE));
         areaModel.renderPart("Hull", pose, vertices, light, overlay);
+        pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(
                 (entity.getLevel().getGameTime() + partialTick) * 10f * entity.areaCurrentGravity));
         for (int arm = 0; arm < 5; arm++) {
             pose.mulPose(Axis.YP.rotationDegrees(72));
             areaModel.renderPart("Arm", pose, vertices, light, overlay);
         }
+        pose.popPose();
+        areaModel.renderPart(
+                "Blur", pose, buffers.getBuffer(RenderType.entityTranslucent(AREA_TEXTURE)), light, overlay);
         pose.popPose();
     }
 
