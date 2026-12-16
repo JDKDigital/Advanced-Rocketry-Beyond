@@ -2,12 +2,15 @@ package advRocketry.rocket;
 
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProcessingFluids;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -16,21 +19,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class PadBreakTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void creativePlayerBreaksPadAroundAssembledRocket(GameTestHelper helper)
             throws ReflectiveOperationException {
         var field = advRocketry.AdvancedRocketryConfig.class.getDeclaredField("DEBUG_BLOCK_BREAKS");
         field.setAccessible(true);
-        var debug = (net.neoforged.neoforge.common.ModConfigSpec.BooleanValue) field.get(null);
+        var debug = (ModConfigSpec.BooleanValue) field.get(null);
         debug.set(true);
         var level = helper.getLevel();
         var server = level.getServer();
@@ -72,17 +72,13 @@ public final class PadBreakTests {
         var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);
-        player.teleportTo(level, origin.getX() + 1.5, origin.getY(), origin.getZ() + 4.5, 180, 60);
+        player.teleportTo(level, origin.getX() + 1.5, origin.getY(), origin.getZ() + 4.5, Set.of(), 180F, 60F, true);
         BlockPos before = origin.offset(2, -1, 2);
         player.gameMode.handleBlockBreakAction(
-                before,
-                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
-                Direction.UP,
-                level.getMaxBuildHeight(),
-                1);
+                before, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, level.getMaxY() + 1, 1);
         helper.assertTrue(
                 level.getBlockState(before).isAir(), "Creative player could not break the pad before assembly");
         level.setBlock(before, RocketRegistry.PARTS.get("launch_pad").get().defaultBlockState(), 2);
@@ -96,7 +92,7 @@ public final class PadBreakTests {
                     pad,
                     ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
                     Direction.UP,
-                    level.getMaxBuildHeight(),
+                    level.getMaxY() + 1,
                     2);
             helper.assertTrue(
                     level.getBlockState(pad).isAir(), "Pad at " + pad + " survived a creative break after assembly");

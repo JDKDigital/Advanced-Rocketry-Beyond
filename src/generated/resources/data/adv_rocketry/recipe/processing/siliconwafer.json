@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:boules/silicon"
+      "ingredient": "#c:boules/silicon"
     }
   ],
   "machine": "cutting_machine",

@@ -1,13 +1,13 @@
 package advRocketry.life;
 
+import advRocketry.util.TagBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class AirlockDoorBlockEntity extends BlockEntity {
+public class AirlockDoorBlockEntity extends TagBlockEntity {
     private static final float STEP = 1 / 8f;
     private float progress = -1;
     private float previous;

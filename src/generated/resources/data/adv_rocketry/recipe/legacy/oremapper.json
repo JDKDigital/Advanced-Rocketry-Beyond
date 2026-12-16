@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "adv_rocketry:tracking_circuit"
-    },
-    "r": {
-      "tag": "c:rods/copper"
-    },
-    "s": {
-      "tag": "c:sheets/iron"
-    },
-    "w": {
-      "item": "adv_rocketry:ore_scanner"
-    }
+    "c": "adv_rocketry:tracking_circuit",
+    "r": "#c:rods/copper",
+    "s": "#c:sheets/iron",
+    "w": "adv_rocketry:ore_scanner"
   },
   "pattern": [
     " r ",
@@ -21,7 +13,6 @@
     "cwc"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:ore_mapper"
   }
 }

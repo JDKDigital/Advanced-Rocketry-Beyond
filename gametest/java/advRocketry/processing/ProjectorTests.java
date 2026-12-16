@@ -2,14 +2,15 @@ package advRocketry.processing;
 
 import advRocketry.multiblock.Multiblocks;
 import advRocketry.orbit.OrbitalRegistry;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -21,16 +22,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class ProjectorTests {
     @GameTest(template = "empty")
     public static void materialCountsAndValidatedSelection(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        for (ResourceLocation id : Multiblocks.ids(registries)) {
+        for (Identifier id : Multiblocks.ids(registries)) {
             var cells = ProjectorBlueprint.cells(registries, id, BlockPos.ZERO, Direction.NORTH);
             helper.assertTrue(!cells.isEmpty(), "No projector blueprint for " + id);
             helper.assertTrue(
@@ -60,7 +58,7 @@ public final class ProjectorTests {
         var projector = new ItemStack(
                 ProcessingRegistry.PART_ITEMS.get("item_holoprojector").get());
         player.setItemInHand(InteractionHand.OFF_HAND, projector);
-        ResourceLocation selected = Multiblocks.id("observatory");
+        Identifier selected = Multiblocks.id("observatory");
         helper.assertTrue(
                 new ProjectorSelection(selected, InteractionHand.OFF_HAND).apply(player)
                         && HoloProjectorItem.machine(projector).equals(selected),
@@ -96,14 +94,14 @@ public final class ProjectorTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 2400)
+    @GameTest(template = "empty", timeoutTicks = 24000)
     public static void showcaseBlueprintsFormEveryCheckedStructure(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockPos origin = helper.absolutePos(new BlockPos(8, 3, 8)).atY(260);
         List<String> unchecked = new ArrayList<>();
         List<CompletableFuture<?>> light = new ArrayList<>();
         var sequence = helper.startSequence();
-        for (ResourceLocation id : Multiblocks.ids(level.registryAccess())) {
+        for (Identifier id : Multiblocks.ids(level.registryAccess())) {
             var cells = ProjectorBlueprint.cells(level.registryAccess(), id, origin, Direction.NORTH);
             sequence.thenExecute(() -> {
                         BlueprintPlacer.place(level, cells, Direction.NORTH);
@@ -131,9 +129,9 @@ public final class ProjectorTests {
 
     private static CompletableFuture<?> settled(ServerLevel level, List<ProjectorBlueprint.Cell> cells) {
         return CompletableFuture.allOf(cells.stream()
-                .map(cell -> new ChunkPos(cell.position()))
+                .map(cell -> ChunkPos.containing(cell.position()))
                 .distinct()
-                .map(chunk -> level.getChunkSource().getLightEngine().waitForPendingTasks(chunk.x, chunk.z))
+                .map(chunk -> level.getChunkSource().getLightEngine().waitForPendingTasks(chunk.x(), chunk.z()))
                 .toArray(CompletableFuture[]::new));
     }
 

@@ -12,33 +12,40 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.BlockPredicate;
-import net.minecraft.advancements.critereon.ChangeDimensionTrigger;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.EntityTypePredicate;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
-import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.StartRidingTrigger;
+import net.minecraft.advancements.criterion.BlockPredicate;
+import net.minecraft.advancements.criterion.ChangeDimensionTrigger;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityTypePredicate;
+import net.minecraft.advancements.criterion.InventoryChangeTrigger;
+import net.minecraft.advancements.criterion.ItemPredicate;
+import net.minecraft.advancements.criterion.ItemUsedOnLocationTrigger;
+import net.minecraft.advancements.criterion.LocationPredicate;
+import net.minecraft.advancements.criterion.StartRidingTrigger;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.advancements.AdvancementSubProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.predicates.LocationCheck;
-import net.neoforged.neoforge.common.data.AdvancementProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
-final class ModAdvancements implements AdvancementProvider.AdvancementGenerator {
+final class ModAdvancements implements AdvancementSubProvider {
+    private static HolderGetter<Item> itemLookup;
+    private static HolderGetter<Block> blockLookup;
+    private static HolderGetter<EntityType<?>> entityLookup;
+
     @Override
-    public void generate(
-            HolderLookup.Provider registries, Consumer<AdvancementHolder> saver, ExistingFileHelper files) {
+    public void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> saver) {
+        itemLookup = registries.lookupOrThrow(Registries.ITEM);
+        blockLookup = registries.lookupOrThrow(Registries.BLOCK);
+        entityLookup = registries.lookupOrThrow(Registries.ENTITY_TYPE);
         advancement(
                 saver,
                 "normal/area_gravity",
@@ -537,12 +544,12 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
                 milestone(Milestone.APOLLO_SITE));
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(Main.MODID, path);
     }
 
     private static ItemLike item(String id) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+        return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
     }
 
     private static void root(
@@ -555,10 +562,10 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
             Criterion<?> criterion) {
         Advancement.Builder.advancement()
                 .display(
-                        new ItemStack(item(icon)),
+                        new ItemStackTemplate(item(icon).asItem()),
                         Component.translatable(title),
                         Component.translatable(title + ".desc"),
-                        ResourceLocation.parse(background),
+                        Identifier.parse(background),
                         AdvancementType.TASK,
                         false,
                         false,
@@ -581,7 +588,7 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
         Advancement.Builder builder = Advancement.Builder.advancement()
                 .parent(AdvancementSubProvider.createPlaceholder(id(parent).toString()))
                 .display(
-                        new ItemStack(item(icon)),
+                        new ItemStackTemplate(item(icon).asItem()),
                         Component.translatable(title),
                         Component.translatable(title + ".desc"),
                         null,
@@ -596,7 +603,7 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
 
     private static Criterion<InventoryChangeTrigger.TriggerInstance> hasAny(String... items) {
         return InventoryChangeTrigger.TriggerInstance.hasItems(ItemPredicate.Builder.item()
-                .of(Arrays.stream(items).map(ModAdvancements::item).toArray(ItemLike[]::new))
+                .of(itemLookup, Arrays.stream(items).map(ModAdvancements::item).toArray(ItemLike[]::new))
                 .build());
     }
 
@@ -615,20 +622,22 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
         return ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(LocationCheck.checkLocation(
                 LocationPredicate.Builder.location()
                         .setBlock(BlockPredicate.Builder.block()
-                                .of(Arrays.stream(blocks)
-                                        .map(block -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block)))
-                                        .toArray(Block[]::new)))));
+                                .of(
+                                        blockLookup,
+                                        Arrays.stream(blocks)
+                                                .map(block -> BuiltInRegistries.BLOCK.getValue(Identifier.parse(block)))
+                                                .toArray(Block[]::new)))));
     }
 
     private static Criterion<StartRidingTrigger.TriggerInstance> riding(String entity) {
         return StartRidingTrigger.TriggerInstance.playerStartsRiding(EntityPredicate.Builder.entity()
                 .vehicle(EntityPredicate.Builder.entity()
                         .entityType(EntityTypePredicate.of(
-                                BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(entity))))));
+                                entityLookup, BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entity))))));
     }
 
     private static Criterion<ChangeDimensionTrigger.TriggerInstance> enteredDimension(String level) {
         return ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(
-                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(level)));
+                ResourceKey.create(Registries.DIMENSION, Identifier.parse(level)));
     }
 }

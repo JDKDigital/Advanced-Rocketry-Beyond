@@ -17,7 +17,6 @@
       "translate": "advancement.whatGoesUp.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:area_gravity_controller"
     },
     "title": {

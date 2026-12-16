@@ -24,7 +24,7 @@ public final class RocketScorch {
                     if (!level.hasChunkAt(pos)) continue;
                     BlockState state = level.getBlockState(pos);
                     if (state.isAir()) continue;
-                    if (level.random.nextInt(80) == 0) {
+                    if (level.getRandom().nextInt(80) == 0) {
                         BlockState damaged = damaged(state);
                         if (damaged != null) level.setBlock(pos, damaged, 3);
                     }

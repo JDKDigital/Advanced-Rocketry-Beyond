@@ -21,7 +21,6 @@
       "translate": "advancement.dilithium.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:dilithium_crystal"
     },
     "title": {

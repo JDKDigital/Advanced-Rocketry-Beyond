@@ -4,13 +4,13 @@
   "fluid_inputs": [
     {
       "amount": 100,
-      "tag": "c:water"
+      "ingredient": "#c:water"
     }
   ],
   "inputs": [
     {
       "count": 1,
-      "tag": "c:plates/aluminum"
+      "ingredient": "#c:plates/aluminum"
     }
   ],
   "machine": "rolling_machine",

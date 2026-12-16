@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 public final class AssemblyAccess {
     private AssemblyAccess() {}
@@ -28,7 +28,7 @@ public final class AssemblyAccess {
                     || !level.mayInteract(player, pos)
                     || !player.mayBuild()
                     || NeoForge.EVENT_BUS
-                            .post(new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player))
+                            .post(new BreakBlockEvent(level, pos, level.getBlockState(pos), player))
                             .isCanceled())
                 throw new AssemblyFailure(
                         Component.translatable("message.adv_rocketry.assembly.protected", pos.toShortString()));

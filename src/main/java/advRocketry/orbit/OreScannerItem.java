@@ -5,13 +5,13 @@ package advRocketry.orbit;
 
 import advRocketry.space.GalaxyData;
 import advRocketry.util.Texts;
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +19,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.Tags;
@@ -30,24 +31,24 @@ public final class OreScannerItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer))
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            return InteractionResult.SUCCESS;
         long id = SatelliteLink.read(stack);
         GalaxyData galaxy = GalaxyData.get(serverLevel.getServer());
         SatelliteLogic.advance(galaxy, id, serverLevel.getGameTime());
         Satellite record = galaxy.satellites.get(id);
         int orbit = StationLogic.orbitPlanet(galaxy, serverLevel, player.blockPosition());
         if (record == null || !record.orbits(SatelliteType.ORE_SCANNER, orbit)) {
-            player.displayClientMessage(
-                    Component.translatable("message.adv_rocketry.ore_scanner.no_ore_mapper_in_this_orbit"), true);
-            return InteractionResultHolder.success(stack);
+            player.sendOverlayMessage(
+                    Component.translatable("message.adv_rocketry.ore_scanner.no_ore_mapper_in_this_orbit"));
+            return InteractionResult.SUCCESS;
         }
         if (record.energy < 1000) {
-            player.displayClientMessage(
-                    Component.translatable("message.adv_rocketry.ore_scanner.ore_mapper_needs_1_000_fe"), true);
-            return InteractionResultHolder.success(stack);
+            player.sendOverlayMessage(
+                    Component.translatable("message.adv_rocketry.ore_scanner.ore_mapper_needs_1_000_fe"));
+            return InteractionResult.SUCCESS;
         }
         record.energy -= 1000;
         galaxy.setDirty();
@@ -65,7 +66,7 @@ public final class OreScannerItem extends Item {
                     }
                 },
                 buffer -> buffer.writeVarIntArray(pixels));
-        return InteractionResultHolder.success(stack);
+        return InteractionResult.SUCCESS;
     }
 
     static int[] scan(ServerLevel level, BlockPos center) {
@@ -78,7 +79,7 @@ public final class OreScannerItem extends Item {
                 if (!level.hasChunkAt(column)) continue;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, worldX, worldZ);
                 int ores = 0;
-                for (int y = level.getMinBuildHeight(); y < top; y++) {
+                for (int y = level.getMinY(); y < top; y++) {
                     if (level.getBlockState(new BlockPos(worldX, y, worldZ)).is(Tags.Blocks.ORES)) ores++;
                 }
                 pixels[z * 16 + x] = Math.min(255, ores * 64);
@@ -87,9 +88,14 @@ public final class OreScannerItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
         long id = SatelliteLink.read(stack);
-        tooltip.add(
+        tooltip.accept(
                 id > 0
                         ? Texts.translate("message.adv_rocketry.ore_scanner.linked_to_ore_mapper", id)
                         : Component.translatable("message.adv_rocketry.ore_scanner.unprogrammed"));

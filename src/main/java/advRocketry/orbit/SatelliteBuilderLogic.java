@@ -103,7 +103,7 @@ public final class SatelliteBuilderLogic {
     public static boolean copyChip(OrbitalBlockEntity entity) {
         if (!entity.builder()
                 || entity.getLevel() == null
-                || entity.getLevel().isClientSide
+                || entity.getLevel().isClientSide()
                 || entity.builderProgress > 0) return false;
         if (powerBelow(entity) == null) {
             entity.status = Component.translatable("status.adv_rocketry.orbital.chip_copier_needs_an_energy_input");
@@ -151,7 +151,9 @@ public final class SatelliteBuilderLogic {
     }
 
     public static void tick(OrbitalBlockEntity entity) {
-        if (entity.builderProgress == 0 || entity.getLevel() == null || entity.getLevel().isClientSide) return;
+        if (entity.builderProgress == 0
+                || entity.getLevel() == null
+                || entity.getLevel().isClientSide()) return;
         PortBlockEntity power = powerBelow(entity);
         if (power == null) {
             entity.status = Component.translatable("status.adv_rocketry.orbital.assembly_paused_energy_input_missing");

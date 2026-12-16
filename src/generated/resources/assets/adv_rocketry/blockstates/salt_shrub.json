@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/salt_shrub"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/salt_shrub"
     }
   }

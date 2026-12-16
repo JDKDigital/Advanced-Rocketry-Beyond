@@ -11,10 +11,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.AABB;
 
 /** Original 9-by-10 tether frame, paired geostationary anchors and 50,000 FE transit. */
@@ -67,9 +68,9 @@ public final class SpaceElevatorLogic {
                 || station.anchored
                 || !tetherSafe(station)
                 || station.orbitPlanet != galaxy.planet((ServerLevel) ground.getLevel()).id) return false;
-        first.elevatorDimension = secondLevel.dimension().location().toString();
+        first.elevatorDimension = secondLevel.dimension().identifier().toString();
         first.elevatorPosition = second.getBlockPos().asLong();
-        second.elevatorDimension = firstLevel.dimension().location().toString();
+        second.elevatorDimension = firstLevel.dimension().identifier().toString();
         second.elevatorPosition = first.getBlockPos().asLong();
         first.elevatorStation = second.elevatorStation = station.id;
         first.setChanged();
@@ -97,10 +98,10 @@ public final class SpaceElevatorLogic {
         if (!(controller.getLevel() instanceof ServerLevel level) || controller.elevatorDimension.isEmpty()) return;
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         String local = endpoint(
-                level.dimension().location().toString(),
+                level.dimension().identifier().toString(),
                 controller.getBlockPos().asLong());
         String remote = endpoint(controller.elevatorDimension, controller.elevatorPosition);
-        ResourceLocation id = ResourceLocation.tryParse(controller.elevatorDimension);
+        Identifier id = Identifier.tryParse(controller.elevatorDimension);
         ServerLevel destination =
                 id == null ? null : level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
         BlockPos remotePos = BlockPos.of(controller.elevatorPosition);
@@ -127,7 +128,7 @@ public final class SpaceElevatorLogic {
     static void applyPending(OrbitalBlockEntity controller, ServerLevel level) {
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         String expected = galaxy.pendingElevatorUnlinks.remove(endpoint(
-                level.dimension().location().toString(),
+                level.dimension().identifier().toString(),
                 controller.getBlockPos().asLong()));
         if (expected == null) return;
         galaxy.setDirty();
@@ -154,7 +155,7 @@ public final class SpaceElevatorLogic {
     public static OrbitalBlockEntity partner(OrbitalBlockEntity controller) {
         if (controller.elevatorDimension.isEmpty() || !(controller.getLevel() instanceof ServerLevel source))
             return null;
-        ResourceLocation id = ResourceLocation.tryParse(controller.elevatorDimension);
+        Identifier id = Identifier.tryParse(controller.elevatorDimension);
         if (id == null) return null;
         ServerLevel destination = source.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
         if (destination == null) return null;
@@ -164,7 +165,7 @@ public final class SpaceElevatorLogic {
                 pos,
                 16,
                 "elevators",
-                source.dimension().location() + "/elevator/"
+                source.dimension().identifier() + "/elevator/"
                         + controller.getBlockPos().asLong())) return null;
         return destination.getBlockEntity(pos) instanceof OrbitalBlockEntity other && other.spaceElevator()
                 ? other
@@ -178,7 +179,7 @@ public final class SpaceElevatorLogic {
                 || !complete(source)
                 || !complete(target)
                 || !target.elevatorDimension.equals(
-                        source.getLevel().dimension().location().toString())
+                        source.getLevel().dimension().identifier().toString())
                 || target.elevatorPosition != source.getBlockPos().asLong()) {
             source.status =
                     Component.translatable("status.adv_rocketry.space_elevator.space_elevator_link_or_frame_is");
@@ -196,14 +197,14 @@ public final class SpaceElevatorLogic {
             source.status = Component.translatable("status.adv_rocketry.space_elevator.a_capsule_is_already_at_this");
             return false;
         }
-        ElevatorCapsule capsule = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(departure);
+        ElevatorCapsule capsule = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(departure, EntitySpawnReason.TRIGGERED);
         if (capsule == null) return false;
         BlockPos launch = tetherBase(source).above(2);
         capsule.setPos(launch.getX() + .5, launch.getY(), launch.getZ() + .5);
         capsule.setYRot(yaw(source.getBlockState().getValue(HorizontalOrbitalBlock.FACING)));
         capsule.depart(target);
         if (!departure.addFreshEntity(capsule)) return false;
-        if (!passenger.startRiding(capsule, true)) {
+        if (!passenger.startRiding(capsule, true, true)) {
             capsule.discard();
             source.status =
                     Component.translatable("status.adv_rocketry.space_elevator.passenger_could_not_board_the_capsule");

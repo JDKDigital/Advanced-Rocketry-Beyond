@@ -4,24 +4,25 @@ import advRocketry.Main;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FireBlock;
-import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TintedParticleLeavesBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -51,38 +52,52 @@ public final class BiomeMaterials {
             if (name.equals("strike_glass")) {
                 add(
                         name,
-                        () -> new TransparentBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS)
+                        TransparentBlock::new,
+                        () -> BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS)
                                 .strength(1.8f, 6)
-                                .requiresCorrectToolForDrops()));
+                                .requiresCorrectToolForDrops());
             } else {
                 add(
                         name,
-                        () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+                        Block::new,
+                        () -> BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
                                 .strength(1.8f, 6)
-                                .lightLevel(s -> name.equals("cooling_crust") ? 2 : 0)));
+                                .lightLevel(s -> name.equals("cooling_crust") ? 2 : 0));
             }
         }
         for (String name : SOILS)
             add(
                     name,
-                    () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)
+                    Block::new,
+                    () -> BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT)
                             .sound(name.equals("volcanic_ash") ? SoundType.SAND : SoundType.ROOTED_DIRT)
-                            .lightLevel(s -> name.equals("luminous_moss") ? 3 : 0)));
-        add("rootwood_log", () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
+                            .lightLevel(s -> name.equals("luminous_moss") ? 3 : 0));
+        add(
+                "rootwood_log",
+                properties -> new FlammablePillar(properties, 5, 5),
+                () -> BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG));
         add(
                 "stripped_rootwood_log",
-                () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STRIPPED_OAK_LOG)));
-        add("rootwood_planks", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS)));
-        add("rootwood_leaves", () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
+                properties -> new FlammablePillar(properties, 5, 5),
+                () -> BlockBehaviour.Properties.ofFullCopy(Blocks.STRIPPED_OAK_LOG));
+        add(
+                "rootwood_planks",
+                properties -> new FlammableBlock(properties, 5, 20),
+                () -> BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS));
+        add(
+                "rootwood_leaves",
+                properties -> new FlammableLeaves(properties, 30, 60),
+                () -> BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
         add(
                 "rootwood_sapling",
-                () -> new SaplingBlock(
+                properties -> new SaplingBlock(
                         new TreeGrower(
                                 "rootwood",
                                 Optional.empty(),
                                 Optional.of(ResourceKey.create(Registries.CONFIGURED_FEATURE, id("rootwood_tree"))),
                                 Optional.empty()),
-                        BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING)));
+                        properties),
+                () -> BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
         plant("fan_fern", "floor", 0);
         plant("spiral_seedling", "floor", 0);
         plant("forest_groundcover", "floor", 0);
@@ -105,27 +120,29 @@ public final class BiomeMaterials {
 
     private BiomeMaterials() {}
 
-    private static void add(String name, Supplier<Block> factory) {
-        var entry = BLOCKS.register(name, factory);
+    private static void add(
+            String name,
+            Function<BlockBehaviour.Properties, Block> factory,
+            Supplier<BlockBehaviour.Properties> properties) {
+        var entry = BLOCKS.registerBlock(name, factory, properties);
         ALL.put(name, entry);
-        ITEMS.register(name, () -> new BlockItem(entry.get(), new Item.Properties()));
+        ITEMS.registerSimpleBlockItem(name, entry);
     }
 
     private static void plant(String name, String habitat, int light) {
         PLANTS.put(name, habitat);
         add(
                 name,
-                () -> new HabitatPlantBlock(
-                        habitat,
-                        BlockBehaviour.Properties.of()
-                                .noCollission()
-                                .instabreak()
-                                .sound(SoundType.GRASS)
-                                .lightLevel(s -> light)));
+                properties -> new HabitatPlantBlock(habitat, properties),
+                () -> BlockBehaviour.Properties.of()
+                        .noCollision()
+                        .instabreak()
+                        .sound(SoundType.GRASS)
+                        .lightLevel(s -> light));
     }
 
-    public static ResourceLocation id(String name) {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, name);
+    public static Identifier id(String name) {
+        return Identifier.fromNamespaceAndPath(Main.MODID, name);
     }
 
     public static Block block(String name) {
@@ -135,18 +152,7 @@ public final class BiomeMaterials {
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
-        bus.addListener(BiomeMaterials::setup);
         NeoForge.EVENT_BUS.addListener(BiomeMaterials::strip);
-    }
-
-    private static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            FireBlock fire = (FireBlock) Blocks.FIRE;
-            fire.setFlammable(block("rootwood_log"), 5, 5);
-            fire.setFlammable(block("stripped_rootwood_log"), 5, 5);
-            fire.setFlammable(block("rootwood_planks"), 5, 20);
-            fire.setFlammable(block("rootwood_leaves"), 30, 60);
-        });
     }
 
     private static void strip(BlockEvent.BlockToolModificationEvent event) {
@@ -155,5 +161,68 @@ public final class BiomeMaterials {
             event.setFinalState(block("stripped_rootwood_log")
                     .defaultBlockState()
                     .setValue(RotatedPillarBlock.AXIS, event.getState().getValue(RotatedPillarBlock.AXIS)));
+    }
+
+    private static final class FlammablePillar extends RotatedPillarBlock {
+        private final int ignite;
+        private final int burn;
+
+        FlammablePillar(BlockBehaviour.Properties properties, int ignite, int burn) {
+            super(properties);
+            this.ignite = ignite;
+            this.burn = burn;
+        }
+
+        @Override
+        public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return burn;
+        }
+
+        @Override
+        public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return ignite;
+        }
+    }
+
+    private static final class FlammableBlock extends Block {
+        private final int ignite;
+        private final int burn;
+
+        FlammableBlock(BlockBehaviour.Properties properties, int ignite, int burn) {
+            super(properties);
+            this.ignite = ignite;
+            this.burn = burn;
+        }
+
+        @Override
+        public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return burn;
+        }
+
+        @Override
+        public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return ignite;
+        }
+    }
+
+    private static final class FlammableLeaves extends TintedParticleLeavesBlock {
+        private final int ignite;
+        private final int burn;
+
+        FlammableLeaves(BlockBehaviour.Properties properties, int ignite, int burn) {
+            super(0.01F, properties);
+            this.ignite = ignite;
+            this.burn = burn;
+        }
+
+        @Override
+        public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return burn;
+        }
+
+        @Override
+        public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return ignite;
+        }
     }
 }

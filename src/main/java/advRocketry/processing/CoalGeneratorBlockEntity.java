@@ -4,6 +4,8 @@
 package advRocketry.processing;
 
 import advRocketry.util.ClientSync;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,15 +16,15 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Solid-fuel generator with a 10,000 FE buffer. */
-public final class CoalGeneratorBlockEntity extends BlockEntity implements MenuProvider {
+public final class CoalGeneratorBlockEntity extends TagBlockEntity implements MenuProvider {
     public static final int FE_PER_TICK = 80;
     private int energy;
     private final ClientSync clientSync = new ClientSync();
@@ -88,7 +90,16 @@ public final class CoalGeneratorBlockEntity extends BlockEntity implements MenuP
     }
 
     public boolean accepts(ItemStack stack) {
-        return !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING) > 0;
+        return level != null && !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0;
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level == null) return;
+        ItemStack stored = fuel.getStackInSlot(0).copy();
+        fuel.setStackInSlot(0, ItemStack.EMPTY);
+        Block.popResource(level, pos, stored);
     }
 
     public int energyStored() {
@@ -110,16 +121,17 @@ public final class CoalGeneratorBlockEntity extends BlockEntity implements MenuP
     }
 
     public void tick() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         clientSync.update(this, energy);
         if (burnTime == 0
                 && energy <= 10000 - FE_PER_TICK
                 && !fuel.getStackInSlot(0).isEmpty()) {
             ItemStack stack = fuel.getStackInSlot(0);
-            int duration = stack.getBurnTime(RecipeType.SMELTING);
+            int duration = stack.getBurnTime(RecipeType.SMELTING, level.fuelValues());
             if (duration > 0) {
                 burnTime = duration;
-                ItemStack remainder = stack.getCraftingRemainingItem();
+                ItemStackTemplate remainderTemplate = stack.getItem().getCraftingRemainder(stack);
+                ItemStack remainder = remainderTemplate == null ? ItemStack.EMPTY : remainderTemplate.create();
                 fuel.extractItem(0, 1, false);
                 if (!remainder.isEmpty()) {
                     if (fuel.getStackInSlot(0).isEmpty()) fuel.setStackInSlot(0, remainder);
@@ -138,19 +150,19 @@ public final class CoalGeneratorBlockEntity extends BlockEntity implements MenuP
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putInt("energy", energy);
         tag.putInt("burn_time", burnTime);
-        tag.put("fuel", fuel.serializeNBT(registries));
+        tag.put("fuel", TagIo.save(fuel, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy = Math.clamp(tag.getInt("energy"), 0, 10000);
-        burnTime = Math.max(0, tag.getInt("burn_time"));
-        if (tag.contains("fuel")) fuel.deserializeNBT(registries, tag.getCompound("fuel"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        energy = Math.clamp(tag.getIntOr("energy", 0), 0, 10000);
+        burnTime = Math.max(0, tag.getIntOr("burn_time", 0));
+        if (tag.contains("fuel")) TagIo.load(fuel, registries, tag.getCompoundOrEmpty("fuel"));
     }
 
     @Override

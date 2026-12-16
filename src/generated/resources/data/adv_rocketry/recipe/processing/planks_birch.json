@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "minecraft:birch_logs"
+      "ingredient": "#minecraft:birch_logs"
     }
   ],
   "machine": "cutting_machine",

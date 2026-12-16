@@ -12,6 +12,7 @@ import advRocketry.processing.MachineType;
 import advRocketry.processing.MaterialRecipes;
 import advRocketry.processing.ProcessingOutput;
 import advRocketry.processing.ProcessingRecipe;
+import advRocketry.processing.ProcessingRecipes;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.util.Texts;
 import java.util.ArrayList;
@@ -20,11 +21,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -32,8 +34,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 /** Shared recipe displays backed by native recipes and the same dynamic machine rules. */
-public record ProcessingDisplay(
-        ResourceLocation id, ProcessingRecipe recipe, ItemStack armorInput, ItemStack armorOutput) {
+public record ProcessingDisplay(Identifier id, ProcessingRecipe recipe, ItemStack armorInput, ItemStack armorOutput) {
     public record Entry(List<ItemStack> items, List<FluidStack> fluids, Component label, List<Component> notes) {
         public boolean fluid() {
             return !fluids.isEmpty();
@@ -46,7 +47,7 @@ public record ProcessingDisplay(
         }
     }
 
-    public ProcessingDisplay(ResourceLocation id, ProcessingRecipe recipe) {
+    public ProcessingDisplay(Identifier id, ProcessingRecipe recipe) {
         this(id, recipe, ItemStack.EMPTY, ItemStack.EMPTY);
     }
 
@@ -99,7 +100,7 @@ public record ProcessingDisplay(
     }
 
     private static Entry item(SizedIngredient ingredient, List<Component> notes) {
-        List<ItemStack> stacks = List.of(ingredient.getItems());
+        List<ItemStack> stacks = ProcessingRecipes.stacks(ingredient);
         return new Entry(
                 stacks,
                 List.of(),
@@ -108,15 +109,15 @@ public record ProcessingDisplay(
     }
 
     private static Component name(Ingredient ingredient, List<ItemStack> stacks) {
-        if (!ingredient.isCustom()
-                && ingredient.getValues().length == 1
-                && ingredient.getValues()[0] instanceof Ingredient.TagValue tag)
-            return Component.literal("#" + tag.tag().location());
+        if (!ingredient.isCustom() && ingredient.getValues() instanceof HolderSet.Named<Item> tag)
+            return Component.literal("#" + tag.key().location());
         return stacks.isEmpty() ? Component.literal("?") : stacks.getFirst().getHoverName();
     }
 
     private static Entry fluid(SizedFluidIngredient ingredient) {
-        List<FluidStack> fluids = List.of(ingredient.getFluids());
+        List<FluidStack> fluids = ingredient.ingredient().fluids().stream()
+                .map(holder -> new FluidStack(holder, ingredient.amount()))
+                .toList();
         Component label = fluids.isEmpty() ? Component.literal(ingredient.amount() + " mB") : label(fluids.getFirst());
         return new Entry(List.of(), fluids, label, List.of());
     }
@@ -137,12 +138,12 @@ public record ProcessingDisplay(
         var level = Minecraft.getInstance().level;
         if (level == null) return List.of();
         List<ProcessingDisplay> result = new ArrayList<>();
-        for (var holder : level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get())) {
-            if (!ProcessingRecipe.enabled(holder.id())) continue;
-            result.add(new ProcessingDisplay(holder.id(), holder.value()));
+        for (var holder : ProcessingRecipes.all(level, ProcessingRegistry.RECIPE_TYPE.get())) {
+            if (!ProcessingRecipe.enabled(holder.id().identifier())) continue;
+            result.add(new ProcessingDisplay(holder.id().identifier(), holder.value()));
         }
         if (AdvancedRocketryConfig.makeMaterialsForOtherMods()) {
-            Map<ResourceLocation, ProcessingDisplay> materials = new LinkedHashMap<>();
+            Map<Identifier, ProcessingDisplay> materials = new LinkedHashMap<>();
             for (MachineType machine : List.of(MachineType.LATHE, MachineType.ROLLING_MACHINE)) {
                 for (var item : BuiltInRegistries.ITEM) {
                     ItemStack stack = new ItemStack(item);
@@ -158,8 +159,8 @@ public record ProcessingDisplay(
                                                     .getFirst()
                                                     .ingredient()
                                                     .test(stack))) continue;
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
-                            Main.MODID, "materials/" + machine.id() + "/" + material);
+                    Identifier id =
+                            Identifier.fromNamespaceAndPath(Main.MODID, "materials/" + machine.id() + "/" + material);
                     materials.putIfAbsent(id, new ProcessingDisplay(id, recipe));
                 }
             }
@@ -169,8 +170,8 @@ public record ProcessingDisplay(
             var seal =
                     level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(SpaceBreathing.KEY);
             for (var item : BuiltInRegistries.ITEM) {
-                if (!(item instanceof ArmorItem) || item instanceof SpaceSuitItem) continue;
                 ItemStack input = new ItemStack(item), output = input.copy();
+                if (!ArmorSealingRecipe.isArmor(input) || item instanceof SpaceSuitItem) continue;
                 output.enchant(seal, 1);
                 var itemId = BuiltInRegistries.ITEM.getKey(item);
                 List<SizedIngredient> inputs = new ArrayList<>();
@@ -186,7 +187,7 @@ public record ProcessingDisplay(
                         List.of(),
                         List.of(ProcessingOutput.of(item, 1)));
                 result.add(new ProcessingDisplay(
-                        ResourceLocation.fromNamespaceAndPath(
+                        Identifier.fromNamespaceAndPath(
                                 Main.MODID, "sealing/" + itemId.getNamespace() + "/" + itemId.getPath()),
                         recipe,
                         input,

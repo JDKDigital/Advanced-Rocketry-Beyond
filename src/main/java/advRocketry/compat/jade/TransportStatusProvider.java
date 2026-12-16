@@ -4,7 +4,7 @@ import advRocketry.Main;
 import advRocketry.transport.TransportBlockEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -12,12 +12,12 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 /** Tooltip snapshots never discover topology or inspect inventories. */
-enum TransportStatusProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+enum TransportStatusProvider implements IServerDataProvider<BlockAccessor> {
     INSTANCE;
 
     @Override
-    public ResourceLocation getUid() {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, "transport_status");
+    public Identifier getUid() {
+        return Identifier.fromNamespaceAndPath(Main.MODID, "transport_status");
     }
 
     @Override
@@ -36,16 +36,25 @@ enum TransportStatusProvider implements IBlockComponentProvider, IServerDataProv
         data.putBoolean("void", config.disposal);
     }
 
-    @Override
-    public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        var data = accessor.getServerData();
-        tooltip.add(
-                Component.literal("Network: " + data.getInt("nodes") + " pipes / Channel: " + data.getInt("channel")));
-        tooltip.add(Component.literal(
-                "Priority: " + data.getInt("priority") + " / Last transfer: " + data.getInt("moved")));
-        String[] reasons = {"Ready", "Retry delay", "No eligible destination", "No movement"};
-        tooltip.add(Component.literal(reasons[Math.clamp(data.getInt("blocked"), 0, 3)]));
-        if (data.getBoolean("filter")) tooltip.add(Component.literal("Side filter enabled"));
-        if (data.getBoolean("void")) tooltip.add(Component.literal("Overflow disposal enabled"));
+    enum Client implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public Identifier getUid() {
+            return TransportStatusProvider.INSTANCE.getUid();
+        }
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            var data = accessor.getServerData();
+            tooltip.add(Component.literal(
+                    "Network: " + data.getIntOr("nodes", 0) + " pipes / Channel: " + data.getIntOr("channel", 0)));
+            tooltip.add(Component.literal(
+                    "Priority: " + data.getIntOr("priority", 0) + " / Last transfer: " + data.getIntOr("moved", 0)));
+            String[] reasons = {"Ready", "Retry delay", "No eligible destination", "No movement"};
+            tooltip.add(Component.literal(reasons[Math.clamp(data.getIntOr("blocked", 0), 0, 3)]));
+            if (data.getBooleanOr("filter", false)) tooltip.add(Component.literal("Side filter enabled"));
+            if (data.getBooleanOr("void", false)) tooltip.add(Component.literal("Overflow disposal enabled"));
+        }
     }
 }

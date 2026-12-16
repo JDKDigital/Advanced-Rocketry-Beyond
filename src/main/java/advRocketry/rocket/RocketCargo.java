@@ -1,7 +1,7 @@
 package advRocketry.rocket;
 
 import advRocketry.orbit.GasMission;
-import net.minecraft.nbt.CompoundTag;
+import advRocketry.util.TagIo;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -15,7 +15,7 @@ final class RocketCargo {
         for (RocketStructure.Cell cell : rocket.structure.cells) {
             if (!RocketEntity.isItemPort(cell)) continue;
             ItemStackHandler cargo = new ItemStackHandler(4);
-            cargo.deserializeNBT(rocket.registryAccess(), cell.data().getCompound("inventory"));
+            TagIo.load(cargo, rocket.registryAccess(), cell.data().getCompoundOrEmpty("inventory"));
             for (int sourceSlot = 0; sourceSlot < 4; sourceSlot++)
                 for (int targetSlot = 0; targetSlot < 4; targetSlot++) {
                     ItemStackHandler source = unload ? cargo : station;
@@ -26,7 +26,7 @@ final class RocketCargo {
                     int moved = stack.getCount() - remainder.getCount();
                     if (moved <= 0) continue;
                     source.extractItem(sourceSlot, moved, false);
-                    cell.data().put("inventory", cargo.serializeNBT(rocket.registryAccess()));
+                    cell.data().put("inventory", TagIo.save(cargo, rocket.registryAccess()));
                     return moved;
                 }
         }
@@ -39,12 +39,12 @@ final class RocketCargo {
                 int capacity = GasMission.cellCapacity(cell);
                 if (capacity == 0) continue;
                 FluidTank cargo = new FluidTank(capacity);
-                cargo.readFromNBT(rocket.registryAccess(), cell.data().getCompound("fluid"));
+                TagIo.load(cargo, rocket.registryAccess(), cell.data().getCompoundOrEmpty("fluid"));
                 if (unload ? !cargo.isEmpty() : cargo.getFluidAmount() < capacity) return false;
             } else {
                 if (!RocketEntity.isItemPort(cell)) continue;
                 ItemStackHandler cargo = new ItemStackHandler(4);
-                cargo.deserializeNBT(rocket.registryAccess(), cell.data().getCompound("inventory"));
+                TagIo.load(cargo, rocket.registryAccess(), cell.data().getCompoundOrEmpty("inventory"));
                 for (int slot = 0; slot < cargo.getSlots(); slot++) {
                     ItemStack stack = cargo.getStackInSlot(slot);
                     if (unload
@@ -64,14 +64,14 @@ final class RocketCargo {
             int capacity = GasMission.cellCapacity(cell);
             if (capacity == 0) continue;
             FluidTank cargo = new FluidTank(capacity);
-            cargo.readFromNBT(rocket.registryAccess(), cell.data().getCompound("fluid"));
+            TagIo.load(cargo, rocket.registryAccess(), cell.data().getCompoundOrEmpty("fluid"));
             FluidTank source = unload ? cargo : station;
             FluidTank target = unload ? station : cargo;
             if (source.isEmpty()) continue;
             int moved = target.fill(source.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
             if (moved <= 0) continue;
             source.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-            cell.data().put("fluid", cargo.writeToNBT(rocket.registryAccess(), new CompoundTag()));
+            cell.data().put("fluid", TagIo.save(cargo, rocket.registryAccess()));
             return moved;
         }
         return 0;

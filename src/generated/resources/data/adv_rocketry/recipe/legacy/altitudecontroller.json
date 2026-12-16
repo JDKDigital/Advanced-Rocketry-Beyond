@@ -2,18 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    {
-      "item": "adv_rocketry:basic_circuit"
-    },
-    {
-      "item": "adv_rocketry:user_interface"
-    }
+    "adv_rocketry:block_structure_block",
+    "adv_rocketry:basic_circuit",
+    "adv_rocketry:user_interface"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:station_altitude_controller"
   }
 }

@@ -155,7 +155,7 @@ public final class SealedRooms {
 
     public static boolean breathable(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel)) return false;
-        var vents = candidates(level, ChunkPos.asLong(pos));
+        var vents = candidates(level, ChunkPos.pack(pos));
         if (vents == null) return false;
         long key = pos.asLong();
         for (OxygenBlockEntity vent : vents) if (!vent.isRemoved() && vent.supplies(pos, key)) return true;
@@ -181,7 +181,7 @@ public final class SealedRooms {
 
     private static void chunkChanged(ChunkEvent event, boolean loaded) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        long chunk = event.getChunk().getPos().toLong();
+        long chunk = event.getChunk().getPos().pack();
         level.getServer().execute(() -> {
             invalidateScan(level, chunk);
             var vents = candidates(level, chunk);
@@ -191,7 +191,7 @@ public final class SealedRooms {
 
     private static void changed(LevelAccessor level, BlockPos pos) {
         if (level.isClientSide()) return;
-        long chunk = ChunkPos.asLong(pos);
+        long chunk = ChunkPos.pack(pos);
         invalidateScan(level, chunk);
         var vents = candidates(level, chunk);
         if (vents != null) for (var vent : vents) vent.blockChanged(pos);
@@ -379,7 +379,7 @@ public final class SealedRooms {
         }
 
         LevelChunk chunk(int chunkX, int chunkZ) {
-            long key = ChunkPos.asLong(chunkX, chunkZ);
+            long key = ChunkPos.pack(chunkX, chunkZ);
             if (key == lastChunkKey) return lastChunk;
             LevelChunk chunk = chunks.get(key);
             if (chunk == null && !chunks.containsKey(key)) {
@@ -423,12 +423,12 @@ public final class SealedRooms {
             int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
             if (y <= surface) return false;
             // Non-motion-blocking roofs can still seal. Resolve the highest one once per column per scan.
-            long key = ChunkPos.asLong(x, z);
+            long key = ChunkPos.pack(x, z);
             int roof = roofHeights.getOrDefault(key, Integer.MIN_VALUE);
             if (roof == Integer.MIN_VALUE) {
                 roof = surface;
                 column.set(x, y, z);
-                for (int height = level.getMaxBuildHeight() - 1; height > surface; height--) {
+                for (int height = level.getMaxY(); height > surface; height--) {
                     LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(height));
                     if (section.hasOnlyAir()) {
                         height &= ~15;

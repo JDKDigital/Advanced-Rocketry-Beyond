@@ -11,6 +11,7 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.util.RemoteChunks;
+import advRocketry.util.TagIo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -75,7 +76,7 @@ public final class MiningMission {
             ResourceKey<Level> key = mission.dimension;
             ServerLevel destination = server.getLevel(key);
             if (destination == null) {
-                Planet planet = galaxy.byDimension(key.location());
+                Planet planet = galaxy.byDimension(key.identifier());
                 if (planet != null && planet.landable()) destination = PlanetRuntime.create(server, planet);
             }
             if (destination == null || !returnAreaReady(destination, mission, entry.getKey())) continue;
@@ -89,14 +90,14 @@ public final class MiningMission {
 
     private static boolean returnAreaReady(ServerLevel level, Mission mission, long id) {
         CompoundTag tag = mission.rocket;
-        double x = tag.getDouble("x"), z = tag.getDouble("z");
-        if (tag.getBoolean("deployable") && tag.contains("launch_y")) {
-            Direction forward = Direction.byName(tag.getString("forward_direction"));
+        double x = tag.getDoubleOr("x", 0D), z = tag.getDoubleOr("z", 0D);
+        if (tag.getBooleanOr("deployable", false) && tag.contains("launch_y")) {
+            Direction forward = Direction.byName(tag.getStringOr("forward_direction", ""));
             if (forward == null || !forward.getAxis().isHorizontal()) forward = Direction.NORTH;
-            x = tag.getDouble("launch_x") + forward.getStepX() * 64d;
-            z = tag.getDouble("launch_z") + forward.getStepZ() * 64d;
+            x = tag.getDoubleOr("launch_x", 0D) + forward.getStepX() * 64d;
+            z = tag.getDoubleOr("launch_z", 0D) + forward.getStepZ() * 64d;
         }
-        RocketStructure ship = RocketStructure.load(tag.getCompound("ship"));
+        RocketStructure ship = RocketStructure.load(tag.getCompoundOrEmpty("ship"));
         int radius = Math.max(ship.width, ship.depth) / 2 + 2;
         return RemoteChunks.ready(level, BlockPos.containing(x, 0, z), radius, "missionReturns", "mission/" + id);
     }
@@ -112,17 +113,17 @@ public final class MiningMission {
                 ? AsteroidCatalog.harvest(
                         asteroid, seed, mission.research(ResearchType.COMPOSITION), mission.research(ResearchType.MASS))
                 : List.of();
-        RocketStructure ship = RocketStructure.load(mission.rocket.getCompound("ship"));
+        RocketStructure ship = RocketStructure.load(mission.rocket.getCompoundOrEmpty("ship"));
         for (RocketStructure.Cell cell : ship.cells) {
             if (!(cell.state().getBlock() instanceof RocketPartBlock part)
                     || part.kind != RocketPartBlock.Kind.GUIDANCE) continue;
             ItemStackHandler contents = new ItemStackHandler(1);
-            contents.deserializeNBT(level.registryAccess(), cell.data().getCompound("guidance_inventory"));
+            TagIo.load(contents, level.registryAccess(), cell.data().getCompoundOrEmpty("guidance_inventory"));
             ItemStack chip = contents.getStackInSlot(0);
             if (!AsteroidChipItem.programmed(chip)) continue;
             AsteroidChipItem.erase(chip);
             contents.setStackInSlot(0, chip);
-            cell.data().put("guidance_inventory", contents.serializeNBT(level.registryAccess()));
+            cell.data().put("guidance_inventory", TagIo.save(contents, level.registryAccess()));
             break;
         }
         CompoundTag returning = mission.rocket.copy();

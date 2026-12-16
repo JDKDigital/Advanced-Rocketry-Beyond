@@ -1,6 +1,7 @@
 package advRocketry.rocket.client;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.client.Submit;
 import advRocketry.client.effects.EffectGeometry;
 import advRocketry.client.effects.EffectProfiles;
 import advRocketry.client.effects.EffectRenderTypes;
@@ -11,8 +12,9 @@ import advRocketry.rocket.RocketPartBlock;
 import advRocketry.space.GalaxySync;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -23,17 +25,18 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public final class RocketExhaust {
     private RocketExhaust() {}
 
-    public static void render(RocketEntity rocket, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    public static void render(RocketEntity rocket, float partialTick, SubmitNodeCollector collector, PoseStack pose) {
         var profile = EffectProfiles.get("rocket");
         if (ShaderCompatibility.shadowPass()) return;
         if (!rocket.enginesActive() || !EffectGeometry.visible(rocket.position(), profile)) return;
         if (!EffectGeometry.reserve()) return;
         boolean compatible = RocketEffectShader.needsCompatibilityGeometry();
-        var vertices = buffers.getBuffer(compatible ? EffectRenderTypes.EMISSIVE : RocketEffectShader.PLUME);
         double time = EffectGeometry.time(rocket.level(), partialTick, profile);
         int color = ((int) (profile.opacity() * 255) << 24)
                 | ((int) ((Math.sin(time * .2) * .5 + .5) * 255) << 16)
                 | 0xffff;
+        int plumeColor = profile.color();
+        var cells = new ArrayList<Vec3>();
         int engines = 0;
         for (var cell : rocket.structure().cells) {
             if (!(cell.state().getBlock() instanceof RocketPartBlock part) || part.kind != RocketPartBlock.Kind.ENGINE)
@@ -44,18 +47,28 @@ public final class RocketExhaust {
                             cell.position().getX() + .5 - rocket.structure().width / 2d,
                             cell.position().getY(),
                             cell.position().getZ() + .5 - rocket.structure().depth / 2d));
-            pose.pushPose();
-            pose.translate(
+            cells.add(new Vec3(
                     cell.position().getX() + .5,
                     cell.position().getY(),
-                    cell.position().getZ() + .5);
-            if (compatible) RocketCompatibilityGeometry.plume(pose, vertices, profile.argb(1), time);
-            else RocketSmoke.quad(pose, vertices, 2.5f, 0, -10, color);
-            pose.mulPose(Axis.YP.rotationDegrees(90));
-            if (compatible) RocketCompatibilityGeometry.plume(pose, vertices, profile.argb(1), time);
-            else RocketSmoke.quad(pose, vertices, 2.5f, 0, -10, color);
-            pose.popPose();
+                    cell.position().getZ() + .5));
         }
+        if (cells.isEmpty()) return;
+        Submit.draw(
+                collector,
+                pose,
+                compatible ? EffectRenderTypes.EMISSIVE : RocketEffectShader.PLUME,
+                (local, vertices) -> {
+                    for (Vec3 cell : cells) {
+                        local.pushPose();
+                        local.translate(cell.x, cell.y, cell.z);
+                        for (int i = 0; i < 2; i++) {
+                            if (compatible) RocketCompatibilityGeometry.plume(local, vertices, profile.argb(1), time);
+                            else RocketSmoke.plumeQuad(local, vertices, 2.5f, 0, -10, color, plumeColor);
+                            local.mulPose(Axis.YP.rotationDegrees(90));
+                        }
+                        local.popPose();
+                    }
+                });
     }
 
     public static void tick(ClientTickEvent.Post event) {
@@ -79,7 +92,7 @@ public final class RocketExhaust {
                                 cell.position().getX() + .5 - rocket.structure().width / 2d,
                                 cell.position().getY(),
                                 cell.position().getZ() + .5 - rocket.structure().depth / 2d);
-                var planet = GalaxySync.clientPlanet(client.level.dimension().location());
+                var planet = GalaxySync.clientPlanet(client.level.dimension().identifier());
                 if (planet != null && planet.atmosphere <= 0) continue;
                 Vec3 end = nozzle.add(0, -12, 0);
                 if (!client.level.hasChunkAt(BlockPos.containing(end))) continue;

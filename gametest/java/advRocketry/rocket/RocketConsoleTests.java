@@ -19,27 +19,27 @@ import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.util.SplitIntData;
+import advRocketry.util.TagIo;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class RocketConsoleTests {
     @GameTest(template = "empty")
     public static void stationDestinationsRejectOversizeNetworkCounts(GameTestHelper helper) {
@@ -89,7 +89,7 @@ public final class RocketConsoleTests {
         inventory.refresh();
         helper.assertTrue(
                 inventory.getStackInSlot(0).isEmpty()
-                        && cell.data().getList("Items", Tag.TAG_COMPOUND).isEmpty(),
+                        && cell.data().getListOrEmpty("Items").isEmpty(),
                 "Empty chest resurrected old items");
         var loot = new CompoundTag();
         loot.putString("LootTable", "minecraft:chests/simple_dungeon");
@@ -99,7 +99,7 @@ public final class RocketConsoleTests {
         packed.unpackLoot(level, helper.makeMockPlayer(GameType.SURVIVAL), pos.getCenter());
         helper.assertTrue(
                 !lootCell.data().contains("LootTable")
-                        && !lootCell.data().getList("Items", Tag.TAG_COMPOUND).isEmpty(),
+                        && !lootCell.data().getListOrEmpty("Items").isEmpty(),
                 "Loot chest did not generate its contents in packed menu");
         int total = 0;
         for (int slot = 0; slot < packed.getSlots(); slot++)
@@ -288,10 +288,10 @@ public final class RocketConsoleTests {
         storage.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 63));
         for (int i = 1; i < 4; i++) storage.setStackInSlot(i, new ItemStack(Items.STONE, 64));
         var data = new CompoundTag();
-        data.put("inventory", storage.serializeNBT(level.registryAccess()));
+        data.put("inventory", TagIo.save(storage, level.registryAccess()));
         ship.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, MachinePorts.BLOCK_ITEM_INPUT_BLOCK.get().defaultBlockState(), data));
-        var rocket = RocketRegistry.ROCKET.get().create(level);
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(ship, pos);
         level.addFreshEntity(rocket);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -300,9 +300,10 @@ public final class RocketConsoleTests {
         var menu = new RocketConsoleMenu(0, player.getInventory(), rocket, 0);
         helper.assertTrue(menu.machineSlots == 4 && menu.stillValid(player), "Packed cargo not exposed");
         menu.quickMoveStack(player, 4);
-        storage.deserializeNBT(
+        TagIo.load(
+                storage,
                 level.registryAccess(),
-                rocket.structure().cells.getFirst().data().getCompound("inventory"));
+                rocket.structure().cells.getFirst().data().getCompoundOrEmpty("inventory"));
         helper.assertTrue(
                 storage.getStackInSlot(0).getCount() == 64
                         && player.getInventory().getItem(9).getCount() == 63,
@@ -317,9 +318,10 @@ public final class RocketConsoleTests {
                         && unload.getStackInSlot(0).getCount() == 64,
                 "Menu duplicated externally transferred cargo");
         menu.quickMoveStack(player, 4);
-        storage.deserializeNBT(
+        TagIo.load(
+                storage,
                 level.registryAccess(),
-                rocket.structure().cells.getFirst().data().getCompound("inventory"));
+                rocket.structure().cells.getFirst().data().getCompoundOrEmpty("inventory"));
         helper.assertTrue(
                 storage.getStackInSlot(0).getCount() == 63
                         && player.getInventory().getItem(9).isEmpty(),
@@ -362,7 +364,7 @@ public final class RocketConsoleTests {
                 BlockPos.ZERO,
                 RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState(),
                 new CompoundTag()));
-        var rocket = RocketRegistry.ROCKET.get().create(level);
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(ship, origin);
         level.addFreshEntity(rocket);
         var chip = new ItemStack(OrbitalRegistry.STATION_CHIP.get());
@@ -371,25 +373,24 @@ public final class RocketConsoleTests {
         helper.assertTrue(
                 rocket.selectLandingPad(second) && !rocket.selectLandingPad(second.east()),
                 "Pad selection accepted an unregistered position");
-        var saved = new CompoundTag();
-        rocket.saveWithoutId(saved);
-        var restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        var saved = EntityTags.saveWithoutId(rocket, level.registryAccess());
+        var restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         helper.assertTrue(second.equals(restored.selectedLandingPad(id)), "Rocket reload lost selected pad");
         var component =
                 new RocketBlockEntity(BlockPos.ZERO, ship.cells.getFirst().state());
-        component.loadWithComponents(rocket.structure().cells.getFirst().data(), level.registryAccess());
+        TagIo.load(component, rocket.structure().cells.getFirst().data(), level.registryAccess());
         helper.assertTrue(
                 component
                                 .saveWithFullMetadata(level.registryAccess())
-                                .getCompound("station_landing_pads")
-                                .getLong(Long.toString(id))
+                                .getCompoundOrEmpty("station_landing_pads")
+                                .getLongOr(Long.toString(id), 0L)
                         == second.asLong(),
                 "Unpacked guidance computer dropped pad mapping");
         helper.assertTrue(
                 LandingPadLogic.arrivalPad(space, station, second, rocket).equals(second),
                 "Arrival ignored selected pad");
-        var occupied = RocketRegistry.ROCKET.get().create(space);
+        var occupied = RocketRegistry.ROCKET.get().create(space, EntitySpawnReason.COMMAND);
         occupied.initialize(new RocketStructure(), second.above(100));
         space.addFreshEntity(occupied);
         helper.assertTrue(

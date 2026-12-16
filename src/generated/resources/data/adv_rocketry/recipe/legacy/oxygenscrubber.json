@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "minecraft:iron_bars"
-    },
-    "f": {
-      "tag": "c:fans/steel"
-    },
-    "m": {
-      "tag": "adv_rocketry:motors"
-    },
-    "t": {
-      "tag": "c:ingots/carbon"
-    }
+    "b": "minecraft:iron_bars",
+    "f": "#c:fans/steel",
+    "m": "#adv_rocketry:motors",
+    "t": "#c:ingots/carbon"
   },
   "pattern": [
     "bfb",
@@ -21,7 +13,6 @@
     "btb"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:carbon_scrubber"
   }
 }

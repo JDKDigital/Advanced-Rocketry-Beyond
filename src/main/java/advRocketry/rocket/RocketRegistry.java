@@ -6,31 +6,38 @@ package advRocketry.rocket;
 import advRocketry.Main;
 import advRocketry.processing.FluidContainers;
 import advRocketry.processing.MachinePorts;
+import advRocketry.util.HandlerBridge;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.jspecify.annotations.Nullable;
 
 public final class RocketRegistry {
-    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, Main.MODID);
-    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, Main.MODID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Main.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Main.MODID);
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Main.MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Main.MODID);
@@ -40,38 +47,32 @@ public final class RocketRegistry {
             DeferredRegister.create(Registries.SOUND_EVENT, Main.MODID);
     public static final Supplier<SoundEvent> ENGINE_SOUND = SOUNDS.register(
             "combustionrocket",
-            () -> SoundEvent.createVariableRangeEvent(
-                    ResourceLocation.fromNamespaceAndPath(Main.MODID, "combustionrocket")));
+            () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Main.MODID, "combustionrocket")));
     public static final Supplier<EntityType<RocketEntity>> ROCKET = ROCKETS.register(
             "rocket",
-            () -> EntityType.Builder.of(RocketEntity::new, MobCategory.MISC)
+            id -> EntityType.Builder.of(RocketEntity::new, MobCategory.MISC)
                     .sized(1, 1)
                     .clientTrackingRange(16)
                     .updateInterval(1)
-                    .build("rocket"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
     public static final Supplier<EntityType<SeatEntity>> SEAT_MOUNT = ROCKETS.register(
             "seat_mount",
-            () -> EntityType.Builder.of(SeatEntity::new, MobCategory.MISC)
+            id -> EntityType.Builder.of(SeatEntity::new, MobCategory.MISC)
                     .sized(.1f, .1f)
                     .clientTrackingRange(16)
                     .updateInterval(1)
-                    .build("seat_mount"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
     public static final Map<String, Supplier<RocketPartBlock>> PARTS = new LinkedHashMap<>();
-    public static final Supplier<Block> LANDING_FLOAT = BLOCKS.register(
-            "landing_float", () -> new Block(BlockBehaviour.Properties.of().strength(1)));
-    public static final Supplier<RocketFireBlock> ROCKET_FIRE = BLOCKS.register(
+    public static final Supplier<Block> LANDING_FLOAT =
+            BLOCKS.registerBlock("landing_float", Block::new, props -> props.strength(1));
+    public static final Supplier<RocketFireBlock> ROCKET_FIRE = BLOCKS.registerBlock(
             "rocket_fire",
-            () -> new RocketFireBlock(BlockBehaviour.Properties.of()
-                    .noCollission()
-                    .replaceable()
-                    .lightLevel(state -> 15)
-                    .noLootTable()));
-    public static final Supplier<FuelingStationBlock> FUELING_STATION = BLOCKS.register(
-            "fueling_station",
-            () -> new FuelingStationBlock(BlockBehaviour.Properties.of().strength(3)));
-    public static final Supplier<RocketMonitoringBlock> MONITORING_STATION = BLOCKS.register(
-            "monitoring_station",
-            () -> new RocketMonitoringBlock(BlockBehaviour.Properties.of().strength(3)));
+            RocketFireBlock::new,
+            props -> props.noCollision().replaceable().lightLevel(state -> 15).noLootTable());
+    public static final Supplier<FuelingStationBlock> FUELING_STATION =
+            BLOCKS.registerBlock("fueling_station", FuelingStationBlock::new, props -> props.strength(3));
+    public static final Supplier<RocketMonitoringBlock> MONITORING_STATION =
+            BLOCKS.registerBlock("monitoring_station", RocketMonitoringBlock::new, props -> props.strength(3));
     public static final Supplier<RocketCargoPortBlock> ITEM_LOADER =
             cargoPort("rocket_item_loader", RocketCargoPortBlock.Kind.ITEM_LOAD);
     public static final Supplier<RocketCargoPortBlock> ITEM_UNLOADER =
@@ -84,9 +85,9 @@ public final class RocketRegistry {
             cargoPort("guidance_access_hatch", RocketCargoPortBlock.Kind.GUIDANCE);
 
     static {
-        ITEMS.register("landing_float", () -> new BlockItem(LANDING_FLOAT.get(), new Item.Properties()));
-        ITEMS.register("fueling_station", () -> new BlockItem(FUELING_STATION.get(), new Item.Properties()));
-        ITEMS.register("monitoring_station", () -> new BlockItem(MONITORING_STATION.get(), new Item.Properties()));
+        ITEMS.registerSimpleBlockItem("landing_float", LANDING_FLOAT);
+        ITEMS.registerSimpleBlockItem("fueling_station", FUELING_STATION);
+        ITEMS.registerSimpleBlockItem("monitoring_station", MONITORING_STATION);
         part("rocket_motor", RocketPartBlock.Kind.ENGINE, RocketPartBlock.Fuel.MONOPROPELLANT, 10, 1);
         part("advanced_rocket_motor", RocketPartBlock.Kind.ENGINE, RocketPartBlock.Fuel.MONOPROPELLANT, 50, 3);
         part("nuclear_rocket_motor", RocketPartBlock.Kind.ENGINE, RocketPartBlock.Fuel.NUCLEAR, 0, 1);
@@ -108,36 +109,31 @@ public final class RocketRegistry {
 
     public static final Supplier<BlockEntityType<RocketBlockEntity>> BLOCK_ENTITY = ENTITIES.register(
             "rocket_component",
-            () -> BlockEntityType.Builder.of(
-                            RocketBlockEntity::new,
-                            PARTS.values().stream()
-                                    .map(Supplier::get)
-                                    .filter(part -> part.kind == RocketPartBlock.Kind.TANK
-                                            || part.kind == RocketPartBlock.Kind.GUIDANCE
-                                            || part.kind == RocketPartBlock.Kind.BUILDER
-                                            || part.kind == RocketPartBlock.Kind.DEPLOYABLE_BUILDER
-                                            || part.kind == RocketPartBlock.Kind.STATION_BUILDER)
-                                    .toArray(Block[]::new))
-                    .build(null));
+            () -> new BlockEntityType<>(
+                    RocketBlockEntity::new,
+                    PARTS.values().stream()
+                            .map(Supplier::get)
+                            .filter(part -> part.kind == RocketPartBlock.Kind.TANK
+                                    || part.kind == RocketPartBlock.Kind.GUIDANCE
+                                    || part.kind == RocketPartBlock.Kind.BUILDER
+                                    || part.kind == RocketPartBlock.Kind.DEPLOYABLE_BUILDER
+                                    || part.kind == RocketPartBlock.Kind.STATION_BUILDER)
+                            .toArray(Block[]::new)));
     public static final Supplier<BlockEntityType<FuelingStationBlockEntity>> FUELING_STATION_ENTITY = ENTITIES.register(
-            "fueling_station",
-            () -> BlockEntityType.Builder.of(FuelingStationBlockEntity::new, FUELING_STATION.get())
-                    .build(null));
+            "fueling_station", () -> new BlockEntityType<>(FuelingStationBlockEntity::new, FUELING_STATION.get()));
     public static final Supplier<BlockEntityType<RocketMonitoringBlockEntity>> MONITORING_STATION_ENTITY =
             ENTITIES.register(
                     "monitoring_station",
-                    () -> BlockEntityType.Builder.of(RocketMonitoringBlockEntity::new, MONITORING_STATION.get())
-                            .build(null));
+                    () -> new BlockEntityType<>(RocketMonitoringBlockEntity::new, MONITORING_STATION.get()));
     public static final Supplier<BlockEntityType<RocketCargoPortBlockEntity>> CARGO_PORT_ENTITY = ENTITIES.register(
             "rocket_cargo_port",
-            () -> BlockEntityType.Builder.of(
-                            RocketCargoPortBlockEntity::new,
-                            ITEM_LOADER.get(),
-                            ITEM_UNLOADER.get(),
-                            FLUID_LOADER.get(),
-                            FLUID_UNLOADER.get(),
-                            GUIDANCE_ACCESS.get())
-                    .build(null));
+            () -> new BlockEntityType<>(
+                    RocketCargoPortBlockEntity::new,
+                    ITEM_LOADER.get(),
+                    ITEM_UNLOADER.get(),
+                    FLUID_LOADER.get(),
+                    FLUID_UNLOADER.get(),
+                    GUIDANCE_ACCESS.get()));
     public static final Supplier<MenuType<RocketMenu>> MENU =
             MENUS.register("rocket_builder", () -> IMenuTypeExtension.create(RocketMenu::new));
     public static final Supplier<MenuType<RocketCargoPortMenu>> CARGO_PORT_MENU =
@@ -153,26 +149,24 @@ public final class RocketRegistry {
             MENUS.register("rocket_console", () -> IMenuTypeExtension.create(RocketConsoleMenu::new));
 
     private static Supplier<RocketCargoPortBlock> cargoPort(String id, RocketCargoPortBlock.Kind kind) {
-        Supplier<RocketCargoPortBlock> block = BLOCKS.register(
-                id,
-                () -> new RocketCargoPortBlock(
-                        kind, BlockBehaviour.Properties.of().strength(3)));
-        ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
+        Supplier<RocketCargoPortBlock> block =
+                BLOCKS.registerBlock(id, props -> new RocketCargoPortBlock(kind, props), props -> props.strength(3));
+        ITEMS.registerSimpleBlockItem(id, block);
         return block;
     }
 
     private static void part(
             String id, RocketPartBlock.Kind kind, RocketPartBlock.Fuel fuel, int thrust, int consumption) {
-        Supplier<RocketPartBlock> block = BLOCKS.register(id, () -> {
-            BlockBehaviour.Properties properties =
-                    BlockBehaviour.Properties.of().strength(3).requiresCorrectToolForDrops();
-            if (kind == RocketPartBlock.Kind.SEAT
-                    || kind == RocketPartBlock.Kind.ENGINE
-                    || kind == RocketPartBlock.Kind.TANK) properties = properties.noOcclusion();
-            return new RocketPartBlock(kind, fuel, thrust, consumption, properties);
-        });
+        Supplier<RocketPartBlock> block = BLOCKS.registerBlock(
+                id, props -> new RocketPartBlock(kind, fuel, thrust, consumption, props), props -> {
+                    props = props.strength(3).requiresCorrectToolForDrops();
+                    if (kind == RocketPartBlock.Kind.SEAT
+                            || kind == RocketPartBlock.Kind.ENGINE
+                            || kind == RocketPartBlock.Kind.TANK) props = props.noOcclusion();
+                    return props;
+                });
         PARTS.put(id, block);
-        ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
+        ITEMS.registerSimpleBlockItem(id, block);
     }
 
     public static void register(IEventBus bus) {
@@ -187,11 +181,12 @@ public final class RocketRegistry {
                         "oxidizer_fuel_tank",
                         "fuel_tank")
                 .forEach((oldName, newName) -> {
-                    var from = ResourceLocation.fromNamespaceAndPath(Main.MODID, oldName);
-                    var to = ResourceLocation.fromNamespaceAndPath(Main.MODID, newName);
+                    var from = Identifier.fromNamespaceAndPath(Main.MODID, oldName);
+                    var to = Identifier.fromNamespaceAndPath(Main.MODID, newName);
                     BLOCKS.addAlias(from, to);
                     ITEMS.addAlias(from, to);
                 });
+        RocketDataSerializers.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
@@ -203,50 +198,66 @@ public final class RocketRegistry {
         NeoForge.EVENT_BUS.addListener(RocketEntity::serverStopped);
     }
 
+    private static @Nullable ResourceHandler<ItemResource> items(@Nullable IItemHandler handler) {
+        return handler == null ? null : HandlerBridge.item(handler);
+    }
+
+    private static @Nullable ResourceHandler<FluidResource> fluids(@Nullable IFluidHandler handler) {
+        return handler == null ? null : HandlerBridge.fluid(handler);
+    }
+
+    private static @Nullable EnergyHandler energy(@Nullable IEnergyStorage handler) {
+        return handler == null ? null : HandlerBridge.energy(handler);
+    }
+
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 FUELING_STATION_ENTITY.get(),
-                FuelingStationBlockEntity::automationItems);
+                (entity, side) -> items(entity.automationItems(side)));
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 CARGO_PORT_ENTITY.get(),
-                (entity, side) -> entity.kind() == RocketCargoPortBlock.Kind.GUIDANCE
-                        ? entity.guidance()
-                        : entity.kind() == RocketCargoPortBlock.Kind.ITEM_LOAD
-                                        || entity.kind() == RocketCargoPortBlock.Kind.ITEM_UNLOAD
-                                ? entity.inventory
-                                : FluidContainers.automation(entity.inventory));
+                (entity, side) -> items(
+                        entity.kind() == RocketCargoPortBlock.Kind.GUIDANCE
+                                ? entity.guidance()
+                                : entity.kind() == RocketCargoPortBlock.Kind.ITEM_LOAD
+                                                || entity.kind() == RocketCargoPortBlock.Kind.ITEM_UNLOAD
+                                        ? entity.inventory
+                                        : FluidContainers.automation(entity.inventory)));
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
+                Capabilities.Fluid.BLOCK,
                 CARGO_PORT_ENTITY.get(),
-                (entity, side) -> entity.kind() == RocketCargoPortBlock.Kind.FLUID_LOAD
-                                || entity.kind() == RocketCargoPortBlock.Kind.FLUID_UNLOAD
-                        ? entity.automation()
-                        : null);
+                (entity, side) -> fluids(
+                        entity.kind() == RocketCargoPortBlock.Kind.FLUID_LOAD
+                                        || entity.kind() == RocketCargoPortBlock.Kind.FLUID_UNLOAD
+                                ? entity.automation()
+                                : null));
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK, FUELING_STATION_ENTITY.get(), (entity, side) -> entity.tank);
+                Capabilities.Fluid.BLOCK, FUELING_STATION_ENTITY.get(), (entity, side) -> fluids(entity.tank));
         event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK, FUELING_STATION_ENTITY.get(), (entity, side) -> entity.energy);
-        event.registerEntity(Capabilities.FluidHandler.ENTITY, ROCKET.get(), (entity, context) -> entity.fluids);
+                Capabilities.Energy.BLOCK, FUELING_STATION_ENTITY.get(), (entity, side) -> energy(entity.energy));
+        event.registerEntity(Capabilities.Fluid.ENTITY, ROCKET.get(), (entity, context) -> fluids(entity.fluids));
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
+                Capabilities.Fluid.BLOCK,
                 BLOCK_ENTITY.get(),
-                (entity, direction) -> entity.kind() == RocketPartBlock.Kind.TANK ? entity.tank : null);
+                (entity, direction) -> fluids(entity.kind() == RocketPartBlock.Kind.TANK ? entity.tank : null));
         event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK,
+                Capabilities.Energy.BLOCK,
                 BLOCK_ENTITY.get(),
-                (entity, direction) -> entity.kind() == RocketPartBlock.Kind.BUILDER
-                                || entity.kind() == RocketPartBlock.Kind.DEPLOYABLE_BUILDER
-                                || entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
-                        ? entity.energy
-                        : null);
+                (entity, direction) -> energy(
+                        entity.kind() == RocketPartBlock.Kind.BUILDER
+                                        || entity.kind() == RocketPartBlock.Kind.DEPLOYABLE_BUILDER
+                                        || entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
+                                ? entity.energy
+                                : null));
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 BLOCK_ENTITY.get(),
-                (entity, direction) -> entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
-                        ? entity.stationInventory
-                        : entity.kind() == RocketPartBlock.Kind.GUIDANCE ? entity.guidanceInventory : null);
+                (entity, direction) -> items(
+                        entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
+                                ? entity.stationInventory
+                                : entity.kind() == RocketPartBlock.Kind.GUIDANCE ? entity.guidanceInventory : null));
     }
 
     private static void creative(BuildCreativeModeTabContentsEvent event) {

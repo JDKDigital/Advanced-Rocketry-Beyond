@@ -5,6 +5,7 @@
   "loader": "neoforge:obj",
   "model": "adv_rocketry:models/rocket/middletank.obj",
   "textures": {
-    "particle": "adv_rocketry:block/rocket/middletank"
+    "particle": "adv_rocketry:block/rocket/middletank",
+    "texture": "adv_rocketry:block/rocket/middletank"
   }
 }

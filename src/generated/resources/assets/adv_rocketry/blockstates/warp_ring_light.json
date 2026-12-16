@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "anchor=0,facing=east": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=0,facing=north": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=0,facing=south": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=0,facing=west": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=1,facing=east": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=1,facing=north": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=1,facing=south": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=1,facing=west": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=2,facing=east": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=2,facing=north": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=2,facing=south": {
+      "model": "adv_rocketry:block/laser_light"
+    },
+    "anchor=2,facing=west": {
       "model": "adv_rocketry:block/laser_light"
     }
   }

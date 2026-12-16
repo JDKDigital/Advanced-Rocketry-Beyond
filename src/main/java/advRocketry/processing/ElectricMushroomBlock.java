@@ -9,32 +9,33 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Original stormland electric mushroom: occasional visual lightning during rain. */
-public final class ElectricMushroomBlock extends BushBlock {
+public final class ElectricMushroomBlock extends VegetationBlock {
     public static final MapCodec<ElectricMushroomBlock> CODEC = simpleCodec(ElectricMushroomBlock::new);
     private static final ResourceKey<Biome> STORMLAND =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "stormland"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "stormland"));
 
     public ElectricMushroomBlock(Properties properties) {
         super(properties);
     }
 
     @Override
-    protected MapCodec<? extends BushBlock> codec() {
+    protected MapCodec<? extends VegetationBlock> codec() {
         return CODEC;
     }
 
@@ -80,7 +81,7 @@ public final class ElectricMushroomBlock extends BushBlock {
                     ProcessingRegistry.ELECTRIC_SHOCK_SOUND.get(),
                     SoundSource.BLOCKS,
                     .7f,
-                    .975f + level.random.nextFloat() * .05f);
+                    .975f + level.getRandom().nextFloat() * .05f);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
@@ -92,9 +93,9 @@ public final class ElectricMushroomBlock extends BushBlock {
                 || !level.getBiome(pos).is(STORMLAND)) return;
         BlockPos target = level.getHeightmapPos(
                 Heightmap.Types.MOTION_BLOCKING, pos.offset(random.nextInt(24) - 12, 0, random.nextInt(24) - 12));
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
         if (bolt != null) {
-            bolt.moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
+            bolt.snapTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5);
             bolt.setVisualOnly(true);
             level.addFreshEntity(bolt);
         }

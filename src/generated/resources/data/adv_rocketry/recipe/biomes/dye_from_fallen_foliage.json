@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:fallen_foliage"
-    }
+    "adv_rocketry:fallen_foliage"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:brown_dye"
   }
 }

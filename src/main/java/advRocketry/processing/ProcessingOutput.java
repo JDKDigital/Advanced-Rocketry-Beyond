@@ -24,9 +24,7 @@ public record ProcessingOutput(
     public static final int MAX_COUNT = 4096;
     public static final Codec<ProcessingOutput> CODEC = RecordCodecBuilder.<ProcessingOutput>create(instance ->
                     instance.group(
-                                    ItemStack.ITEM_NON_AIR_CODEC
-                                            .optionalFieldOf("id")
-                                            .forGetter(ProcessingOutput::item),
+                                    Item.CODEC.optionalFieldOf("id").forGetter(ProcessingOutput::item),
                                     TagKey.codec(Registries.ITEM)
                                             .optionalFieldOf("tag")
                                             .forGetter(ProcessingOutput::tag),
@@ -65,7 +63,7 @@ public record ProcessingOutput(
         if (amount <= 0) return ItemStack.EMPTY;
         if (item.isPresent()) return new ItemStack(item.get(), amount, components);
         ItemStack first = TagItems.representative(tag.orElseThrow());
-        return first.isEmpty() ? first : new ItemStack(first.getItemHolder(), amount, components);
+        return first.isEmpty() ? first : new ItemStack(first.typeHolder(), amount, components);
     }
 
     public ItemStack stack() {

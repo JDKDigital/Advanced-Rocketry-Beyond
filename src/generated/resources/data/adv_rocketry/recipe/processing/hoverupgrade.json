@@ -4,19 +4,19 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:dusts/redstone"
+      "ingredient": "#c:dusts/redstone"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:basic_circuit"
+      "ingredient": "adv_rocketry:basic_circuit"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:control_circuit_board"
+      "ingredient": "adv_rocketry:control_circuit_board"
     },
     {
       "count": 1,
-      "item": "minecraft:redstone_torch"
+      "ingredient": "minecraft:redstone_torch"
     }
   ],
   "machine": "precision_assembler",

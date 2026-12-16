@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "minecraft:mangrove_logs"
+      "ingredient": "#minecraft:mangrove_logs"
     }
   ],
   "machine": "cutting_machine",

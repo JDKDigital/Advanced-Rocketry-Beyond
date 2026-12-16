@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:guidance_computer"
-    },
-    "c": {
-      "item": "adv_rocketry:tracking_circuit"
-    },
-    "l": {
-      "item": "minecraft:lever"
-    },
-    "o": {
-      "item": "adv_rocketry:composition_sensor"
-    },
-    "p": {
-      "item": "minecraft:stone_button"
-    }
+    "b": "adv_rocketry:guidance_computer",
+    "c": "adv_rocketry:tracking_circuit",
+    "l": "minecraft:lever",
+    "o": "adv_rocketry:composition_sensor",
+    "p": "minecraft:stone_button"
   },
   "pattern": [
     "cpc",
@@ -24,7 +14,6 @@
     "coc"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:holographic_planet_selector"
   }
 }

@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "g": {
-      "tag": "c:glass_panes"
-    }
+    "g": "#c:glass_panes"
   },
   "pattern": [
     " g ",
     "g g"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:basic_lens"
   }
 }

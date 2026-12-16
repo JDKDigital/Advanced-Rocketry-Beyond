@@ -5,16 +5,16 @@ package advRocketry.life;
 
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
+import advRocketry.util.TagBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original atmosphere classes inferred from native planet state and sealed rooms. */
-public final class AtmosphereDetectorBlockEntity extends BlockEntity {
+public final class AtmosphereDetectorBlockEntity extends TagBlockEntity {
     private static final Direction[] DIRECTIONS = Direction.values();
 
     public enum Target {
@@ -90,16 +90,16 @@ public final class AtmosphereDetectorBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putString("target", target.name());
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
         try {
-            target = Target.valueOf(tag.getString("target"));
+            target = Target.valueOf(tag.getStringOr("target", ""));
         } catch (IllegalArgumentException ignored) {
             target = Target.AIR;
         }

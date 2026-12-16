@@ -4,7 +4,6 @@
 package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
-import advRocketry.Main;
 import advRocketry.client.effects.ShaderCompatibility;
 import advRocketry.life.AtmosphereSync;
 import advRocketry.life.SpaceSuitItem;
@@ -13,47 +12,52 @@ import advRocketry.rocket.RocketEntity;
 import advRocketry.space.AtmosphereVisuals;
 import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
-import com.mojang.blaze3d.vertex.PoseStack;
+import advRocketry.space.TerrainType;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.CustomSkyboxRenderer;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /** Atmosphere-dependent native sky behavior, using synchronized original planet properties. */
-public final class PlanetEffects extends DimensionSpecialEffects {
-    private static final float OVERWORLD_CLOUDS = 192;
-    private static final float SHADER_CLOUDS_BELOW = -100000;
-    private final boolean space;
-    private final boolean overworld;
+public final class PlanetEffects {
+    private static final CustomSkyboxRenderer SUPPRESS_VANILLA_SKY = new CustomSkyboxRenderer() {
+        @Override
+        public boolean renderSky(
+                LevelRenderState levelRenderState,
+                SkyRenderState skyRenderState,
+                Matrix4fc modelViewMatrix,
+                Runnable setupFog) {
+            return true;
+        }
+    };
+    private static Planet drawing;
 
-    public PlanetEffects(boolean space, boolean overworld) {
-        super(overworld ? OVERWORLD_CLOUDS : Float.NaN, !space, SkyType.NORMAL, false, false);
-        this.space = space;
-        this.overworld = overworld;
+    private PlanetEffects() {}
+
+    private static boolean overworld(Level level) {
+        return level.dimension() == Level.OVERWORLD;
     }
 
-    public static void register(RegisterDimensionSpecialEffectsEvent event) {
-        event.register(ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet"), new PlanetEffects(false, false));
-        event.register(ResourceLocation.fromNamespaceAndPath(Main.MODID, "space"), new PlanetEffects(true, false));
-        event.register(Level.OVERWORLD.location(), new PlanetEffects(false, true));
+    private static boolean space(Planet planet) {
+        return planet != null && planet.terrain == TerrainType.SPACE;
     }
 
-    private Planet planet() {
-        var level = Minecraft.getInstance().level;
-        return level == null ? null : GalaxySync.clientPlanet(level.dimension().location());
+    private static Planet planet(Level level) {
+        return level == null ? null : GalaxySync.clientPlanet(level.dimension().identifier());
     }
 
     static boolean visor(String id) {
@@ -63,79 +67,69 @@ public final class PlanetEffects extends DimensionSpecialEffects {
         return helmet.getItem() instanceof SpaceSuitItem suit && suit.countModule(helmet, id) > 0;
     }
 
-    @Override
-    public boolean renderSky(
-            ClientLevel level,
-            int ticks,
-            float partialTick,
-            Matrix4f view,
-            Camera camera,
-            Matrix4f projection,
-            boolean foggy,
-            Runnable setupFog) {
-        return renderSkyPass(level, partialTick, view, camera, foggy, setupFog, false);
+    private static boolean customConfigured(Level level, Planet planet) {
+        return !planet.skyRenderOverride
+                && (overworld(level)
+                        ? AdvancedRocketryConfig.overworldSkyOverride()
+                        : AdvancedRocketryConfig.skyOverride(space(planet)));
     }
 
-    public static void afterSky(RenderLevelStageEvent event) {
-        var client = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY
-                || !ShaderCompatibility.shaderPackActive()
-                || ShaderCompatibility.shadowPass()
-                || client.level == null
-                || !(client.level.effects() instanceof PlanetEffects effects)) return;
-        effects.renderSkyPass(
-                client.level,
-                event.getPartialTick().getGameTimeDeltaPartialTick(false),
-                event.getModelViewMatrix(),
-                event.getCamera(),
-                false,
-                () -> {},
-                true);
-    }
-
-    private boolean renderSkyPass(
-            ClientLevel level,
-            float partialTick,
-            Matrix4f view,
-            Camera camera,
-            boolean foggy,
-            Runnable setupFog,
-            boolean afterSky) {
-        Planet planet = planet();
+    public static void extract(ExtractLevelRenderStateEvent event) {
+        drawing = null;
+        var level = event.getLevel();
+        Planet planet = planet(level);
+        if (planet == null) return;
+        Camera camera = event.getCamera();
+        LevelRenderState state = event.getRenderState();
         var player = Minecraft.getInstance().player;
         boolean freeFlight =
                 player != null && player.getVehicle() instanceof RocketEntity rocket && rocket.navigation() != null;
-        if (planet == null
-                || !freeFlight
-                        && (planet.skyRenderOverride
-                                || !(overworld
-                                        ? AdvancedRocketryConfig.overworldSkyOverride()
-                                        : AdvancedRocketryConfig.skyOverride(space)))
-                || foggy
-                || camera.getEntity() instanceof LivingEntity living
-                        && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))
-                || camera.getFluidInCamera() != FogType.NONE) return false;
-        if (ShaderCompatibility.shaderPackActive() == afterSky)
-            PlanetSky.render(level, planet, view, partialTick, setupFog);
-        return true;
+        boolean custom = customConfigured(level, planet);
+        boolean active = (freeFlight || custom)
+                && !(camera.entity() instanceof LivingEntity living
+                        && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS)))
+                && camera.getFluidInCamera() == FogType.NONE;
+        if (active) {
+            drawing = planet;
+            state.customSkyboxRenderer = SUPPRESS_VANILLA_SKY;
+        }
+        if (space(planet) || planet.atmosphere <= 75 || custom) state.cloudColor = 0;
     }
 
-    @Override
-    public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
-        Planet planet = planet();
-        if (space || planet != null && planet.atmosphere == 0) return Vec3.ZERO;
-        Vec3 tint = overworld || planet == null ? color : Vec3.fromRGB24(planet.fogColor);
-        if (!overworld && planet != null && !planet.colorOverride) tint = tint.multiply(color);
-        if (!overworld && planet != null) {
-            var level = Minecraft.getInstance().level;
-            if (level != null)
-                tint = tint.scale(PlanetSky.illumination(planet, level.getTimeOfDay(0), level.getGameTime()));
+    public static void afterSky(RenderLevelStageEvent.AfterSky event) {
+        Planet planet = drawing;
+        var client = Minecraft.getInstance();
+        if (planet == null || client.level == null || ShaderCompatibility.shadowPass()) return;
+        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        PlanetSky.render(client.level, planet, new Matrix4f(event.getModelViewMatrix()), partialTick, () -> {});
+    }
+
+    public static void fogColor(ViewportEvent.ComputeFogColor event) {
+        var client = Minecraft.getInstance();
+        var level = client.level;
+        if (level == null || event.getCamera().getFluidInCamera() != FogType.NONE) return;
+        Planet planet = planet(level);
+        boolean overworld = overworld(level);
+        if (space(planet) || planet != null && planet.atmosphere == 0) {
+            event.setRed(0);
+            event.setGreen(0);
+            event.setBlue(0);
+            return;
         }
-        tint = tint.multiply(brightness * 0.94 + 0.06, brightness * 0.94 + 0.06, brightness * 0.91 + 0.09);
-        return new Vec3(Math.clamp(tint.x, 0, 1), Math.clamp(tint.y, 0, 1), Math.clamp(tint.z, 0, 1));
+        if (overworld || planet == null) return;
+        Vec3 color = new Vec3(event.getRed(), event.getGreen(), event.getBlue());
+        Vec3 tint = SkyDraw.rgb(planet.fogColor);
+        if (!planet.colorOverride) tint = tint.multiply(color);
+        float partialTick = (float) event.getPartialTick();
+        tint = tint.scale(PlanetSky.illumination(
+                planet, PlanetSky.dayAngle(level, partialTick), level.getGameTime() + (double) partialTick));
+        event.setRed((float) Math.clamp(tint.x, 0, 1));
+        event.setGreen((float) Math.clamp(tint.y, 0, 1));
+        event.setBlue((float) Math.clamp(tint.z, 0, 1));
     }
 
     public static void disconnected(ClientPlayerNetworkEvent.LoggingOut event) {
+        drawing = null;
         AtmosphereSync.clearClient();
         BeaconFinderItem.clearClient();
         GalaxySync.clearClient();
@@ -145,56 +139,15 @@ public final class PlanetEffects extends DimensionSpecialEffects {
     public static void fog(ViewportEvent.RenderFog event) {
         var client = Minecraft.getInstance();
         if (client.level == null
-                || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN
+                || !(event.getEnvironment() instanceof AtmosphericFogEnvironment)
                 || event.getType() != FogType.NONE) return;
-        if (event.getCamera().getEntity() instanceof LivingEntity living
+        if (event.getCamera().entity() instanceof LivingEntity living
                 && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) return;
-        Planet planet = GalaxySync.clientPlanet(client.level.dimension().location());
+        Planet planet = GalaxySync.clientPlanet(client.level.dimension().identifier());
         if (planet == null) return;
-        int pressure = AtmosphereSync.clientPressure(client.level.dimension().location(), planet.atmosphere);
+        int pressure = AtmosphereSync.clientPressure(client.level.dimension().identifier(), planet.atmosphere);
         var fog = AtmosphereVisuals.fog(pressure, visor("atmosphere_upgrade"), event.getFarPlaneDistance());
         event.setNearPlaneDistance(fog.near());
         event.setFarPlaneDistance(fog.far());
-        event.setCanceled(true);
-    }
-
-    @Override
-    public boolean isFoggyAt(int x, int z) {
-        return false;
-    }
-
-    @Override
-    public float[] getSunriseColor(float time, float partialTicks) {
-        Planet planet = planet();
-        return !overworld && (space || planet != null && planet.atmosphere == 0)
-                ? null
-                : super.getSunriseColor(time, partialTicks);
-    }
-
-    @Override
-    public float getCloudHeight() {
-        Planet planet = planet();
-        if (space || planet != null && planet.atmosphere <= 75)
-            return ShaderCompatibility.shaderPackActive() ? SHADER_CLOUDS_BELOW : Float.NaN;
-        if (planet == null) return super.getCloudHeight();
-        boolean custom = !planet.skyRenderOverride
-                && (overworld
-                        ? AdvancedRocketryConfig.overworldSkyOverride()
-                        : AdvancedRocketryConfig.skyOverride(space));
-        return custom ? Float.NaN : OVERWORLD_CLOUDS;
-    }
-
-    @Override
-    public boolean renderClouds(
-            ClientLevel level,
-            int ticks,
-            float partialTick,
-            PoseStack poseStack,
-            double camX,
-            double camY,
-            double camZ,
-            Matrix4f modelViewMatrix,
-            Matrix4f projectionMatrix) {
-        return getCloudHeight() == SHADER_CLOUDS_BELOW;
     }
 }

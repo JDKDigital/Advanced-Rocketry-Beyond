@@ -2,20 +2,19 @@ package advRocketry.orbit;
 
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Star;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.phys.Vec3;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class HologramTests {
     @GameTest(template = "empty")
     public static void worldBodiesSelectFocusNavigateAndRejectInvalidClicks(GameTestHelper helper) {
@@ -36,7 +35,7 @@ public final class HologramTests {
                 .orElseThrow();
         player.setPos(earth.position().add(0, 0, 1));
         helper.assertTrue(
-                earth.interact(player, InteractionHand.MAIN_HAND) == InteractionResult.CONSUME,
+                earth.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO) == InteractionResult.CONSUME,
                 "Native entity interaction failed");
         helper.assertTrue(
                 selector.hologram.target == 0 && selector.hologram.center == -1,
@@ -44,7 +43,7 @@ public final class HologramTests {
         helper.assertTrue(
                 earth.selected() && earth.getBoundingBox().contains(earth.position()),
                 "Selection or interaction bounds did not match the rendered body");
-        earth.interact(player, InteractionHand.MAIN_HAND);
+        earth.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(
                 selector.hologram.center == 0 && selector.hologram.target == -1,
                 "Second click did not focus Earth and its moons");
@@ -71,9 +70,11 @@ public final class HologramTests {
                 .orElseThrow();
         player.setPos(body.position().add(100, 0, 0));
         helper.assertTrue(
-                body.interact(player, InteractionHand.MAIN_HAND) == InteractionResult.PASS,
+                body.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO) == InteractionResult.PASS,
                 "Out-of-reach interaction was accepted");
-        helper.assertTrue(!body.save(new CompoundTag()), "UI entity would be saved into world chunks");
+        helper.assertTrue(
+                !EntityTags.persists(body, body.level().registryAccess()),
+                "UI entity would be saved into world chunks");
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         for (var entity : selector.hologram.bodies) entity.tick();
         helper.assertTrue(

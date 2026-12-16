@@ -3,22 +3,63 @@
 
 package advRocketry.processing.client;
 
+import advRocketry.Main;
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
+import com.mojang.serialization.MapCodec;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.model.DynamicFluidContainerModel;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
+import org.jspecify.annotations.Nullable;
 
 public final class ProcessingClient {
+    public static final Identifier PART_COLOR = Identifier.fromNamespaceAndPath(Main.MODID, "part_color");
+    private static Map<Item, Integer> partColors;
+
     private ProcessingClient() {}
+
+    public record PartTint() implements ItemTintSource {
+        public static final MapCodec<PartTint> MAP_CODEC = MapCodec.unit(new PartTint());
+
+        @Override
+        public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
+            return partColor(stack);
+        }
+
+        @Override
+        public MapCodec<? extends ItemTintSource> type() {
+            return MAP_CODEC;
+        }
+    }
+
+    public static int partColor(ItemStack stack) {
+        if (partColors == null) {
+            Map<Item, Integer> colors = new HashMap<>();
+            ProcessingRegistry.COLORS.forEach((name, color) -> {
+                var item = ProcessingRegistry.PART_ITEMS.get(name);
+                if (item != null) colors.put(item.get(), 0xff000000 | color);
+            });
+            partColors = colors;
+        }
+        return partColors.getOrDefault(stack.getItem(), -1);
+    }
 
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         ProcessingRegistry.clientMachineTick = MachineSounds::tick;
@@ -32,55 +73,34 @@ public final class ProcessingClient {
         event.register(MachinePorts.FUEL_GENERATOR_MENU.get(), FuelGeneratorScreen::new);
     }
 
-    public static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
-        ProcessingFluids.DEFINITIONS
-                .values()
-                .forEach(fluid -> event.registerFluidType(
-                        new IClientFluidTypeExtensions() {
-                            @Override
-                            public ResourceLocation getStillTexture() {
-                                return ResourceLocation.fromNamespaceAndPath(
-                                        "adv_rocketry",
-                                        "fluid/" + (fluid.name.equals("enriched_lava") ? "lava" : "oxygen") + "_still");
-                            }
-
-                            @Override
-                            public ResourceLocation getFlowingTexture() {
-                                return ResourceLocation.fromNamespaceAndPath(
-                                        "adv_rocketry",
-                                        "fluid/" + (fluid.name.equals("enriched_lava") ? "lava" : "oxygen") + "_flow");
-                            }
-
-                            @Override
-                            public int getTintColor() {
-                                return fluid.color;
-                            }
-                        },
-                        fluid.type.get()));
-    }
-
-    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
-        ProcessingFluids.DEFINITIONS
-                .values()
-                .forEach(fluid -> event.register(new DynamicFluidContainerModel.Colors(), fluid.bucket.get()));
-        ProcessingRegistry.COLORS.forEach((name, color) -> {
-            var item = ProcessingRegistry.PART_ITEMS.get(name);
-            if (item != null) event.register((stack, tint) -> tint == 0 ? 0xff000000 | color : -1, item.get());
+    public static void registerFluidExtensions(RegisterFluidModelsEvent event) {
+        ProcessingFluids.DEFINITIONS.values().forEach(fluid -> {
+            String texture = fluid.name.equals("enriched_lava") ? "lava" : "oxygen";
+            Material still = new Material(Identifier.fromNamespaceAndPath(Main.MODID, "fluid/" + texture + "_still"));
+            Material flowing = new Material(Identifier.fromNamespaceAndPath(Main.MODID, "fluid/" + texture + "_flow"));
+            FluidTintSource tint = state -> fluid.color;
+            event.register(new FluidModel.Unbaked(still, flowing, null, tint), fluid.source, fluid.flowing);
         });
     }
 
-    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+    public static void registerItemColors(RegisterColorHandlersEvent.ItemTintSources event) {
+        event.register(PART_COLOR, PartTint.MAP_CODEC);
+    }
+
+    public static void registerBlockColors(RegisterColorHandlersEvent.BlockTintSources event) {
         ProcessingRegistry.COLORS.forEach((name, color) -> {
             var block = ProcessingRegistry.PART_BLOCKS.get(name);
-            if (block != null)
-                event.register((state, level, pos, tint) -> tint == 0 ? 0xff000000 | color : -1, block.get());
+            if (block != null) event.register(List.of(state -> 0xff000000 | color), block.get());
         });
     }
 
-    public static void registerReloadListener(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-            ProcessingRenderer.clearModels();
-            Minecraft.getInstance().execute(MachineSounds::clear);
-        });
+    public static void registerReloadListener(AddClientReloadListenersEvent event) {
+        event.addListener(
+                Identifier.fromNamespaceAndPath(Main.MODID, "processing_models"),
+                (ResourceManagerReloadListener) manager -> {
+                    partColors = null;
+                    ProcessingRenderer.clearModels();
+                    Minecraft.getInstance().execute(MachineSounds::clear);
+                });
     }
 }

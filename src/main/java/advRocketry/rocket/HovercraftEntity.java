@@ -4,19 +4,22 @@
 package advRocketry.rocket;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** Original steerable single-seat hovercraft with its 0.05 acceleration and height ceiling. */
@@ -27,12 +30,7 @@ public final class HovercraftEntity extends Entity {
     private boolean ascending;
     private boolean descending;
     private long lastInputTick = Long.MIN_VALUE;
-    private int lerpSteps;
-    private double lerpX;
-    private double lerpY;
-    private double lerpZ;
-    private double lerpYRot;
-    private double lerpXRot;
+    private final InterpolationHandler interpolation = new InterpolationHandler(this, 10);
 
     public HovercraftEntity(EntityType<? extends HovercraftEntity> type, Level level) {
         super(type, level);
@@ -62,49 +60,16 @@ public final class HovercraftEntity extends Entity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        lerpX = x;
-        lerpY = y;
-        lerpZ = z;
-        lerpYRot = yRot;
-        lerpXRot = xRot;
-        lerpSteps = 10;
-    }
-
-    @Override
-    public double lerpTargetX() {
-        return lerpSteps > 0 ? lerpX : getX();
-    }
-
-    @Override
-    public double lerpTargetY() {
-        return lerpSteps > 0 ? lerpY : getY();
-    }
-
-    @Override
-    public double lerpTargetZ() {
-        return lerpSteps > 0 ? lerpZ : getZ();
-    }
-
-    @Override
-    public float lerpTargetYRot() {
-        return lerpSteps > 0 ? (float) lerpYRot : getYRot();
-    }
-
-    @Override
-    public float lerpTargetXRot() {
-        return lerpSteps > 0 ? (float) lerpXRot : getXRot();
+    public InterpolationHandler getInterpolation() {
+        return interpolation;
     }
 
     private void tickLerp() {
-        if (isControlledByLocalInstance()) {
-            lerpSteps = 0;
+        if (isLocalInstanceAuthoritative()) {
+            interpolation.cancel();
             syncPacketPositionCodec(getX(), getY(), getZ());
         }
-        if (lerpSteps > 0) {
-            lerpPositionAndRotationStep(lerpSteps, lerpX, lerpY, lerpZ, lerpYRot, lerpXRot);
-            lerpSteps--;
-        }
+        interpolation.interpolate();
     }
 
     @Override
@@ -118,24 +83,23 @@ public final class HovercraftEntity extends Entity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!level().isClientSide && getPassengers().isEmpty()) player.startRiding(this);
-        return InteractionResult.sidedSuccess(level().isClientSide);
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (!level().isClientSide() && getPassengers().isEmpty()) player.startRiding(this);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide
-                || isRemoved()
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (isRemoved()
                 || !(source.getEntity() instanceof Player player)
                 || getPassengers().contains(player)) return false;
-        spawnAtLocation(new ItemStack(HovercraftRegistry.ITEM.get()));
+        spawnAtLocation(level, new ItemStack(HovercraftRegistry.ITEM.get()));
         discard();
         return true;
     }
 
     @Override
-    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+    public boolean causeFallDamage(double fallDistance, float multiplier, DamageSource source) {
         return false;
     }
 
@@ -148,7 +112,7 @@ public final class HovercraftEntity extends Entity {
     public void tick() {
         super.tick();
         tickLerp();
-        if (!isControlledByLocalInstance()) {
+        if (!isLocalInstanceAuthoritative()) {
             setDeltaMovement(Vec3.ZERO);
             return;
         }
@@ -177,8 +141,8 @@ public final class HovercraftEntity extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(ValueOutput output) {}
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(ValueInput input) {}
 }

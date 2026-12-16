@@ -1,16 +1,15 @@
 package advRocketry.processing;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class GasFlowTests {
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void stationaryEntitiesReceiveLavaContactButFireImmuneMobsDoNot(GameTestHelper helper) {
@@ -19,17 +18,18 @@ public final class GasFlowTests {
         var lava = ProcessingFluids.DEFINITIONS.get("enriched_lava");
         level.setBlock(pos, lava.block.get().defaultBlockState(), 3);
         level.setBlock(pos.east(4), lava.block.get().defaultBlockState(), 3);
-        var cow = EntityType.COW.create(level);
+        var cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setNoAi(true);
         cow.setNoGravity(true);
-        cow.moveTo(pos.getX() + .5, pos.getY() + .1, pos.getZ() + .5, 0, 0);
+        cow.snapTo(pos.getX() + .5, pos.getY() + .1, pos.getZ() + .5, 0, 0);
         float health = cow.getHealth();
         level.addFreshEntity(cow);
-        var magma = EntityType.MAGMA_CUBE.create(level);
+        var magma = EntityType.MAGMA_CUBE.create(level, EntitySpawnReason.COMMAND);
         magma.setSize(2, true);
         magma.setNoAi(true);
+        magma.setPersistenceRequired();
         magma.setNoGravity(true);
-        magma.moveTo(pos.getX() + 4.5, pos.getY() + .1, pos.getZ() + .5, 0, 0);
+        magma.snapTo(pos.getX() + 4.5, pos.getY() + .1, pos.getZ() + .5, 0, 0);
         float immuneHealth = magma.getHealth();
         level.addFreshEntity(magma);
         helper.runAfterDelay(20, () -> {
@@ -37,7 +37,11 @@ public final class GasFlowTests {
                     cow.getHealth() < health && cow.isOnFire(),
                     "Stationary cow escaped enriched-lava damage and ignition");
             helper.assertTrue(magma.getHealth() == immuneHealth, "Enriched lava ignored native fire immunity");
-            helper.assertTrue(ProcessingFluids.isInLava(magma), "Atmosphere exemption did not recognize enriched lava");
+            helper.assertTrue(
+                    ProcessingFluids.isInLava(magma),
+                    "Atmosphere exemption did not recognize enriched lava: removed=" + magma.getRemovalReason()
+                            + ", pos=" + magma.position() + ", box=" + magma.getBoundingBox() + ", fluid="
+                            + level.getFluidState(magma.blockPosition()) + ", difficulty=" + level.getDifficulty());
             helper.succeed();
         });
     }
@@ -48,7 +52,7 @@ public final class GasFlowTests {
         var pos = helper.absolutePos(new BlockPos(5, 6, 5));
         var oxygen = ProcessingFluids.DEFINITIONS.get("oxygen");
         helper.assertTrue(
-                !oxygen.type.get().canPushEntity(EntityType.COW.create(level)),
+                !oxygen.type.get().canPushEntity(EntityType.COW.create(level, EntitySpawnReason.COMMAND)),
                 "Original rising gas should not accelerate immersed entities");
         for (int y = 0; y < 3; y++)
             for (Direction side : Direction.Plane.HORIZONTAL)
@@ -81,7 +85,7 @@ public final class GasFlowTests {
         level.removeBlock(pos.east().above(), false);
         var gas = ProcessingFluids.DEFINITIONS.get("hydrogen");
         level.setBlock(pos, gas.block.get().defaultBlockState(), 3);
-        gas.source.get().tick(level, pos, level.getFluidState(pos));
+        gas.source.get().tick(level, pos, level.getBlockState(pos), level.getFluidState(pos));
         helper.assertTrue(
                 gas.source.get().isSame(level.getFluidState(pos.east()).getType()),
                 "Gas ignored its nearest ceiling opening");
@@ -103,7 +107,7 @@ public final class GasFlowTests {
                     fluid.source.get().getTickDelay(level) == (name.equals("rocket_fuel") ? 7 : 30),
                     "Liquid flow ignored original viscosity-based update timing");
             level.setBlock(pos, fluid.block.get().defaultBlockState(), 3);
-            fluid.source.get().tick(level, pos, level.getFluidState(pos));
+            fluid.source.get().tick(level, pos, level.getBlockState(pos), level.getFluidState(pos));
             helper.assertTrue(
                     fluid.source.get().isSame(level.getFluidState(pos.below()).getType())
                             && level.getFluidState(pos.above()).isEmpty(),

@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "tag": "c:ingots/iridium"
-    }
+    "x": "#c:ingots/iridium"
   },
   "pattern": [
     "xxx",
@@ -12,7 +10,6 @@
     "xxx"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:iridium_block"
   }
 }

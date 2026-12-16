@@ -78,7 +78,7 @@ public final class MachineMenu extends ModMenu {
                                 38 + cardRow * 44) {
                             @Override
                             public boolean isActive() {
-                                return !inventory.player.level().isClientSide || page == portPage;
+                                return !inventory.player.level().isClientSide() || page == portPage;
                             }
 
                             @Override
@@ -95,7 +95,7 @@ public final class MachineMenu extends ModMenu {
         addPlayerInventory(inventory, 69, inventoryY);
         int values = 3 + ports.size() * 2;
         Level level = inventory.player.level();
-        data = level.isClientSide
+        data = level.isClientSide()
                 ? SplitIntData.client(values)
                 : SplitIntData.server(values, index -> value(level, index));
         addDataSlots(data);
@@ -166,7 +166,7 @@ public final class MachineMenu extends ModMenu {
                 || !(level.getBlockEntity(controller) instanceof ProcessingBlockEntity machine
                                 && machine.getBlockState().getValue(ProcessingBlock.FORMED)
                         || level.getBlockEntity(controller) instanceof PortBlockEntity)) return false;
-        if (level.isClientSide) return true;
+        if (level.isClientSide()) return true;
         for (PortBlockEntity port : ports)
             if (port.isRemoved() || level.getBlockEntity(port.getBlockPos()) != port) return false;
         return true;

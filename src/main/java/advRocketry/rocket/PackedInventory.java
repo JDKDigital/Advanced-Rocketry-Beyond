@@ -11,6 +11,7 @@ import advRocketry.orbit.OrbitalBlockEntity;
 import advRocketry.processing.CoalGeneratorBlockEntity;
 import advRocketry.processing.FluidContainers;
 import advRocketry.processing.PortBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.Set;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.HolderLookup;
@@ -144,13 +145,13 @@ public final class PackedInventory implements IItemHandlerModifiable {
     }
 
     public void refresh() {
-        detached.loadWithComponents(cell.data().copy(), registries);
+        TagIo.load(detached, cell.data().copy(), registries);
     }
 
     public void commit() {
         var saved = detached.saveWithFullMetadata(registries);
         // Empty native containers omit Items; merging would retain their old contents.
-        for (String key : Set.copyOf(cell.data().getAllKeys())) cell.data().remove(key);
+        for (String key : Set.copyOf(cell.data().keySet())) cell.data().remove(key);
         cell.data().merge(saved);
     }
 

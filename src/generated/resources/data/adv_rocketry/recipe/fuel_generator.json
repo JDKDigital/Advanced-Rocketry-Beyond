@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "g": {
-      "item": "adv_rocketry:coal_generator"
-    },
-    "i": {
-      "tag": "c:plates/iron"
-    },
-    "m": {
-      "item": "adv_rocketry:block_motor_block"
-    },
-    "r": {
-      "item": "adv_rocketry:fluid_io_circuit_board"
-    },
-    "t": {
-      "item": "adv_rocketry:liquid_tank"
-    }
+    "g": "adv_rocketry:coal_generator",
+    "i": "#c:plates/iron",
+    "m": "adv_rocketry:block_motor_block",
+    "r": "adv_rocketry:fluid_io_circuit_board",
+    "t": "adv_rocketry:liquid_tank"
   },
   "pattern": [
     "iri",
@@ -24,7 +14,6 @@
     "imi"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:fuel_generator"
   }
 }

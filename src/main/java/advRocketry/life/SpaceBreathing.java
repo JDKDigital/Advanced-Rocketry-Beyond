@@ -6,23 +6,24 @@ package advRocketry.life;
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
 import advRocketry.ModComponents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 
 /** Original airtight-seal enchantment and its oxygen buffer for ordinary armor. */
 public final class SpaceBreathing {
-    public static final ResourceKey<Enchantment> KEY = ResourceKey.create(
-            Registries.ENCHANTMENT, ResourceLocation.fromNamespaceAndPath(Main.MODID, "spacebreathing"));
+    public static final ResourceKey<Enchantment> KEY =
+            ResourceKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath(Main.MODID, "spacebreathing"));
 
     private SpaceBreathing() {}
 
     public static boolean sealed(Level level, ItemStack stack) {
-        if (!(stack.getItem() instanceof ArmorItem)) return false;
+        var equippable = stack.get(DataComponents.EQUIPPABLE);
+        if (equippable == null || !equippable.slot().isArmor()) return false;
         var enchantment =
                 level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(KEY);
         return stack.getEnchantmentLevel(enchantment) > 0;

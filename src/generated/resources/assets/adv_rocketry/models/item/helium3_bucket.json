@@ -1,6 +1,0 @@
-{
-  "parent": "neoforge:item/bucket",
-  "flip_gas": true,
-  "fluid": "adv_rocketry:helium3",
-  "loader": "neoforge:fluid_container"
-}

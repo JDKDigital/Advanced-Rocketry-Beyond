@@ -2,27 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "adv_rocketry:advanced_circuit"
-    },
-    "b": {
-      "tag": "c:batteries"
-    },
-    "c": {
-      "item": "adv_rocketry:control_circuit_board"
-    },
-    "e": {
-      "tag": "c:gems/emerald"
-    },
-    "g": {
-      "tag": "c:gears/titanium"
-    },
-    "p": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "t": {
-      "item": "adv_rocketry:tracking_circuit"
-    }
+    "a": "adv_rocketry:advanced_circuit",
+    "b": "#c:batteries",
+    "c": "adv_rocketry:control_circuit_board",
+    "e": "#c:gems/emerald",
+    "g": "#c:gears/titanium",
+    "p": "adv_rocketry:block_structure_block",
+    "t": "adv_rocketry:tracking_circuit"
   },
   "pattern": [
     "ata",
@@ -30,7 +16,6 @@
     "gpg"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:orbital_laser"
   }
 }

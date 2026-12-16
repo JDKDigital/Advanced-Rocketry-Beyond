@@ -7,13 +7,13 @@ import advRocketry.Main;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Bounded editor commands validated against the currently open server menu. */
 public record StationChipAction(int menuId, int action, int index, String name) implements CustomPacketPayload {
     public static final Type<StationChipAction> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "station_chip_action"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "station_chip_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StationChipAction> CODEC = StreamCodec.of(
             (buffer, payload) -> {
                 buffer.writeVarInt(payload.menuId());

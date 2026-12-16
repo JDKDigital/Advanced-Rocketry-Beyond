@@ -4,19 +4,19 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:block_advanced_structure_block"
+      "ingredient": "adv_rocketry:block_advanced_structure_block"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit"
+      "ingredient": "adv_rocketry:advanced_circuit"
     },
     {
       "count": 8,
-      "tag": "c:plates/steel"
+      "ingredient": "#c:plates/steel"
     },
     {
       "count": 32,
-      "tag": "c:gems/dilithium"
+      "ingredient": "#c:gems/dilithium"
     }
   ],
   "machine": "precision_assembler",

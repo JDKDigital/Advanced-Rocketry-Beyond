@@ -8,6 +8,8 @@ import advRocketry.life.client.LeakMarker;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.util.ClientSync;
 import advRocketry.util.MachineEnergy;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -31,15 +33,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
-public final class OxygenBlockEntity extends BlockEntity implements MenuProvider {
+public final class OxygenBlockEntity extends TagBlockEntity implements MenuProvider {
     public static final int TANK_CAPACITY = 16000;
     public static final int ENERGY_CAPACITY = 10000;
     private static final int RESCAN_DELAY = 20;
@@ -81,7 +82,7 @@ public final class OxygenBlockEntity extends BlockEntity implements MenuProvider
 
     private boolean fillsFromTank(ItemStack armor) {
         if (armor.isEmpty() || !tank.getFluid().is(ProcessingFluids.OXYGEN)) return false;
-        var handler = armor.getCapability(Capabilities.FluidHandler.ITEM);
+        var handler = FluidUtil.getFluidHandler(armor).orElse(null);
         return handler != null && handler.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE) > 0;
     }
 
@@ -113,7 +114,7 @@ public final class OxygenBlockEntity extends BlockEntity implements MenuProvider
         for (BlockPos pos : room) {
             keys.add(pos.asLong());
             for (int x = (pos.getX() - 1) >> 4; x <= (pos.getX() + 1) >> 4; x++)
-                for (int z = (pos.getZ() - 1) >> 4; z <= (pos.getZ() + 1) >> 4; z++) chunks.add(ChunkPos.asLong(x, z));
+                for (int z = (pos.getZ() - 1) >> 4; z <= (pos.getZ() + 1) >> 4; z++) chunks.add(ChunkPos.pack(x, z));
         }
         checkedSky = false;
         watchedChunks = chunks;
@@ -157,7 +158,7 @@ public final class OxygenBlockEntity extends BlockEntity implements MenuProvider
         var chunks = new LongOpenHashSet();
         for (int x = (worldPosition.getX() - radius) >> 4; x <= (worldPosition.getX() + radius) >> 4; x++)
             for (int z = (worldPosition.getZ() - radius) >> 4; z <= (worldPosition.getZ() + radius) >> 4; z++)
-                chunks.add(ChunkPos.asLong(x, z));
+                chunks.add(ChunkPos.pack(x, z));
         return chunks;
     }
 
@@ -262,8 +263,8 @@ public final class OxygenBlockEntity extends BlockEntity implements MenuProvider
                 if (armor.getItem() instanceof SpaceSuitItem suit) {
                     int moved = suit.transferOxygen(armor, tank.getFluid().copy(), true);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-                } else if (!level.isClientSide && fillsFromTank(armor)) {
-                    var handler = armor.getCapability(Capabilities.FluidHandler.ITEM);
+                } else if (!level.isClientSide() && fillsFromTank(armor)) {
+                    var handler = FluidUtil.getFluidHandler(armor).orElse(null);
                     int moved = handler.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
                     if (moved > 0) player.setItemSlot(EquipmentSlot.CHEST, handler.getContainer());
@@ -376,21 +377,21 @@ public final class OxygenBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putInt("energy", energy.getEnergyStored());
         tag.putBoolean("active", active);
         if (leak != null) tag.putLong("leak", leak.asLong());
-        tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
+        tag.put("tank", TagIo.save(tank, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy.setEnergy(tag.getInt("energy"));
-        active = tag.getBoolean("active");
-        leak = tag.contains("leak") ? BlockPos.of(tag.getLong("leak")) : null;
-        tank.readFromNBT(registries, tag.getCompound("tank"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        energy.setEnergy(tag.getIntOr("energy", 0));
+        active = tag.getBooleanOr("active", false);
+        leak = tag.contains("leak") ? BlockPos.of(tag.getLongOr("leak", 0L)) : null;
+        TagIo.load(tank, registries, tag.getCompoundOrEmpty("tank"));
     }
 
     @Override
@@ -401,5 +402,11 @@ public final class OxygenBlockEntity extends BlockEntity implements MenuProvider
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        decommission();
     }
 }

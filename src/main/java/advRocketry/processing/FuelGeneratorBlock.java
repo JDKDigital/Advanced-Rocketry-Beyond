@@ -1,10 +1,10 @@
 package advRocketry.processing;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -29,13 +29,13 @@ public final class FuelGeneratorBlock extends GeneratorBlock implements EntityBl
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == MachinePorts.FUEL_GENERATOR_ENTITY.get()
+        return !level.isClientSide() && type == MachinePorts.FUEL_GENERATOR_ENTITY.get()
                 ? (world, pos, current, entity) -> ((FuelGeneratorBlockEntity) entity).tick()
                 : null;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -43,13 +43,13 @@ public final class FuelGeneratorBlock extends GeneratorBlock implements EntityBl
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
-        if (player.isSpectator() || !player.mayBuild()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (player.isSpectator() || !player.mayBuild()) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (FluidUtil.getFluidHandler(stack).isPresent()) {
-            if (!level.isClientSide && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator)
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator)
                 FluidUtil.interactWithFluidHandler(player, hand, generator.tank);
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -58,7 +58,7 @@ public final class FuelGeneratorBlock extends GeneratorBlock implements EntityBl
         if (player instanceof ServerPlayer server
                 && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator)
             server.openMenu(generator, buffer -> buffer.writeBlockPos(pos));
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -67,7 +67,7 @@ public final class FuelGeneratorBlock extends GeneratorBlock implements EntityBl
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator
                 ? generator.energyStored() * 15 / FuelGeneratorBlockEntity.CAPACITY
                 : 0;

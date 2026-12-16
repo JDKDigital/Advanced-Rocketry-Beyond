@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:hanging_roots"
-    }
+    "adv_rocketry:hanging_roots"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:brown_dye"
   }
 }

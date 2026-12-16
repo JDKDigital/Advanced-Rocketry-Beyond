@@ -2,8 +2,8 @@ package advRocketry;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -48,10 +48,10 @@ public final class ModTags {
     private ModTags() {}
 
     private static <T> TagKey<T> tag(ResourceKey<? extends Registry<T>> registry, String path) {
-        return TagKey.create(registry, ResourceLocation.fromNamespaceAndPath(Main.MODID, path));
+        return TagKey.create(registry, Identifier.fromNamespaceAndPath(Main.MODID, path));
     }
 
     private static <T> TagKey<T> common(ResourceKey<? extends Registry<T>> registry, String path) {
-        return TagKey.create(registry, ResourceLocation.fromNamespaceAndPath("c", path));
+        return TagKey.create(registry, Identifier.fromNamespaceAndPath("c", path));
     }
 }

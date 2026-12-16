@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "tag": "c:dusts/redstone"
-    },
-    "y": {
-      "tag": "c:dusts/glowstone"
-    },
-    "z": {
-      "tag": "c:plates/gold"
-    }
+    "x": "#c:dusts/redstone",
+    "y": "#c:dusts/glowstone",
+    "z": "#c:plates/gold"
   },
   "pattern": [
     "xxx",
@@ -18,7 +12,6 @@
     "zzz"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:basic_satellite_solar_panel"
   }
 }

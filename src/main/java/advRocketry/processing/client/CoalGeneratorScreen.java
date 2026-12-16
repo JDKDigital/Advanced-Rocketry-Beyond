@@ -7,28 +7,26 @@ import advRocketry.client.ui.ModContainerScreen;
 import advRocketry.client.ui.UiTheme;
 import advRocketry.processing.CoalGeneratorMenu;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Compact native readout for the original LibVulpes coal generator. */
 public final class CoalGeneratorScreen extends ModContainerScreen<CoalGeneratorMenu> {
     public CoalGeneratorScreen(CoalGeneratorMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 166;
+        super(menu, inventory, title, 176, 166);
         inventoryLabelY = 72;
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
 
         UiTheme.progress(graphics, leftPos + 111, topPos + 46, 52, 6, menu.energy() / 10000d);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         drawText(graphics, Component.translatable("gui.adv_rocketry.coal_generator.fuel"), 8, 37, UiTheme.TEXT, false);
         drawText(

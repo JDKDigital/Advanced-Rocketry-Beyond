@@ -3,27 +3,29 @@ package advRocketry.processing.client;
 import advRocketry.Main;
 import advRocketry.multiblock.PlacedMultiblock;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Joins the formed deck across recipe slabs, leaving trim around exposed edges and the console. */
-final class FormedDeckRenderer {
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/machine/formed_deck.png");
+public final class FormedDeckRenderer {
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(Main.MODID, "textures/machine/formed_deck.png");
     private static final int LOWER = 1, UPPER = 2;
     private static final float[] TRIM = {0, 1 / 16f, 15 / 16f, 1};
     // The formed machine hull can share the slab boundary. Keep the deck finish just outside it.
     private static final float SURFACE_CLEARANCE = .006f;
 
-    private enum Finish {
+    enum Finish {
         FIELD(.125f),
         RIM(.375f),
         GASKET(.625f),
@@ -38,7 +40,12 @@ final class FormedDeckRenderer {
 
     private FormedDeckRenderer() {}
 
-    static void render(PlacedMultiblock layout, PoseStack pose, MultiBufferSource buffers, int overlay) {
+    public record Plan(List<Quad> quads) {}
+
+    record Quad(Direction normal, Finish finish, float[] corners, int light) {}
+
+    static Plan plan(PlacedMultiblock layout) {
+        List<Quad> quads = new ArrayList<>();
         Map<BlockPos, Integer> slabs = new HashMap<>();
         for (BlockPos pos : layout.positions('s')) {
             layout.level()
@@ -52,13 +59,9 @@ final class FormedDeckRenderer {
                                 case DOUBLE -> LOWER | UPPER;
                             }));
         }
-        VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         slabs.forEach((pos, halves) -> {
             BlockPos offset = pos.subtract(layout.controller());
-            pose.pushPose();
-            pose.translate(offset.getX(), offset.getY(), offset.getZ());
-            DeckFace face = new DeckFace(
-                    pose.last(), vertices, LevelRenderer.getLightColor(layout.level(), pos.above()), overlay);
+            DeckFace face = new DeckFace(quads, offset, LevelRenderer.getLightCoords(layout.level(), pos.above()));
             int above = slabs.getOrDefault(pos.above(), 0);
             int below = slabs.getOrDefault(pos.below(), 0);
             if (halves == LOWER || (above & LOWER) == 0) {
@@ -77,7 +80,27 @@ final class FormedDeckRenderer {
                 if ((exposed & Integer.highestOneBit(halves)) != 0) to += SURFACE_CLEARANCE;
                 wall(face, side, from, to);
             }
-            pose.popPose();
+        });
+        return new Plan(quads);
+    }
+
+    static void submit(Plan plan, SubmitNodeCollector collector, PoseStack pose) {
+        if (plan == null || plan.quads().isEmpty()) return;
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE), (last, vertices) -> {
+            for (Quad quad : plan.quads()) {
+                float[] corners = quad.corners();
+                for (int i = 0; i < 4; i++)
+                    vertices.addVertex(last, corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2])
+                            .setColor(-1)
+                            .setUv(quad.finish().u, .5f)
+                            .setOverlay(OverlayTexture.NO_OVERLAY)
+                            .setLight(quad.light())
+                            .setNormal(
+                                    last,
+                                    quad.normal().getStepX(),
+                                    quad.normal().getStepY(),
+                                    quad.normal().getStepZ());
+            }
         });
     }
 
@@ -135,27 +158,28 @@ final class FormedDeckRenderer {
         }
     }
 
-    private record DeckFace(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay) {
+    private record DeckFace(List<Quad> quads, BlockPos offset, int light) {
         void draw(Direction normal, Finish finish, float x0, float y0, float z0, float x1, float y1, float z1) {
-            vertex(normal, finish, x0, y0, z0);
+            float[] corners = new float[12];
+            int count = 0;
+            count = vertex(corners, count, x0, y0, z0);
             switch (normal.getAxis()) {
-                case X, Z -> vertex(normal, finish, x0, y1, z0);
-                case Y -> vertex(normal, finish, x0, y0, z1);
+                case X, Z -> count = vertex(corners, count, x0, y1, z0);
+                case Y -> count = vertex(corners, count, x0, y0, z1);
             }
-            vertex(normal, finish, x1, y1, z1);
+            count = vertex(corners, count, x1, y1, z1);
             switch (normal.getAxis()) {
-                case X, Z -> vertex(normal, finish, x1, y0, z1);
-                case Y -> vertex(normal, finish, x1, y1, z0);
+                case X, Z -> count = vertex(corners, count, x1, y0, z1);
+                case Y -> count = vertex(corners, count, x1, y1, z0);
             }
+            quads.add(new Quad(normal, finish, corners, light));
         }
 
-        private void vertex(Direction normal, Finish finish, float x, float y, float z) {
-            vertices.addVertex(pose, x, y, z)
-                    .setColor(-1)
-                    .setUv(finish.u, .5f)
-                    .setOverlay(overlay)
-                    .setLight(light)
-                    .setNormal(pose, normal.getStepX(), normal.getStepY(), normal.getStepZ());
+        private int vertex(float[] corners, int count, float x, float y, float z) {
+            corners[count++] = x + offset.getX();
+            corners[count++] = y + offset.getY();
+            corners[count++] = z + offset.getZ();
+            return count;
         }
     }
 }

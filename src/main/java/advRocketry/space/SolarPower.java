@@ -8,6 +8,7 @@ import advRocketry.orbit.Station;
 import advRocketry.orbit.StationLogic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -19,7 +20,10 @@ public final class SolarPower {
     public static boolean daylight(ServerLevel level, BlockPos pos) {
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         if (StationLogic.inSpace(galaxy, level)) return true;
-        return level.dimensionType().hasSkyLight() && Math.cos(level.getSunAngle(1)) > 0;
+        return level.dimensionType().hasSkyLight()
+                && Math.cos(Math.toRadians(
+                                level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos)))
+                        > 0;
     }
 
     /** Water is transparent to solar collection; solid waterlogged blocks still obstruct it. */
@@ -29,7 +33,7 @@ public final class SolarPower {
         for (int y = pos.getY(); y < top; y++) {
             cursor.setY(y);
             var state = level.getBlockState(cursor);
-            if (!state.is(Blocks.WATER) && state.getLightBlock(level, cursor) > 0) return false;
+            if (!state.is(Blocks.WATER) && state.getLightDampening() > 0) return false;
         }
         return true;
     }

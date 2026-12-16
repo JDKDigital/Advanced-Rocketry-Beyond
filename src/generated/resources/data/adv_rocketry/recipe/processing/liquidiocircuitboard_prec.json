@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:dusts/redstone"
+      "ingredient": "#c:dusts/redstone"
     },
     {
       "count": 1,
-      "tag": "c:gems/lapis"
+      "ingredient": "#c:gems/lapis"
     },
     {
       "count": 1,
-      "tag": "c:plates/steel"
+      "ingredient": "#c:plates/steel"
     }
   ],
   "machine": "precision_assembler",

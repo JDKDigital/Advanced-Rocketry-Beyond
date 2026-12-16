@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "S": {
-      "tag": "c:sheets/titanium"
-    },
-    "p": {
-      "tag": "c:plates/titanium"
-    },
-    "s": {
-      "tag": "c:rods/steel"
-    }
+    "S": "#c:sheets/titanium",
+    "p": "#c:plates/titanium",
+    "s": "#c:rods/steel"
   },
   "pattern": [
     "s s",
@@ -18,7 +12,6 @@
     "s s"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:nuclear_fuel_tank"
   }
 }

@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Explicit client schema. World generation, ore tables and spawn data never cross this boundary.
@@ -17,11 +17,11 @@ public record PlanetSnapshot(Identity identity, Orbit orbit, Environment environ
                     Visuals.CODEC.fieldOf("visuals").forGetter(PlanetSnapshot::visuals))
             .apply(instance, PlanetSnapshot::new));
 
-    public record Identity(int id, String name, ResourceLocation dimension, int star, int parent, boolean known) {
+    public record Identity(int id, String name, Identifier dimension, int star, int parent, boolean known) {
         public static final Codec<Identity> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                         Codec.INT.fieldOf("id").forGetter(Identity::id),
                         Codec.string(0, 256).fieldOf("name").forGetter(Identity::name),
-                        ResourceLocation.CODEC.fieldOf("dimension").forGetter(Identity::dimension),
+                        Identifier.CODEC.fieldOf("dimension").forGetter(Identity::dimension),
                         Codec.INT.fieldOf("star").forGetter(Identity::star),
                         Codec.INT.fieldOf("parent").forGetter(Identity::parent),
                         Codec.BOOL.fieldOf("known").forGetter(Identity::known))
@@ -56,14 +56,14 @@ public record PlanetSnapshot(Identity identity, Orbit orbit, Environment environ
             boolean oxygen,
             boolean gasGiant,
             TerrainType terrain,
-            List<ResourceLocation> biomes) {
+            List<Identifier> biomes) {
         public static final Codec<Environment> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                         Codec.INT.fieldOf("temperature").forGetter(Environment::temperature),
                         Codec.INT.fieldOf("atmosphere").forGetter(Environment::atmosphere),
                         Codec.BOOL.fieldOf("oxygen").forGetter(Environment::oxygen),
                         Codec.BOOL.fieldOf("gasGiant").forGetter(Environment::gasGiant),
                         TerrainType.CODEC.fieldOf("terrain").forGetter(Environment::terrain),
-                        ResourceLocation.CODEC.listOf(0, 1024).fieldOf("biomes").forGetter(Environment::biomes))
+                        Identifier.CODEC.listOf(0, 1024).fieldOf("biomes").forGetter(Environment::biomes))
                 .apply(instance, Environment::new));
 
         public Environment {

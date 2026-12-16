@@ -5,6 +5,7 @@ import advRocketry.DataRegistries;
 import advRocketry.Main;
 import advRocketry.orbit.AsteroidCatalog;
 import advRocketry.space.OreWorldgen;
+import advRocketry.space.PlanetClock;
 import advRocketry.space.PlanetDefinition;
 import advRocketry.space.PlanetVegetation;
 import advRocketry.space.StarDefinition;
@@ -12,8 +13,8 @@ import advRocketry.space.TerrainType;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistrySetBuilder;
@@ -22,18 +23,28 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.data.worldgen.Carvers;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.EasingType;
+import net.minecraft.util.TriState;
 import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.world.attribute.AmbientAdditionsSettings;
+import net.minecraft.world.attribute.AmbientParticle;
+import net.minecraft.world.attribute.AmbientSounds;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.attribute.EnvironmentAttributeMap;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.modifier.BooleanModifier;
+import net.minecraft.world.attribute.modifier.ColorModifier;
+import net.minecraft.world.attribute.modifier.FloatModifier;
+import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.level.biome.AmbientAdditionsSettings;
-import net.minecraft.world.level.biome.AmbientMoodSettings;
-import net.minecraft.world.level.biome.AmbientParticleSettings;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
@@ -42,6 +53,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
@@ -50,6 +62,8 @@ import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
+import net.minecraft.world.timeline.Timeline;
+import net.minecraft.world.timeline.Timelines;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.BiomeModifiers;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -59,6 +73,8 @@ final class ModRegistryEntries {
 
     static RegistrySetBuilder builder() {
         return new RegistrySetBuilder()
+                .add(Registries.WORLD_CLOCK, ModRegistryEntries::worldClocks)
+                .add(Registries.TIMELINE, ModRegistryEntries::timelines)
                 .add(Registries.DIMENSION_TYPE, ModRegistryEntries::dimensionTypes)
                 .add(Registries.CONFIGURED_FEATURE, ModRegistryEntries::configuredFeatures)
                 .add(Registries.PLACED_FEATURE, ModRegistryEntries::placedFeatures)
@@ -72,31 +88,223 @@ final class ModRegistryEntries {
     }
 
     private static <T> ResourceKey<T> key(ResourceKey<? extends Registry<T>> registry, String path) {
-        return ResourceKey.create(registry, ResourceLocation.fromNamespaceAndPath(Main.MODID, path));
+        return ResourceKey.create(registry, Identifier.fromNamespaceAndPath(Main.MODID, path));
+    }
+
+    private static void worldClocks(BootstrapContext<WorldClock> context) {
+        for (int slot = 0; slot < PlanetClock.SLOTS; slot++)
+            context.register(key(Registries.WORLD_CLOCK, PlanetClock.typeName(slot)), new WorldClock());
+        context.register(key(Registries.WORLD_CLOCK, "space"), new WorldClock());
+    }
+
+    private static void timelines(BootstrapContext<Timeline> context) {
+        var clocks = context.lookup(Registries.WORLD_CLOCK);
+        for (int slot = 0; slot < PlanetClock.SLOTS; slot++)
+            context.register(
+                    key(Registries.TIMELINE, PlanetClock.timelineName(slot)),
+                    planetDay(clocks.getOrThrow(key(Registries.WORLD_CLOCK, PlanetClock.typeName(slot)))));
+    }
+
+    private static Timeline planetDay(Holder<WorldClock> clock) {
+        EasingType skyAngleEase = EasingType.symmetricCubicBezier(0.362F, 0.241F);
+        return Timeline.builder(clock)
+                .setPeriodTicks(24000)
+                .addTrack(
+                        EnvironmentAttributes.SUN_ANGLE,
+                        track -> track.setEasing(skyAngleEase)
+                                .addKeyframe(6000, 360.0F)
+                                .addKeyframe(6000, 0.0F))
+                .addTrack(
+                        EnvironmentAttributes.MOON_ANGLE,
+                        track -> track.setEasing(skyAngleEase)
+                                .addKeyframe(6000, 540.0F)
+                                .addKeyframe(6000, 180.0F))
+                .addTrack(
+                        EnvironmentAttributes.STAR_ANGLE,
+                        track -> track.setEasing(skyAngleEase)
+                                .addKeyframe(6000, 360.0F)
+                                .addKeyframe(6000, 0.0F))
+                .addModifierTrack(
+                        EnvironmentAttributes.FIREFLY_BUSH_SOUNDS,
+                        BooleanModifier.OR,
+                        track -> track.addKeyframe(12600, true).addKeyframe(23401, false))
+                .addModifierTrack(
+                        EnvironmentAttributes.FOG_COLOR,
+                        ColorModifier.MULTIPLY_RGB,
+                        track -> track.addKeyframe(133, -1)
+                                .addKeyframe(11867, -1)
+                                .addKeyframe(13670, Timelines.NIGHT_FOG_COLOR_MULTIPLIER)
+                                .addKeyframe(22330, Timelines.NIGHT_FOG_COLOR_MULTIPLIER))
+                .addModifierTrack(
+                        EnvironmentAttributes.SKY_COLOR,
+                        ColorModifier.MULTIPLY_RGB,
+                        track -> track.addKeyframe(133, -1)
+                                .addKeyframe(11867, -1)
+                                .addKeyframe(13670, -16777216)
+                                .addKeyframe(22330, -16777216))
+                .addModifierTrack(
+                        EnvironmentAttributes.SKY_LIGHT_COLOR,
+                        ColorModifier.MULTIPLY_RGB,
+                        track -> track.addKeyframe(730, -1)
+                                .addKeyframe(11270, -1)
+                                .addKeyframe(13140, Timelines.NIGHT_SKY_LIGHT_COLOR)
+                                .addKeyframe(22860, Timelines.NIGHT_SKY_LIGHT_COLOR))
+                .addModifierTrack(
+                        EnvironmentAttributes.SKY_LIGHT_FACTOR,
+                        FloatModifier.MULTIPLY,
+                        track -> track.addKeyframe(730, 1.0F)
+                                .addKeyframe(11270, 1.0F)
+                                .addKeyframe(13140, 0.24F)
+                                .addKeyframe(22860, 0.24F))
+                .addModifierTrack(
+                        EnvironmentAttributes.SKY_LIGHT_LEVEL,
+                        FloatModifier.MULTIPLY,
+                        track -> track.addKeyframe(133, 1.0F)
+                                .addKeyframe(11867, 1.0F)
+                                .addKeyframe(13670, 0.26666668F)
+                                .addKeyframe(22330, 0.26666668F))
+                .addTrack(
+                        EnvironmentAttributes.SUNRISE_SUNSET_COLOR,
+                        track -> track.addKeyframe(71, 1609540403)
+                                .addKeyframe(310, 703969843)
+                                .addKeyframe(565, 117167155)
+                                .addKeyframe(730, 16770355)
+                                .addKeyframe(11270, 16770355)
+                                .addKeyframe(11397, 83679283)
+                                .addKeyframe(11522, 268028723)
+                                .addKeyframe(11690, 703969843)
+                                .addKeyframe(11929, 1609540403)
+                                .addKeyframe(12243, -1310226637)
+                                .addKeyframe(12358, -857440717)
+                                .addKeyframe(12512, -371166669)
+                                .addKeyframe(12613, -153261261)
+                                .addKeyframe(12732, -19242189)
+                                .addKeyframe(12841, -19440589)
+                                .addKeyframe(13035, -321760973)
+                                .addKeyframe(13252, -1043577037)
+                                .addKeyframe(13775, 918435635)
+                                .addKeyframe(13888, 532362547)
+                                .addKeyframe(14039, 163001139)
+                                .addKeyframe(14192, 11744051)
+                                .addKeyframe(21807, 11678515)
+                                .addKeyframe(21961, 163001139)
+                                .addKeyframe(22112, 532362547)
+                                .addKeyframe(22225, 918435635)
+                                .addKeyframe(22748, -1043577037)
+                                .addKeyframe(22965, -321760973)
+                                .addKeyframe(23159, -19440589)
+                                .addKeyframe(23272, -19242189)
+                                .addKeyframe(23488, -371166669)
+                                .addKeyframe(23642, -857440717)
+                                .addKeyframe(23757, -1310226637))
+                .addModifierTrack(
+                        EnvironmentAttributes.STAR_BRIGHTNESS,
+                        FloatModifier.MAXIMUM,
+                        track -> track.addKeyframe(92, 0.037F)
+                                .addKeyframe(627, 0.0F)
+                                .addKeyframe(11373, 0.0F)
+                                .addKeyframe(11732, 0.016F)
+                                .addKeyframe(11959, 0.044F)
+                                .addKeyframe(12399, 0.143F)
+                                .addKeyframe(12729, 0.258F)
+                                .addKeyframe(13228, 0.5F)
+                                .addKeyframe(22772, 0.5F)
+                                .addKeyframe(23032, 0.364F)
+                                .addKeyframe(23356, 0.225F)
+                                .addKeyframe(23758, 0.101F))
+                .addModifierTrack(
+                        EnvironmentAttributes.CLOUD_COLOR,
+                        ColorModifier.MULTIPLY_ARGB,
+                        track -> track.addKeyframe(133, -1)
+                                .addKeyframe(11867, -1)
+                                .addKeyframe(13670, Timelines.NIGHT_CLOUD_COLOR_MULTIPLIER)
+                                .addKeyframe(22330, Timelines.NIGHT_CLOUD_COLOR_MULTIPLIER))
+                .addTrack(
+                        EnvironmentAttributes.EYEBLOSSOM_OPEN,
+                        track -> track.addKeyframe(12600, TriState.TRUE).addKeyframe(23401, TriState.FALSE))
+                .addModifierTrack(
+                        EnvironmentAttributes.CREAKING_ACTIVE,
+                        BooleanModifier.OR,
+                        track -> track.addKeyframe(12600, true).addKeyframe(23401, false))
+                .addModifierTrack(
+                        EnvironmentAttributes.TURTLE_EGG_HATCH_CHANCE,
+                        FloatModifier.MAXIMUM,
+                        track -> track.setEasing(EasingType.CONSTANT)
+                                .addKeyframe(21062, 1.0F)
+                                .addKeyframe(21905, 0.002F))
+                .addModifierTrack(
+                        EnvironmentAttributes.CAT_WAKING_UP_GIFT_CHANCE,
+                        FloatModifier.MAXIMUM,
+                        track -> track.setEasing(EasingType.CONSTANT)
+                                .addKeyframe(362, 0.0F)
+                                .addKeyframe(23667, 0.7F))
+                .addModifierTrack(
+                        EnvironmentAttributes.BEES_STAY_IN_HIVE,
+                        BooleanModifier.OR,
+                        track -> track.addKeyframe(12542, true).addKeyframe(23460, false))
+                .addModifierTrack(
+                        EnvironmentAttributes.MONSTERS_BURN,
+                        BooleanModifier.OR,
+                        track -> track.addKeyframe(12542, false).addKeyframe(23460, true))
+                .build();
     }
 
     private static void dimensionTypes(BootstrapContext<DimensionType> context) {
-        context.register(key(Registries.DIMENSION_TYPE, "planet"), dimension(OptionalLong.empty(), "planet"));
-        context.register(key(Registries.DIMENSION_TYPE, "space"), dimension(OptionalLong.of(18000), "space"));
+        var clocks = context.lookup(Registries.WORLD_CLOCK);
+        var timelines = context.lookup(Registries.TIMELINE);
+        for (int slot = 0; slot < PlanetClock.SLOTS; slot++)
+            context.register(
+                    key(Registries.DIMENSION_TYPE, PlanetClock.typeName(slot)),
+                    dimension(
+                            false,
+                            EnvironmentAttributeMap.builder()
+                                    .set(EnvironmentAttributes.CAN_START_RAID, false)
+                                    .set(EnvironmentAttributes.CAN_PILLAGER_PATROL_SPAWN, false)
+                                    .build(),
+                            HolderSet.direct(
+                                    timelines.getOrThrow(key(Registries.TIMELINE, PlanetClock.timelineName(slot)))),
+                            clocks.getOrThrow(key(Registries.WORLD_CLOCK, PlanetClock.typeName(slot)))));
+        context.register(
+                key(Registries.DIMENSION_TYPE, "space"),
+                dimension(
+                        true,
+                        EnvironmentAttributeMap.builder()
+                                .set(EnvironmentAttributes.SKY_LIGHT_LEVEL, 4f)
+                                .set(EnvironmentAttributes.SKY_LIGHT_FACTOR, Timelines.NIGHT_SKY_LIGHT_FACTOR)
+                                .set(EnvironmentAttributes.SKY_LIGHT_COLOR, Timelines.NIGHT_SKY_LIGHT_COLOR)
+                                .set(EnvironmentAttributes.STAR_BRIGHTNESS, .5f)
+                                .set(EnvironmentAttributes.CAN_START_RAID, false)
+                                .set(EnvironmentAttributes.CAN_PILLAGER_PATROL_SPAWN, false)
+                                .set(
+                                        EnvironmentAttributes.BED_RULE,
+                                        new BedRule(BedRule.Rule.ALWAYS, BedRule.Rule.ALWAYS, false, Optional.empty()))
+                                .build(),
+                        HolderSet.empty(),
+                        clocks.getOrThrow(key(Registries.WORLD_CLOCK, "space"))));
     }
 
-    private static DimensionType dimension(OptionalLong fixedTime, String effects) {
+    private static DimensionType dimension(
+            boolean fixedTime,
+            EnvironmentAttributeMap attributes,
+            HolderSet<Timeline> timelines,
+            Holder<WorldClock> clock) {
         return new DimensionType(
                 fixedTime,
                 true,
                 false,
                 false,
-                false,
                 1,
-                true,
-                false,
                 -64,
                 384,
                 384,
                 BlockTags.INFINIBURN_OVERWORLD,
-                ResourceLocation.fromNamespaceAndPath(Main.MODID, effects),
                 0,
-                new DimensionType.MonsterSettings(false, false, ConstantInt.of(0), 0));
+                new DimensionType.MonsterSettings(ConstantInt.of(0), 0),
+                DimensionType.Skybox.OVERWORLD,
+                CardinalLighting.Type.DEFAULT,
+                attributes,
+                timelines,
+                Optional.of(clock));
     }
 
     private static void configuredFeatures(BootstrapContext<ConfiguredFeature<?, ?>> context) {
@@ -107,7 +315,7 @@ final class ModRegistryEntries {
                 key(Registries.CONFIGURED_FEATURE, "rootwood_tree"),
                 new ConfiguredFeature<>(PlanetVegetation.ROOTWOOD.get(), NoneFeatureConfiguration.INSTANCE));
         for (String name : OreWorldgen.NAMES) {
-            Block ore = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Main.MODID, name + "_ore"));
+            Block ore = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Main.MODID, name + "_ore"));
             context.register(
                     key(Registries.CONFIGURED_FEATURE, name + "_ore"),
                     new ConfiguredFeature<>(
@@ -198,30 +406,50 @@ final class ModRegistryEntries {
                 generation.addFeature(
                         GenerationStep.Decoration.VEGETAL_DECORATION,
                         placed.getOrThrow(key(Registries.PLACED_FEATURE, "planet_ecosystem")));
-                generation.addCarver(GenerationStep.Carving.AIR, carvers.getOrThrow(Carvers.CAVE));
+                generation.addCarver(carvers.getOrThrow(Carvers.CAVE));
             }
             var effects = new BiomeSpecialEffects.Builder()
-                    .fogColor(spec.fog())
                     .waterColor(spec.water())
-                    .waterFogColor(329011)
-                    .skyColor(spec.sky())
                     .grassColorOverride(spec.grass())
                     .foliageColorOverride(spec.foliage());
+            var attributes = EnvironmentAttributeMap.builder()
+                    .set(EnvironmentAttributes.FOG_COLOR, spec.fog())
+                    .set(EnvironmentAttributes.WATER_FOG_COLOR, 329011)
+                    .set(EnvironmentAttributes.SKY_COLOR, spec.sky());
             switch (spec.name()) {
-                case "root_caverns", "fungal_caverns" ->
-                    effects.ambientParticle(new AmbientParticleSettings(ParticleTypes.SPORE_BLOSSOM_AIR, .007f))
-                            .ambientAdditionsSound(new AmbientAdditionsSettings(
-                                    Holder.direct(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER), .0015))
-                            .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS);
-                case "volcanic", "volcanicbarren", "lava_tubes" ->
-                    effects.ambientParticle(new AmbientParticleSettings(ParticleTypes.ASH, .006f))
-                            .ambientAdditionsSound(
-                                    new AmbientAdditionsSettings(SoundEvents.AMBIENT_BASALT_DELTAS_ADDITIONS, .001));
+                case "root_caverns", "fungal_caverns" -> {
+                    attributes.set(
+                            EnvironmentAttributes.AMBIENT_PARTICLES,
+                            AmbientParticle.of(ParticleTypes.SPORE_BLOSSOM_AIR, .007f));
+                    attributes.set(
+                            EnvironmentAttributes.AMBIENT_SOUNDS,
+                            new AmbientSounds(
+                                    Optional.empty(),
+                                    AmbientSounds.LEGACY_CAVE_SETTINGS.mood(),
+                                    List.of(new AmbientAdditionsSettings(
+                                            Holder.direct(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER), .0015))));
+                }
+                case "volcanic", "volcanicbarren", "lava_tubes" -> {
+                    attributes.set(
+                            EnvironmentAttributes.AMBIENT_PARTICLES, AmbientParticle.of(ParticleTypes.ASH, .006f));
+                    attributes.set(
+                            EnvironmentAttributes.AMBIENT_SOUNDS,
+                            new AmbientSounds(
+                                    Optional.empty(),
+                                    Optional.empty(),
+                                    List.of(new AmbientAdditionsSettings(
+                                            SoundEvents.AMBIENT_BASALT_DELTAS_ADDITIONS, .001))));
+                }
                 case "crystalchasms", "mineral_caves" ->
-                    effects.ambientAdditionsSound(new AmbientAdditionsSettings(
-                                    Holder.direct(SoundEvents.AMETHYST_BLOCK_CHIME), .0008))
-                            .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS);
-                case "subglacial_caves" -> effects.ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS);
+                    attributes.set(
+                            EnvironmentAttributes.AMBIENT_SOUNDS,
+                            new AmbientSounds(
+                                    Optional.empty(),
+                                    AmbientSounds.LEGACY_CAVE_SETTINGS.mood(),
+                                    List.of(new AmbientAdditionsSettings(
+                                            Holder.direct(SoundEvents.AMETHYST_BLOCK_CHIME), .0008))));
+                case "subglacial_caves" ->
+                    attributes.set(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS);
                 default -> {}
             }
             context.register(
@@ -231,12 +459,40 @@ final class ModRegistryEntries {
                             .temperature(spec.temperature())
                             .downfall(spec.downfall())
                             .specialEffects(effects.build())
+                            .putAttributes(attributes)
                             .mobSpawnSettings(new MobSpawnSettings.Builder()
                                     .creatureGenerationProbability(spec.creatures())
                                     .build())
                             .generationSettings(generation.build())
                             .build());
         }
+        cryogenicBiome(context, placed, carvers, "hydrocarbon_dunes", 0xb3844a, 0x9b7349);
+        cryogenicBiome(context, placed, carvers, "tidal_ice", 0x090e19, 0x162134);
+    }
+
+    private static void cryogenicBiome(
+            BootstrapContext<Biome> context,
+            HolderGetter<PlacedFeature> placed,
+            HolderGetter<ConfiguredWorldCarver<?>> carvers,
+            String name,
+            int sky,
+            int fog) {
+        context.register(
+                key(Registries.BIOME, name),
+                new Biome.BiomeBuilder()
+                        .hasPrecipitation(false)
+                        .temperature(0)
+                        .downfall(0)
+                        .specialEffects(new BiomeSpecialEffects.Builder()
+                                .waterColor(0x405764)
+                                .build())
+                        .putAttributes(EnvironmentAttributeMap.builder()
+                                .set(EnvironmentAttributes.SKY_COLOR, sky)
+                                .set(EnvironmentAttributes.FOG_COLOR, fog)
+                                .set(EnvironmentAttributes.WATER_FOG_COLOR, 0x243841))
+                        .mobSpawnSettings(new MobSpawnSettings.Builder().build())
+                        .generationSettings(new BiomeGenerationSettings.Builder(placed, carvers).build())
+                        .build());
     }
 
     private static void enchantments(BootstrapContext<Enchantment> context) {
@@ -252,15 +508,15 @@ final class ModRegistryEntries {
                                 Enchantment.constantCost(1),
                                 1,
                                 EquipmentSlotGroup.ARMOR))
-                        .build(key.location()));
+                        .build(key.identifier()));
     }
 
     private static AsteroidCatalog.Ore ore(String item, float weight) {
-        return new AsteroidCatalog.Ore(ResourceLocation.parse(item), weight);
+        return new AsteroidCatalog.Ore(Identifier.parse(item), weight);
     }
 
     private static void asteroids(BootstrapContext<AsteroidCatalog.Definition> context) {
-        ResourceLocation cobblestone = ResourceLocation.withDefaultNamespace("cobblestone");
+        Identifier cobblestone = Identifier.withDefaultNamespace("cobblestone");
         context.register(
                 key(DataRegistries.ASTEROID, "small"),
                 new AsteroidCatalog.Definition(
@@ -342,7 +598,7 @@ final class ModRegistryEntries {
     }
 
     private static void planets(BootstrapContext<PlanetDefinition> context) {
-        ResourceLocation sol = ResourceLocation.fromNamespaceAndPath(Main.MODID, "sol");
+        Identifier sol = Identifier.fromNamespaceAndPath(Main.MODID, "sol");
         PlanetDefinition.Resources none =
                 new PlanetDefinition.Resources(List.of(), List.of(), List.of(), true, List.of(), List.of(), List.of());
         context.register(
@@ -352,7 +608,7 @@ final class ModRegistryEntries {
                                 "Earth",
                                 sol,
                                 Optional.empty(),
-                                Optional.of(ResourceLocation.withDefaultNamespace("overworld")),
+                                Optional.of(Identifier.withDefaultNamespace("overworld")),
                                 true,
                                 "",
                                 false),
@@ -362,8 +618,8 @@ final class ModRegistryEntries {
                         new PlanetDefinition.Terrain(
                                 TerrainType.TERRESTRIAL,
                                 63,
-                                ResourceLocation.withDefaultNamespace("stone"),
-                                ResourceLocation.withDefaultNamespace("water"),
+                                Identifier.withDefaultNamespace("stone"),
+                                Identifier.withDefaultNamespace("water"),
                                 true,
                                 true,
                                 false,
@@ -378,7 +634,7 @@ final class ModRegistryEntries {
                         new PlanetDefinition.Identity(
                                 "Luna",
                                 sol,
-                                Optional.of(ResourceLocation.fromNamespaceAndPath(Main.MODID, "earth")),
+                                Optional.of(Identifier.fromNamespaceAndPath(Main.MODID, "earth")),
                                 Optional.empty(),
                                 true,
                                 "",
@@ -389,18 +645,17 @@ final class ModRegistryEntries {
                         new PlanetDefinition.Terrain(
                                 TerrainType.MOON,
                                 63,
-                                ResourceLocation.withDefaultNamespace("stone"),
-                                ResourceLocation.withDefaultNamespace("water"),
+                                Identifier.withDefaultNamespace("stone"),
+                                Identifier.withDefaultNamespace("water"),
                                 true,
                                 false,
                                 false,
                                 false,
                                 List.of(
                                         new PlanetDefinition.WeightedBiome(
-                                                ResourceLocation.fromNamespaceAndPath(Main.MODID, "moon"),
-                                                Optional.empty()),
+                                                Identifier.fromNamespaceAndPath(Main.MODID, "moon"), Optional.empty()),
                                         new PlanetDefinition.WeightedBiome(
-                                                ResourceLocation.fromNamespaceAndPath(Main.MODID, "moondark"),
+                                                Identifier.fromNamespaceAndPath(Main.MODID, "moondark"),
                                                 Optional.empty())),
                                 Map.of()),
                         new PlanetDefinition.Features(true, 1, false, 1, false, 1),

@@ -1,13 +1,19 @@
-#version 150
-uniform vec4 ColorModulator;
-uniform float Time;
-uniform float Twinkle;
-uniform float Atmosphere;
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
+
+layout(std140) uniform StarData {
+    vec4 StarParams;
+};
+
 in vec2 uv;
 in vec4 tint;
 in float phase;
 out vec4 fragColor;
 void main() {
+    float Time = StarParams.x;
+    float Twinkle = StarParams.y;
+    float Atmosphere = StarParams.w;
     vec2 p = uv * 2.0 - 1.0;
     float r = length(p);
     float edge = 1.0 - smoothstep(max(0.0, .8-fwidth(r)), 1.0, r);

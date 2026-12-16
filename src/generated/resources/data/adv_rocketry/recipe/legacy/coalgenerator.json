@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "tag": "c:batteries"
-    },
-    "b": {
-      "item": "minecraft:furnace"
-    }
+    "a": "#c:batteries",
+    "b": "minecraft:furnace"
   },
   "pattern": [
     "a",
     "b"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:coal_generator"
   }
 }

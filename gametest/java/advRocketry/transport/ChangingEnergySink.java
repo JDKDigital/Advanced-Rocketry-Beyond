@@ -1,6 +1,7 @@
 package advRocketry.transport;
 
 import advRocketry.Main;
+import advRocketry.util.HandlerBridge;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-@EventBusSubscriber(modid = Main.MODID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = Main.MODID)
 public final class ChangingEnergySink extends EnergyStorage {
     public static final Map<BlockPos, ChangingEnergySink> SINKS = new HashMap<>();
     public static final Map<BlockPos, ItemStackHandler> ITEMS = new HashMap<>();
@@ -30,12 +31,13 @@ public final class ChangingEnergySink extends EnergyStorage {
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlock(
-                Capabilities.ItemHandler.BLOCK,
-                (level, pos, state, entity, side) -> ITEMS.get(pos),
+                Capabilities.Item.BLOCK,
+                (level, pos, state, entity, side) -> ITEMS.containsKey(pos) ? HandlerBridge.item(ITEMS.get(pos)) : null,
                 Blocks.DIAMOND_BLOCK);
         event.registerBlock(
-                Capabilities.EnergyStorage.BLOCK,
-                (level, pos, state, entity, side) -> SINKS.get(pos),
+                Capabilities.Energy.BLOCK,
+                (level, pos, state, entity, side) ->
+                        SINKS.containsKey(pos) ? HandlerBridge.energy(SINKS.get(pos)) : null,
                 Blocks.EMERALD_BLOCK);
     }
 }

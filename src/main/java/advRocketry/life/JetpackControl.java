@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** The original hydrogen jetpack's held-jump thrust, validated against equipped suit modules. */
 public record JetpackControl() implements CustomPacketPayload {
     public static final Type<JetpackControl> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "jetpack_thrust"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "jetpack_thrust"));
     public static final StreamCodec<RegistryFriendlyByteBuf, JetpackControl> CODEC =
             StreamCodec.unit(new JetpackControl());
     private static final Map<UUID, Long> LAST_INPUT = new ConcurrentHashMap<>();

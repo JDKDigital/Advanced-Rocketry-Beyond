@@ -10,7 +10,7 @@ import advRocketry.rocket.InfrastructureRedstone;
 import advRocketry.rocket.RocketCargoPortMenu;
 import advRocketry.util.Texts;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -20,9 +20,7 @@ public final class RocketCargoPortScreen extends ModContainerScreen<RocketCargoP
     private final Button[] controls = new Button[8];
 
     public RocketCargoPortScreen(RocketCargoPortMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 226;
-        imageHeight = 226;
+        super(menu, inventory, title, 226, 226);
         inventoryLabelX = 32;
         inventoryLabelY = 132;
     }
@@ -108,8 +106,8 @@ public final class RocketCargoPortScreen extends ModContainerScreen<RocketCargoP
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
 
         if (menu.fluid())
             drawText(
@@ -122,7 +120,7 @@ public final class RocketCargoPortScreen extends ModContainerScreen<RocketCargoP
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         drawText(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, UiTheme.TEXT, false);
     }

@@ -1,6 +1,9 @@
 package advRocketry.processing;
 
 import advRocketry.orbit.LegacyArtifactIds;
+import advRocketry.testing.CraftingProbe;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,20 +15,17 @@ import java.util.Locale;
 import java.util.Objects;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class OriginalRecipeParityTests {
     private static JsonArray fixture(String name) throws Exception {
         try (var reader = new InputStreamReader(
@@ -42,9 +42,7 @@ public final class OriginalRecipeParityTests {
             var row = entry.getAsJsonArray();
             String name = row.get(0).getAsString();
             var original = row.get(1).getAsJsonObject();
-            var holder = helper.getLevel()
-                    .getRecipeManager()
-                    .byKey(ResourceLocation.parse("adv_rocketry:processing/" + name))
+            var holder = ProcessingRecipes.byId(helper.getLevel(), Identifier.parse("adv_rocketry:processing/" + name))
                     .orElseThrow();
             var recipe = (ProcessingRecipe) holder.value();
             helper.assertTrue(
@@ -102,7 +100,7 @@ public final class OriginalRecipeParityTests {
         String id = expected.get("fluid").getAsString().toLowerCase(Locale.ROOT);
         if (id.equals("rocketfuel")) id = "rocket_fuel";
         if (!id.contains(":")) id = (id.equals("water") || id.equals("lava") ? "minecraft:" : "adv_rocketry:") + id;
-        return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id));
+        return BuiltInRegistries.FLUID.getValue(Identifier.parse(id));
     }
 
     private static ItemStack item(JsonObject expected) {
@@ -111,17 +109,17 @@ public final class OriginalRecipeParityTests {
                     Registries.ITEM,
                     LegacyOreEntries.oreDictionary(expected.get("ore").getAsString()));
             return BuiltInRegistries.ITEM
-                    .getTag(tag)
+                    .get(tag)
                     .flatMap(set -> set.stream().findFirst())
                     .map(ItemStack::new)
                     .orElse(ItemStack.EMPTY);
         }
-        var id = ResourceLocation.parse(expected.get("item").getAsString().toLowerCase(Locale.ROOT));
+        var id = Identifier.parse(expected.get("item").getAsString().toLowerCase(Locale.ROOT));
         int metadata = expected.has("data") ? expected.get("data").getAsInt() : 0;
         boolean cartridge = id.getPath().equals("carbonscrubbercartridge");
         var resolved = LegacyArtifactIds.resolve(id, cartridge ? 0 : metadata);
         if (resolved == null) return ItemStack.EMPTY;
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(resolved));
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(resolved));
         if (cartridge) stack.setDamageValue(metadata);
         return stack;
     }
@@ -139,7 +137,7 @@ public final class OriginalRecipeParityTests {
         return sheet == null
                 ? original
                 : new ItemStack(
-                        BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("adv_rocketry", sheet)),
+                        BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("adv_rocketry", sheet)),
                         count(entry));
     }
 
@@ -189,7 +187,8 @@ public final class OriginalRecipeParityTests {
                         .filter(output -> output.count() == count(entry)
                                 && !stack.isEmpty()
                                 && (entry.has("ore")
-                                        ? stack.getTags()
+                                        ? stack.typeHolder()
+                                                .tags()
                                                 .anyMatch(tag -> output.stack().is(tag))
                                         : output.matches(stack)))
                         .findFirst();
@@ -210,23 +209,22 @@ public final class OriginalRecipeParityTests {
                     || name.equals("blockbipropellantfueltank")
                     || name.equals("blockoxidizerfueltank")) {
                 helper.assertTrue(
-                        helper.getLevel()
-                                .getRecipeManager()
-                                .byKey(ResourceLocation.parse("adv_rocketry:legacy/" + name))
+                        ProcessingRecipes.byId(helper.getLevel(), Identifier.parse("adv_rocketry:legacy/" + name))
                                 .isEmpty(),
                         "Retired rocket recipe is still available: " + name);
                 continue;
             }
             var original = row.get(2).getAsJsonObject();
             var expected = LegacyArtifactIds.resolve(
-                    ResourceLocation.parse(original.get("item").getAsString().toLowerCase(Locale.ROOT)),
+                    Identifier.parse(original.get("item").getAsString().toLowerCase(Locale.ROOT)),
                     original.has("data") ? original.get("data").getAsInt() : 0);
             helper.assertTrue(expected != null, "Original output does not resolve: " + name);
-            var recipe = helper.getLevel()
-                    .getRecipeManager()
-                    .byKey(ResourceLocation.parse("adv_rocketry:legacy/" + name))
+            var recipe = ProcessingRecipes.byId(helper.getLevel(), Identifier.parse("adv_rocketry:legacy/" + name))
                     .orElseThrow();
-            var actual = recipe.value().getResultItem(helper.getLevel().registryAccess());
+            var crafting = (CraftingRecipe) recipe.value();
+            var probe = CraftingProbe.input(crafting);
+            helper.assertTrue(probe != null, "Original recipe has no available ingredients: " + name);
+            var actual = crafting.assemble(probe);
             helper.assertTrue(
                     BuiltInRegistries.ITEM.getKey(actual.getItem()).equals(expected),
                     "Original output changed: " + name + " expected " + expected + " got " + actual);

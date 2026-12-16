@@ -11,21 +11,20 @@ import java.util.Map;
 import java.util.Random;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 public final class GalaxyDefinitions {
-    public record Definitions(
-            Map<ResourceLocation, StarDefinition> stars, Map<ResourceLocation, PlanetDefinition> planets) {
+    public record Definitions(Map<Identifier, StarDefinition> stars, Map<Identifier, PlanetDefinition> planets) {
         public static Definitions of(RegistryAccess registries) {
             return new Definitions(
-                    entries(registries.registryOrThrow(DataRegistries.STAR)),
-                    entries(registries.registryOrThrow(DataRegistries.PLANET)));
+                    entries(registries.lookupOrThrow(DataRegistries.STAR)),
+                    entries(registries.lookupOrThrow(DataRegistries.PLANET)));
         }
 
-        private static <T> Map<ResourceLocation, T> entries(Registry<T> registry) {
-            Map<ResourceLocation, T> result = new LinkedHashMap<>();
-            registry.entrySet().forEach(entry -> result.put(entry.getKey().location(), entry.getValue()));
+        private static <T> Map<Identifier, T> entries(Registry<T> registry) {
+            Map<Identifier, T> result = new LinkedHashMap<>();
+            registry.entrySet().forEach(entry -> result.put(entry.getKey().identifier(), entry.getValue()));
             return result;
         }
     }
@@ -73,11 +72,11 @@ public final class GalaxyDefinitions {
                     new Random(seed ^ entry.getKey().hashCode()));
             changed = true;
         }
-        Map<ResourceLocation, Integer> ids = new LinkedHashMap<>();
+        Map<Identifier, Integer> ids = new LinkedHashMap<>();
         galaxy.planets.values().stream()
                 .filter(planet -> planet.location != null)
                 .forEach(planet -> ids.put(planet.location, planet.id));
-        List<Map.Entry<ResourceLocation, PlanetDefinition>> added = new ArrayList<>();
+        List<Map.Entry<Identifier, PlanetDefinition>> added = new ArrayList<>();
         for (var entry : sorted(definitions.planets())) {
             if (ids.containsKey(entry.getKey())) {
                 Planet existing = galaxy.planets.get(ids.get(entry.getKey()));
@@ -118,15 +117,15 @@ public final class GalaxyDefinitions {
             int id = galaxy.starId(entry.getKey());
             galaxy.stars.put(id, entry.getValue().create(id));
         }
-        Map<ResourceLocation, Integer> ids = new LinkedHashMap<>();
-        ResourceLocation homeKey = home != null ? home.getKey() : Level.OVERWORLD.location();
+        Map<Identifier, Integer> ids = new LinkedHashMap<>();
+        Identifier homeKey = home != null ? home.getKey() : Level.OVERWORLD.identifier();
         galaxy.planetIds.values().removeIf(id -> id == GalaxyData.EARTH_ID);
         galaxy.planetIds.put(homeKey, GalaxyData.EARTH_ID);
         if (home != null) ids.put(home.getKey(), GalaxyData.EARTH_ID);
         else {
             Planet earth = new Planet(GalaxyData.EARTH_ID, "Earth");
             earth.location = homeKey;
-            earth.dimension = Level.OVERWORLD.location();
+            earth.dimension = Level.OVERWORLD.identifier();
             galaxy.planets.put(GalaxyData.EARTH_ID, earth);
         }
         for (var entry : planets) if (entry != home) ids.put(entry.getKey(), galaxy.planetId(entry.getKey()));
@@ -143,12 +142,12 @@ public final class GalaxyDefinitions {
 
     private static void build(
             GalaxyData galaxy,
-            List<Map.Entry<ResourceLocation, PlanetDefinition>> entries,
-            Map<ResourceLocation, Integer> ids,
+            List<Map.Entry<Identifier, PlanetDefinition>> entries,
+            Map<Identifier, Integer> ids,
             long seed) {
         List<Planet> built = new ArrayList<>();
         for (var entry : entries) {
-            ResourceLocation key = entry.getKey();
+            Identifier key = entry.getKey();
             PlanetDefinition definition = entry.getValue();
             Integer star = galaxy.starDefinitions.get(definition.identity().star());
             if (star == null)
@@ -185,17 +184,17 @@ public final class GalaxyDefinitions {
         return definition
                 .identity()
                 .dimension()
-                .map(dimension -> dimension.equals(Level.OVERWORLD.location()))
+                .map(dimension -> dimension.equals(Level.OVERWORLD.identifier()))
                 .orElse(false);
     }
 
-    private static <T> List<Map.Entry<ResourceLocation, T>> sorted(Map<ResourceLocation, T> map) {
+    private static <T> List<Map.Entry<Identifier, T>> sorted(Map<Identifier, T> map) {
         return map.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList();
     }
 
     static Planet space() {
         Planet space = new Planet(GalaxyData.SPACE_ID, "Space");
-        space.location = ResourceLocation.fromNamespaceAndPath(Main.MODID, "space");
+        space.location = Identifier.fromNamespaceAndPath(Main.MODID, "space");
         space.dimension = space.location;
         space.temperature = 0;
         space.atmosphere = 0;

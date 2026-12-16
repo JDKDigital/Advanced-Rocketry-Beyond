@@ -3,7 +3,7 @@
   "fe_per_tick": 360,
   "fuel": {
     "amount": 1000,
-    "tag": "c:rocket_fuel"
+    "ingredient": "#c:rocket_fuel"
   },
   "ticks": 1200
 }

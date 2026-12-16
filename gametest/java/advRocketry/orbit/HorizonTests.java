@@ -7,23 +7,21 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.space.Star;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class HorizonTests {
     @GameTest(template = "empty")
     public static void horizonModulesCompoundBeforeRounding(GameTestHelper helper) {

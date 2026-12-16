@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/cave_blossom"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/cave_blossom"
     }
   }

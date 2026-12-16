@@ -2,12 +2,15 @@ package advRocketry.orbit;
 
 import advRocketry.ModComponents;
 import advRocketry.space.GalaxyData;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
+import advRocketry.util.TagIo;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,12 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class StationChipTests {
     @GameTest(template = "empty")
     public static void locationsKeepSelectionAcrossDepartureReloadAndPlanetChanges(GameTestHelper helper) {
@@ -34,9 +33,9 @@ public final class StationChipTests {
         helper.assertTrue(StationChipLocations.select(chip, 0, 2), "Could not select saved destination");
         StationChipLocations.remember(chip, 0, new BlockPos(600, 75, 700));
         StationChipLocations.remember(chip, 1, new BlockPos(800, 85, 900));
-        var restored = ItemStack.parse(
+        var restored = TagIo.parseItem(
                         helper.getLevel().registryAccess(),
-                        chip.save(helper.getLevel().registryAccess()))
+                        TagIo.save(chip, helper.getLevel().registryAccess()))
                 .orElseThrow();
         helper.assertTrue(
                 StationChipLocations.destination(restored, 0).name().equals("Home")
@@ -69,13 +68,13 @@ public final class StationChipTests {
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         try {
             var chip = new ItemStack(OrbitalRegistry.STATION_CHIP.get());
             player.setItemInHand(InteractionHand.OFF_HAND, chip);
             int planet = StationLogic.orbitPlanet(
-                    GalaxyData.get(player.server), player.serverLevel(), player.blockPosition());
+                    GalaxyData.get(player.level().getServer()), player.level(), player.blockPosition());
             var menu = new StationChipMenu(7, InteractionHand.OFF_HAND, planet, true, chip);
             helper.assertTrue(
                     menu.stillValid(player) && menu.apply(player, 2, 0, "Depot"),

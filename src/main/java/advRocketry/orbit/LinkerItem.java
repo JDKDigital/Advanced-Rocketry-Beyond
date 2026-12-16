@@ -9,7 +9,7 @@ import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketInfrastructure;
 import advRocketry.rocket.RocketMonitoringBlockEntity;
 import advRocketry.util.Texts;
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 
 /** Carries a selected tile position in native item data, as the original LibVulpes linker did. */
@@ -44,7 +45,7 @@ public final class LinkerItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getLevel().getBlockEntity(context.getClickedPos()) == null) return InteractionResult.PASS;
-        if (!context.getLevel().isClientSide) {
+        if (!context.getLevel().isClientSide()) {
             ItemStack stack = context.getItemInHand();
             LinkTarget data = target(stack);
             GlobalPos clicked = GlobalPos.of(context.getLevel().dimension(), context.getClickedPos());
@@ -65,10 +66,8 @@ public final class LinkerItem extends Item {
                 setTarget(stack, data);
                 if (context.getPlayer() != null)
                     context.getPlayer()
-                            .displayClientMessage(
-                                    Component.translatable(
-                                            "message.adv_rocketry.linker.infrastructure_link_updated_select_a_rocket"),
-                                    true);
+                            .sendOverlayMessage(Component.translatable(
+                                    "message.adv_rocketry.linker.infrastructure_link_updated_select_a_rocket"));
                 return InteractionResult.SUCCESS;
             }
             if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof RocketBlockEntity builder
@@ -83,10 +82,8 @@ public final class LinkerItem extends Item {
                 setTarget(stack, data.withoutPosition());
                 if (context.getPlayer() != null)
                     context.getPlayer()
-                            .displayClientMessage(
-                                    Component.translatable(
-                                            "message.adv_rocketry.linker.infrastructure_linked_to_assembler"),
-                                    true);
+                            .sendOverlayMessage(Component.translatable(
+                                    "message.adv_rocketry.linker.infrastructure_linked_to_assembler"));
                 return InteractionResult.SUCCESS;
             }
             if (context.getLevel().getBlockEntity(context.getClickedPos())
@@ -102,10 +99,8 @@ public final class LinkerItem extends Item {
                     setTarget(stack, data.withoutPosition());
                     if (context.getPlayer() != null)
                         context.getPlayer()
-                                .displayClientMessage(
-                                        Component.translatable(
-                                                "message.adv_rocketry.linker.wireless_data_network_linked"),
-                                        true);
+                                .sendOverlayMessage(Component.translatable(
+                                        "message.adv_rocketry.linker.wireless_data_network_linked"));
                     return InteractionResult.SUCCESS;
                 }
             }
@@ -116,8 +111,8 @@ public final class LinkerItem extends Item {
                 setTarget(stack, data.withoutRocket());
                 if (context.getPlayer() != null)
                     context.getPlayer()
-                            .displayClientMessage(
-                                    Component.translatable("message.adv_rocketry.linker.rocket_monitor_linked"), true);
+                            .sendOverlayMessage(
+                                    Component.translatable("message.adv_rocketry.linker.rocket_monitor_linked"));
                 return InteractionResult.SUCCESS;
             }
             if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof OrbitalBlockEntity elevator
@@ -126,9 +121,8 @@ public final class LinkerItem extends Item {
                     SpaceElevatorLogic.unlink(elevator);
                     setTarget(stack, data.withoutPosition());
                     context.getPlayer()
-                            .displayClientMessage(
-                                    Component.translatable("message.adv_rocketry.linker.space_elevator_unlinked"),
-                                    true);
+                            .sendOverlayMessage(
+                                    Component.translatable("message.adv_rocketry.linker.space_elevator_unlinked"));
                     return InteractionResult.SUCCESS;
                 }
                 if (data.position().isPresent()) {
@@ -141,46 +135,45 @@ public final class LinkerItem extends Item {
                         setTarget(stack, data.withoutPosition());
                         if (context.getPlayer() != null)
                             context.getPlayer()
-                                    .displayClientMessage(
-                                            Component.translatable(
-                                                    "message.adv_rocketry.linker.space_elevators_linked"),
-                                            true);
+                                    .sendOverlayMessage(Component.translatable(
+                                            "message.adv_rocketry.linker.space_elevators_linked"));
                         return InteractionResult.SUCCESS;
                     }
                     if (context.getPlayer() != null)
                         context.getPlayer()
-                                .displayClientMessage(
-                                        Component.translatable(
-                                                "message.adv_rocketry.linker.complete_both_frames_station_must_be"),
-                                        true);
+                                .sendOverlayMessage(Component.translatable(
+                                        "message.adv_rocketry.linker.complete_both_frames_station_must_be"));
                     return InteractionResult.FAIL;
                 }
             }
             if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
                 data = data.withoutPosition();
                 context.getPlayer()
-                        .displayClientMessage(
-                                Component.translatable("message.adv_rocketry.linker.link_position_cleared"), true);
+                        .sendOverlayMessage(
+                                Component.translatable("message.adv_rocketry.linker.link_position_cleared"));
             } else {
                 data = data.withPosition(clicked);
                 if (context.getPlayer() != null)
                     context.getPlayer()
-                            .displayClientMessage(
-                                    Texts.translate(
-                                            "message.adv_rocketry.linker.selected",
-                                            context.getClickedPos().toShortString()),
-                                    true);
+                            .sendOverlayMessage(Texts.translate(
+                                    "message.adv_rocketry.linker.selected",
+                                    context.getClickedPos().toShortString()));
             }
             setTarget(stack, data);
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
         target(stack)
                 .position()
-                .ifPresent(position -> tooltip.add(Texts.translate(
+                .ifPresent(position -> tooltip.accept(Texts.translate(
                         "message.adv_rocketry.linker.selected_2", position.pos().toShortString())));
     }
 }

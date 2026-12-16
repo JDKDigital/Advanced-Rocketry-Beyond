@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/iron"
+      "ingredient": "#c:ingots/iron"
     }
   ],
   "machine": "lathe",

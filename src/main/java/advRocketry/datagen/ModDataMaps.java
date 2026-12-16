@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.data.DataMapProvider;
 import net.neoforged.neoforge.registries.datamaps.builtin.Compostable;
 import net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel;
@@ -19,12 +19,12 @@ final class ModDataMaps extends DataMapProvider {
         super(output, lookup);
     }
 
-    private static ResourceLocation id(String id) {
-        return ResourceLocation.parse(id);
+    private static Identifier id(String id) {
+        return Identifier.parse(id);
     }
 
     @Override
-    protected void gather() {
+    protected void gather(HolderLookup.Provider provider) {
         var compost = builder(NeoForgeDataMaps.COMPOSTABLES);
         BiomeMaterials.PLANTS.forEach((name, habitat) -> {
             if (!habitat.equals("heat") && !habitat.equals("mineral"))

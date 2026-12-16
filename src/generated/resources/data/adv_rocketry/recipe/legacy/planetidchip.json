@@ -2,18 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:basic_circuit"
-    },
-    {
-      "item": "adv_rocketry:basic_circuit"
-    },
-    {
-      "item": "adv_rocketry:satellite_id_chip"
-    }
+    "adv_rocketry:basic_circuit",
+    "adv_rocketry:basic_circuit",
+    "adv_rocketry:satellite_id_chip"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:planet_id_chip"
   }
 }

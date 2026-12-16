@@ -7,26 +7,25 @@ import advRocketry.Main;
 import advRocketry.processing.MachinePorts;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class HovercraftRegistry {
-    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, Main.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Main.MODID);
     private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, Main.MODID);
-    public static final Supplier<HovercraftItem> ITEM =
-            ITEMS.register("hovercraft", () -> new HovercraftItem(new Item.Properties()));
+    public static final Supplier<HovercraftItem> ITEM = ITEMS.registerItem("hovercraft", HovercraftItem::new);
     public static final Supplier<EntityType<HovercraftEntity>> ENTITY = ENTITIES.register(
             "hovercraft",
-            () -> EntityType.Builder.of(HovercraftEntity::new, MobCategory.MISC)
+            id -> EntityType.Builder.of(HovercraftEntity::new, MobCategory.MISC)
                     .sized(2.5f, 1f)
                     .clientTrackingRange(10)
                     .updateInterval(1)
-                    .build("hovercraft"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
 
     private HovercraftRegistry() {}
 

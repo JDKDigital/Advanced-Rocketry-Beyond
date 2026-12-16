@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "item": "adv_rocketry:solar_cell"
-    },
-    "s": {
-      "item": "adv_rocketry:structure_tower"
-    }
+    "p": "adv_rocketry:solar_cell",
+    "s": "adv_rocketry:structure_tower"
   },
   "pattern": [
     "ppp",

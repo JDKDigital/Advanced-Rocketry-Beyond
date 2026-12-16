@@ -7,8 +7,8 @@ import advRocketry.DataMaps;
 import advRocketry.Main;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -16,13 +16,13 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public final class RocketFuelRegistry {
     private RocketFuelRegistry() {}
 
-    public static ResourceLocation fluidId(FluidStack stack) {
+    public static Identifier fluidId(FluidStack stack) {
         return BuiltInRegistries.FLUID.getKey(stack.getFluid());
     }
 
-    public static double multiplier(RocketPartBlock.Fuel type, ResourceLocation fluid) {
+    public static double multiplier(RocketPartBlock.Fuel type, Identifier fluid) {
         return BuiltInRegistries.FLUID
-                .getHolder(fluid)
+                .get(fluid)
                 .map(holder -> multiplier(type, holder.getData(DataMaps.ROCKET_PROPELLANT)))
                 .orElse(0d);
     }
@@ -37,40 +37,38 @@ public final class RocketFuelRegistry {
         return value.orElse(0f);
     }
 
-    public static ResourceLocation defaultFluid(RocketPartBlock.Fuel type) {
-        var preferred = ResourceLocation.fromNamespaceAndPath(
+    public static Identifier defaultFluid(RocketPartBlock.Fuel type) {
+        var preferred = Identifier.fromNamespaceAndPath(
                 Main.MODID, type == RocketPartBlock.Fuel.NUCLEAR ? "hydrogen" : "rocket_fuel");
         if (multiplier(type, preferred) > 0) return preferred;
         return BuiltInRegistries.FLUID.getDataMap(DataMaps.ROCKET_PROPELLANT).keySet().stream()
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .filter(fluid -> multiplier(type, fluid) > 0)
                 .sorted()
                 .findFirst()
                 .orElse(BuiltInRegistries.FLUID.getKey(Fluids.EMPTY));
     }
 
-    public static int nuclearThrust(ResourceLocation fluid) {
+    public static int nuclearThrust(Identifier fluid) {
         return BuiltInRegistries.FLUID
-                .getHolder(fluid)
+                .get(fluid)
                 .map(holder -> holder.getData(DataMaps.ROCKET_PROPELLANT))
                 .filter(fuel -> fuel.nuclear().isPresent())
                 .map(DataMaps.Propellant::nuclearThrust)
                 .orElse(0);
     }
 
-    public static int cost(int fuelPoints, RocketPartBlock.Fuel type, ResourceLocation fluid) {
+    public static int cost(int fuelPoints, RocketPartBlock.Fuel type, Identifier fluid) {
         double multiplier = multiplier(type, fluid);
         return (int) Math.ceil(fuelPoints / (multiplier > 0 ? multiplier : 1));
     }
 
-    public static double availablePoints(
-            int millibuckets, double carry, RocketPartBlock.Fuel type, ResourceLocation fluid) {
+    public static double availablePoints(int millibuckets, double carry, RocketPartBlock.Fuel type, Identifier fluid) {
         double multiplier = multiplier(type, fluid);
         return (millibuckets - carry) * multiplier;
     }
 
-    public static double unroundedCost(
-            int fuelPoints, double carry, RocketPartBlock.Fuel type, ResourceLocation fluid) {
+    public static double unroundedCost(int fuelPoints, double carry, RocketPartBlock.Fuel type, Identifier fluid) {
         double multiplier = multiplier(type, fluid);
         return fuelPoints / (multiplier > 0 ? multiplier : 1) + carry;
     }

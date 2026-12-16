@@ -8,11 +8,13 @@ import advRocketry.Main;
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.processing.SolarPanelBlock;
+import advRocketry.util.HandlerBridge;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -43,7 +45,7 @@ public final class OrbitalRegistry {
     private static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(Registries.SOUND_EVENT, Main.MODID);
     public static final ResourceKey<Level> SPACE_DIMENSION =
-            ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Main.MODID, "space"));
+            ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(Main.MODID, "space"));
     public static final Supplier<SoundEvent> LASER_SOUND = sound("laserdrill");
     public static final Supplier<SoundEvent> GRAVITY_SOUND = sound("gravityohhh");
     public static final Supplier<SoundEvent> TERRAFORMER_SOUND = sound("machinelarge");
@@ -54,7 +56,7 @@ public final class OrbitalRegistry {
                     .sized(1.8f, 2.2f)
                     .clientTrackingRange(12)
                     .updateInterval(1)
-                    .build("elevator_capsule"));
+                    .build(entityKey("elevator_capsule")));
     public static final Supplier<EntityType<LaserNodeEntity>> LASER_NODE = VEHICLES.register(
             "laser_node",
             () -> EntityType.Builder.of(LaserNodeEntity::new, MobCategory.MISC)
@@ -62,7 +64,7 @@ public final class OrbitalRegistry {
                     .noSave()
                     .clientTrackingRange(16)
                     .updateInterval(1)
-                    .build("laser_node"));
+                    .build(entityKey("laser_node")));
     public static final Supplier<EntityType<HologramBodyEntity>> HOLOGRAM_BODY = VEHICLES.register(
             "hologram_body",
             () -> EntityType.Builder.of(HologramBodyEntity::new, MobCategory.MISC)
@@ -70,7 +72,7 @@ public final class OrbitalRegistry {
                     .noSave()
                     .clientTrackingRange(12)
                     .updateInterval(1)
-                    .build("hologram_body"));
+                    .build(entityKey("hologram_body")));
     public static final Supplier<EntityType<RailgunCargoEntity>> RAILGUN_CARGO = VEHICLES.register(
             "railgun_cargo",
             () -> EntityType.Builder.of(RailgunCargoEntity::new, MobCategory.MISC)
@@ -78,7 +80,7 @@ public final class OrbitalRegistry {
                     .noSave()
                     .clientTrackingRange(8)
                     .updateInterval(1)
-                    .build("railgun_cargo"));
+                    .build(entityKey("railgun_cargo")));
 
     public static final Supplier<OrbitalBlock> BUILDER = block("satellite_builder", OrbitalBlock.Kind.BUILDER);
     public static final Supplier<OrbitalBlock> HATCH = block("satellite_hatch", OrbitalBlock.Kind.HATCH);
@@ -101,76 +103,68 @@ public final class OrbitalRegistry {
             horizontal("black_hole_generator", OrbitalBlock.Kind.BLACK_HOLE_GENERATOR, 4);
     public static final Supplier<OrbitalBlock> BIOME_SCANNER = block("biome_scanner", OrbitalBlock.Kind.BIOME_SCANNER);
     public static final Supplier<OrbitalBlock> BEACON = block("beacon", OrbitalBlock.Kind.BEACON);
-    public static final Supplier<DockingPortBlock> DOCKING_PORT = block(
-            "docking_port",
-            () -> new DockingPortBlock(BlockBehaviour.Properties.of().strength(3)));
+    public static final Supplier<DockingPortBlock> DOCKING_PORT =
+            block("docking_port", id -> new DockingPortBlock(blockProps(id).strength(3)));
     public static final Supplier<HorizontalOrbitalBlock> RAILGUN = horizontal("railgun", OrbitalBlock.Kind.RAILGUN, 4);
     public static final Supplier<WirelessTransceiverBlock> WIRELESS_TRANSCEIVER = block(
             "wireless_transceiver",
-            () -> new WirelessTransceiverBlock(
-                    BlockBehaviour.Properties.of().strength(3).noOcclusion()));
-    public static final Supplier<LandingPadBlock> LANDING_PAD = block(
-            "landing_pad",
-            () -> new LandingPadBlock(BlockBehaviour.Properties.of().strength(3)));
+            id -> new WirelessTransceiverBlock(blockProps(id).strength(3).noOcclusion()));
+    public static final Supplier<LandingPadBlock> LANDING_PAD =
+            block("landing_pad", id -> new LandingPadBlock(blockProps(id).strength(3)));
     public static final Supplier<HorizontalOrbitalBlock> ASTROBODY_PROCESSOR =
             horizontal("astrobody_data_processor", OrbitalBlock.Kind.ASTROBODY_PROCESSOR, 3);
     public static final Supplier<HorizontalOrbitalBlock> ATMOSPHERE_TERRAFORMER =
             horizontal("atmosphere_terraformer", OrbitalBlock.Kind.ATMOSPHERE_TERRAFORMER, 4);
-    public static final Supplier<Block> SOLAR_ARRAY_PANEL = block(
-            "solar_array_panel",
-            () -> new SolarPanelBlock(BlockBehaviour.Properties.of().strength(3)));
+    public static final Supplier<Block> SOLAR_ARRAY_PANEL =
+            block("solar_array_panel", id -> new SolarPanelBlock(blockProps(id).strength(3)));
     public static final Supplier<LaserLightBlock> LASER_LIGHT = BLOCKS.register(
             "laser_light",
-            () -> new LaserLightBlock(BlockBehaviour.Properties.of()
-                    .noCollission()
+            id -> new LaserLightBlock(blockProps(id)
+                    .noCollision()
                     .replaceable()
                     .lightLevel(state -> 15)
                     .noLootTable()));
     public static final Supplier<HorizontalOrbitalBlock> WARP_CORE =
             horizontal("warp_core", OrbitalBlock.Kind.WARP_CORE, 4);
     static final Supplier<WarpRingLightBlock> WARP_RING_LIGHT =
-            BLOCKS.register("warp_ring_light", WarpRingLightBlock::new);
+            BLOCKS.register("warp_ring_light", id -> new WarpRingLightBlock(blockProps(id)));
     public static final Supplier<FormedCoverBlock> FORMED_COVER =
-            BLOCKS.register("formed_cover", FormedCoverBlock::new);
+            BLOCKS.register("formed_cover", id -> new FormedCoverBlock(blockProps(id)));
     public static final Supplier<OrbitalBlock> WARP_CONTROLLER =
             block("warp_controller", OrbitalBlock.Kind.WARP_CONTROLLER);
     public static final Supplier<OrbitalBlock> HOLOGRAPHIC_SELECTOR = block(
             "holographic_planet_selector",
-            () -> new OrbitalBlock(
+            id -> new OrbitalBlock(
                     OrbitalBlock.Kind.HOLOGRAPHIC_SELECTOR,
-                    BlockBehaviour.Properties.of().strength(3).noOcclusion()));
+                    blockProps(id).strength(3).noOcclusion()));
     public static final Supplier<OrbitalBlock> STATION_ALTITUDE_CONTROLLER =
             block("station_altitude_controller", OrbitalBlock.Kind.STATION_ALTITUDE_CONTROLLER);
     public static final Supplier<OrbitalBlock> STATION_ORIENTATION_CONTROLLER =
             block("station_orientation_controller", OrbitalBlock.Kind.STATION_ORIENTATION_CONTROLLER);
     public static final Supplier<ForceFieldProjectorBlock> FORCE_FIELD_PROJECTOR = block(
             "force_field_projector",
-            () -> new ForceFieldProjectorBlock(BlockBehaviour.Properties.of().strength(3)));
+            id -> new ForceFieldProjectorBlock(blockProps(id).strength(3)));
     public static final Supplier<Block> FORCE_FIELD = BLOCKS.register(
             "force_field",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .strength(-1, 3600000)
-                    .noOcclusion()
-                    .noLootTable()));
-    public static final Supplier<PumpBlock> PUMP = block(
-            "fluid_pump", () -> new PumpBlock(BlockBehaviour.Properties.of().strength(3)));
-    public static final Supplier<FluidTankBlock> FLUID_TANK = block(
-            "liquid_tank",
-            () -> new FluidTankBlock(BlockBehaviour.Properties.of().strength(3)));
+            id -> new Block(blockProps(id).strength(-1, 3600000).noOcclusion().noLootTable()));
+    public static final Supplier<PumpBlock> PUMP =
+            block("fluid_pump", id -> new PumpBlock(blockProps(id).strength(3)));
+    public static final Supplier<FluidTankBlock> FLUID_TANK =
+            block("liquid_tank", id -> new FluidTankBlock(blockProps(id).strength(3)));
     public static final Supplier<SatelliteItem> SATELLITE =
-            ITEMS.register("satellite", () -> new SatelliteItem(new Item.Properties()));
+            ITEMS.register("satellite", id -> new SatelliteItem(itemProps(id)));
     public static final Supplier<AsteroidChipItem> ASTEROID_CHIP =
-            ITEMS.register("asteroid_chip", () -> new AsteroidChipItem(new Item.Properties()));
-    public static final Supplier<Item> AUTO_PROGRAMMER =
-            ITEMS.register("observatory_auto_programmer", () -> new Item(new Item.Properties().stacksTo(1)));
+            ITEMS.register("asteroid_chip", id -> new AsteroidChipItem(itemProps(id)));
+    public static final Supplier<Item> AUTO_PROGRAMMER = ITEMS.register(
+            "observatory_auto_programmer", id -> new Item(itemProps(id).stacksTo(1)));
     public static final Supplier<PlanetIdChipItem> PLANET_CHIP =
-            ITEMS.register("planet_id_chip", () -> new PlanetIdChipItem(new Item.Properties()));
+            ITEMS.register("planet_id_chip", id -> new PlanetIdChipItem(itemProps(id)));
     public static final Supplier<OreScannerItem> ORE_SCANNER =
-            ITEMS.register("ore_scanner", () -> new OreScannerItem(new Item.Properties()));
+            ITEMS.register("ore_scanner", id -> new OreScannerItem(itemProps(id)));
     public static final Supplier<StationItem> STATION =
-            ITEMS.register("space_station", () -> new StationItem(new Item.Properties()));
+            ITEMS.register("space_station", id -> new StationItem(itemProps(id)));
     public static final Supplier<StationChipItem> STATION_CHIP =
-            ITEMS.register("station_id_chip", () -> new StationChipItem(new Item.Properties()));
+            ITEMS.register("station_id_chip", id -> new StationChipItem(itemProps(id)));
     public static final Supplier<Item> COMPOSITION_SENSOR = item("composition_sensor");
     public static final Supplier<Item> MASS_DETECTOR = item("mass_detector");
     public static final Supplier<Item> MICROWAVE_TRANSMITTER = item("microwave_transmitter");
@@ -178,56 +172,47 @@ public final class OrbitalRegistry {
     public static final Supplier<Item> BASIC_SOLAR_PANEL = item("basic_satellite_solar_panel");
     public static final Supplier<Item> LARGE_SOLAR_PANEL = item("large_satellite_solar_panel");
     public static final Supplier<HorizonModuleItem> HORIZON_MODULE =
-            ITEMS.register("horizon_satellite_module", () -> new HorizonModuleItem(new Item.Properties()));
+            ITEMS.register("horizon_satellite_module", id -> new HorizonModuleItem(itemProps(id)));
     public static final Supplier<Item> DATA_UNIT = ProcessingRegistry.PART_ITEMS.get("item_data_storage");
     public static final Supplier<Item> SATELLITE_CHIP = ProcessingRegistry.PART_ITEMS.get("satellite_id_chip");
     public static final Supplier<BlockEntityType<OrbitalBlockEntity>> BLOCK_ENTITY = ENTITIES.register(
             "orbital_machine",
-            () -> BlockEntityType.Builder.of(
-                            OrbitalBlockEntity::new,
-                            BUILDER.get(),
-                            HATCH.get(),
-                            TERMINAL.get(),
-                            MICROWAVE_RECEIVER.get(),
-                            SOLAR_ARRAY.get(),
-                            BLACK_HOLE_GENERATOR.get(),
-                            OBSERVATORY.get(),
-                            SPACE_ELEVATOR.get(),
-                            AREA_GRAVITY_CONTROLLER.get(),
-                            ORBITAL_LASER.get(),
-                            BIOME_SCANNER.get(),
-                            BEACON.get(),
-                            DOCKING_PORT.get(),
-                            RAILGUN.get(),
-                            ASTROBODY_PROCESSOR.get(),
-                            ATMOSPHERE_TERRAFORMER.get(),
-                            STATION_GRAVITY_CONTROLLER.get(),
-                            WARP_CORE.get(),
-                            WARP_CONTROLLER.get(),
-                            HOLOGRAPHIC_SELECTOR.get(),
-                            STATION_ALTITUDE_CONTROLLER.get(),
-                            STATION_ORIENTATION_CONTROLLER.get(),
-                            FORCE_FIELD_PROJECTOR.get())
-                    .build(null));
+            () -> new BlockEntityType<>(
+                    OrbitalBlockEntity::new,
+                    BUILDER.get(),
+                    HATCH.get(),
+                    TERMINAL.get(),
+                    MICROWAVE_RECEIVER.get(),
+                    SOLAR_ARRAY.get(),
+                    BLACK_HOLE_GENERATOR.get(),
+                    OBSERVATORY.get(),
+                    SPACE_ELEVATOR.get(),
+                    AREA_GRAVITY_CONTROLLER.get(),
+                    ORBITAL_LASER.get(),
+                    BIOME_SCANNER.get(),
+                    BEACON.get(),
+                    DOCKING_PORT.get(),
+                    RAILGUN.get(),
+                    ASTROBODY_PROCESSOR.get(),
+                    ATMOSPHERE_TERRAFORMER.get(),
+                    STATION_GRAVITY_CONTROLLER.get(),
+                    WARP_CORE.get(),
+                    WARP_CONTROLLER.get(),
+                    HOLOGRAPHIC_SELECTOR.get(),
+                    STATION_ALTITUDE_CONTROLLER.get(),
+                    STATION_ORIENTATION_CONTROLLER.get(),
+                    FORCE_FIELD_PROJECTOR.get()));
     public static final Supplier<BlockEntityType<FormedCoverBlockEntity>> FORMED_COVER_ENTITY = ENTITIES.register(
-            "formed_cover",
-            () -> BlockEntityType.Builder.of(FormedCoverBlockEntity::new, FORMED_COVER.get())
-                    .build(null));
-    public static final Supplier<BlockEntityType<PumpBlockEntity>> PUMP_ENTITY = ENTITIES.register(
-            "fluid_pump",
-            () -> BlockEntityType.Builder.of(PumpBlockEntity::new, PUMP.get()).build(null));
-    public static final Supplier<BlockEntityType<FluidTankBlockEntity>> FLUID_TANK_ENTITY = ENTITIES.register(
-            "liquid_tank",
-            () -> BlockEntityType.Builder.of(FluidTankBlockEntity::new, FLUID_TANK.get())
-                    .build(null));
+            "formed_cover", () -> new BlockEntityType<>(FormedCoverBlockEntity::new, FORMED_COVER.get()));
+    public static final Supplier<BlockEntityType<PumpBlockEntity>> PUMP_ENTITY =
+            ENTITIES.register("fluid_pump", () -> new BlockEntityType<>(PumpBlockEntity::new, PUMP.get()));
+    public static final Supplier<BlockEntityType<FluidTankBlockEntity>> FLUID_TANK_ENTITY =
+            ENTITIES.register("liquid_tank", () -> new BlockEntityType<>(FluidTankBlockEntity::new, FLUID_TANK.get()));
     public static final Supplier<BlockEntityType<WirelessTransceiverBlockEntity>> WIRELESS_ENTITY = ENTITIES.register(
             "wireless_transceiver",
-            () -> BlockEntityType.Builder.of(WirelessTransceiverBlockEntity::new, WIRELESS_TRANSCEIVER.get())
-                    .build(null));
+            () -> new BlockEntityType<>(WirelessTransceiverBlockEntity::new, WIRELESS_TRANSCEIVER.get()));
     public static final Supplier<BlockEntityType<LandingPadBlockEntity>> LANDING_PAD_ENTITY = ENTITIES.register(
-            "landing_pad",
-            () -> BlockEntityType.Builder.of(LandingPadBlockEntity::new, LANDING_PAD.get())
-                    .build(null));
+            "landing_pad", () -> new BlockEntityType<>(LandingPadBlockEntity::new, LANDING_PAD.get()));
     public static final Supplier<MenuType<OrbitalMenu>> MENU =
             MENUS.register("orbital_machine", () -> IMenuTypeExtension.create(OrbitalMenu::new));
     public static final Supplier<MenuType<OreScanMenu>> ORE_SCAN_MENU =
@@ -240,31 +225,37 @@ public final class OrbitalRegistry {
 
     private static Supplier<SoundEvent> sound(String name) {
         return SOUNDS.register(
-                name,
-                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Main.MODID, name)));
+                name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Main.MODID, name)));
     }
 
-    private static <T extends Block> Supplier<T> block(String name, Supplier<T> factory) {
+    private static BlockBehaviour.Properties blockProps(Identifier id) {
+        return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id));
+    }
+
+    private static Item.Properties itemProps(Identifier id) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id));
+    }
+
+    private static ResourceKey<EntityType<?>> entityKey(String name) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Main.MODID, name));
+    }
+
+    private static <T extends Block> Supplier<T> block(String name, Function<Identifier, T> factory) {
         Supplier<T> block = BLOCKS.register(name, factory);
-        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        ITEMS.register(name, id -> new BlockItem(block.get(), itemProps(id).useBlockDescriptionPrefix()));
         return block;
     }
 
     private static Supplier<OrbitalBlock> block(String name, OrbitalBlock.Kind kind) {
-        return block(
-                name,
-                () -> new OrbitalBlock(kind, BlockBehaviour.Properties.of().strength(3)));
+        return block(name, id -> new OrbitalBlock(kind, blockProps(id).strength(3)));
     }
 
     private static Supplier<HorizontalOrbitalBlock> horizontal(String name, OrbitalBlock.Kind kind, float strength) {
-        return block(
-                name,
-                () -> new HorizontalOrbitalBlock(
-                        kind, BlockBehaviour.Properties.of().strength(strength)));
+        return block(name, id -> new HorizontalOrbitalBlock(kind, blockProps(id).strength(strength)));
     }
 
     private static Supplier<Item> item(String name) {
-        return ITEMS.register(name, () -> new Item(new Item.Properties()));
+        return ITEMS.register(name, id -> new Item(itemProps(id)));
     }
 
     public static SatelliteType type(ItemStack stack) {
@@ -284,7 +275,7 @@ public final class OrbitalRegistry {
     }
 
     private static DataMaps.SatelliteModule satelliteModule(ItemStack stack) {
-        return stack.isEmpty() ? null : stack.getItemHolder().getData(DataMaps.SATELLITE_MODULE);
+        return stack.isEmpty() ? null : stack.typeHolder().getData(DataMaps.SATELLITE_MODULE);
     }
 
     public static int storage(ItemStack stack) {
@@ -319,19 +310,26 @@ public final class OrbitalRegistry {
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PUMP_ENTITY.get(), (entity, side) -> entity.energy);
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK, PUMP_ENTITY.get(), (entity, side) -> entity.outputTank());
+                Capabilities.Energy.BLOCK, PUMP_ENTITY.get(), (entity, side) -> HandlerBridge.energy(entity.energy));
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK, FLUID_TANK_ENTITY.get(), (entity, side) -> entity.handler());
+                Capabilities.Fluid.BLOCK,
+                PUMP_ENTITY.get(),
+                (entity, side) -> HandlerBridge.fluid(entity.outputTank()));
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK, BLOCK_ENTITY.get(), (entity, side) -> entity.automationItems());
+                Capabilities.Fluid.BLOCK,
+                FLUID_TANK_ENTITY.get(),
+                (entity, side) -> HandlerBridge.fluid(entity.handler()));
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK, LANDING_PAD_ENTITY.get(), (entity, side) -> entity.linker);
-        event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK,
+                Capabilities.Item.BLOCK,
                 BLOCK_ENTITY.get(),
-                (entity, side) -> entity.usesEnergy() ? entity.energy : null);
+                (entity, side) -> HandlerBridge.item(entity.automationItems()));
+        event.registerBlockEntity(
+                Capabilities.Item.BLOCK, LANDING_PAD_ENTITY.get(), (entity, side) -> HandlerBridge.item(entity.linker));
+        event.registerBlockEntity(
+                Capabilities.Energy.BLOCK,
+                BLOCK_ENTITY.get(),
+                (entity, side) -> entity.usesEnergy() ? HandlerBridge.energy(entity.energy) : null);
     }
 
     private static void creative(BuildCreativeModeTabContentsEvent event) {

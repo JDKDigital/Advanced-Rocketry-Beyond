@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "tag": "c:dusts/redstone"
-    },
-    "y": {
-      "tag": "c:ingots/gold"
-    },
-    "z": {
-      "tag": "c:ingots/iron"
-    }
+    "x": "#c:dusts/redstone",
+    "y": "#c:ingots/gold",
+    "z": "#c:ingots/iron"
   },
   "pattern": [
     "x",
@@ -18,7 +12,6 @@
     "z"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:linker"
   }
 }

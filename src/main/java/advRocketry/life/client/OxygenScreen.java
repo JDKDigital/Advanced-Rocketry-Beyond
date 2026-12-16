@@ -9,15 +9,13 @@ import advRocketry.life.OxygenBlockEntity;
 import advRocketry.life.OxygenMenu;
 import advRocketry.util.Texts;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class OxygenScreen extends ModContainerScreen<OxygenMenu> {
     public OxygenScreen(OxygenMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 220;
-        imageHeight = 104;
+        super(menu, inventory, title, 220, 104);
     }
 
     private static String format(int value) {
@@ -25,7 +23,7 @@ public final class OxygenScreen extends ModContainerScreen<OxygenMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         Component fluid = Component.translatable(
                 menu.charger() && menu.value(4) == 1

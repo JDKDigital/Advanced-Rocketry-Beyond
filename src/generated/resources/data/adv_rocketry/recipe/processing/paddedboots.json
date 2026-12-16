@@ -4,19 +4,19 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:feather"
+      "ingredient": "minecraft:feather"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit"
+      "ingredient": "adv_rocketry:advanced_circuit"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:control_circuit_board"
+      "ingredient": "adv_rocketry:control_circuit_board"
     },
     {
       "count": 1,
-      "item": "minecraft:leather_boots"
+      "ingredient": "minecraft:leather_boots"
     }
   ],
   "machine": "precision_assembler",

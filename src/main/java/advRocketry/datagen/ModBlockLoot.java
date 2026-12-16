@@ -7,15 +7,15 @@ import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.loot.BlockLootSubProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 public final class ModBlockLoot extends BlockLootSubProvider {
@@ -24,7 +24,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
     }
 
     private static Block block(String path) {
-        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Main.MODID, path));
+        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Main.MODID, path));
     }
 
     @Override
@@ -43,13 +43,16 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                                     .withPool(LootPool.lootPool()
                                             .setRolls(ConstantValue.exactly(1))
                                             .add(LootItem.lootTableItem(block)
-                                                    .apply(CopyComponentsFunction.copyComponents(
-                                                                    CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                                    .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(
+                                                                    LootContextParams.BLOCK_ENTITY)
                                                             .include(ModComponents.TANK_CONTENT.get())))));
                 case "airlock_door" -> add(block, createDoorTable(block));
                 case "thermite_wall_torch" -> dropOther(block, block("thermite_torch"));
                 case "unlit_torch", "unlit_wall_torch" -> dropOther(block, Items.TORCH);
-                default -> dropSelf(block);
+                default -> {
+                    if (block.asItem() == Items.AIR) add(block, noDrop());
+                    else dropSelf(block);
+                }
             }
         }
     }
@@ -59,7 +62,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         return BuiltInRegistries.BLOCK.stream()
                 .filter(block ->
                         BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Main.MODID))
-                .filter(block -> block.getLootTable() != BuiltInLootTables.EMPTY)
+                .filter(block -> block.getLootTable().isPresent())
                 .toList();
     }
 }

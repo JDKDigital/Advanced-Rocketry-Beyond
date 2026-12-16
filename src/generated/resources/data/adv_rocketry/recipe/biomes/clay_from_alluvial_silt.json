@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 4,
-      "item": "adv_rocketry:alluvial_silt"
+      "ingredient": "adv_rocketry:alluvial_silt"
     }
   ],
   "machine": "centrifuge",

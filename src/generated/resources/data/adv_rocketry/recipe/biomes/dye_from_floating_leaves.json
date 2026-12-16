@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:floating_leaves"
-    }
+    "adv_rocketry:floating_leaves"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:green_dye"
   }
 }

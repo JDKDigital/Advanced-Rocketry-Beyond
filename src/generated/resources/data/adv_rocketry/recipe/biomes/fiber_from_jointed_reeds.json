@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 3,
-      "item": "adv_rocketry:jointed_reeds"
+      "ingredient": "adv_rocketry:jointed_reeds"
     }
   ],
   "machine": "cutting_machine",

@@ -5,6 +5,7 @@
   "loader": "neoforge:obj",
   "model": "adv_rocketry:models/rocket/advrocketmotor.obj",
   "textures": {
-    "particle": "adv_rocketry:block/rocket/advrocketmotor"
+    "particle": "adv_rocketry:block/rocket/advrocketmotor",
+    "texture": "adv_rocketry:block/rocket/advrocketmotor"
   }
 }

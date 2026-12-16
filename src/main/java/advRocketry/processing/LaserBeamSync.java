@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -20,16 +20,15 @@ public final class LaserBeamSync {
 
     private LaserBeamSync() {}
 
-    public record Payload(ResourceLocation dimension, int shooter, Vec3 impact) implements CustomPacketPayload {
-        public static final Type<Payload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "laser_beam"));
+    public record Payload(Identifier dimension, int shooter, Vec3 impact) implements CustomPacketPayload {
+        public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "laser_beam"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = StreamCodec.of(
                 (buffer, payload) -> {
-                    buffer.writeResourceLocation(payload.dimension());
+                    buffer.writeIdentifier(payload.dimension());
                     buffer.writeVarInt(payload.shooter());
-                    buffer.writeVec3(payload.impact());
+                    Vec3.STREAM_CODEC.encode(buffer, payload.impact());
                 },
-                buffer -> new Payload(buffer.readResourceLocation(), buffer.readVarInt(), buffer.readVec3()));
+                buffer -> new Payload(buffer.readIdentifier(), buffer.readVarInt(), Vec3.STREAM_CODEC.decode(buffer)));
 
         @Override
         public Type<Payload> type() {
@@ -43,6 +42,6 @@ public final class LaserBeamSync {
 
     public static void send(ServerPlayer player, Vec3 impact) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
-                player, new Payload(player.level().dimension().location(), player.getId(), impact));
+                player, new Payload(player.level().dimension().identifier(), player.getId(), impact));
     }
 }

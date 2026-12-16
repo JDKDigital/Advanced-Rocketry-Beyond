@@ -1,4 +1,3 @@
 {
-  "parent": "adv_rocketry:block/art/coal_generator",
-  "render_type": "minecraft:cutout"
+  "parent": "adv_rocketry:block/art/coal_generator"
 }

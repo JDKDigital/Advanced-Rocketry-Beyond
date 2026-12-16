@@ -11,12 +11,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -160,7 +160,7 @@ public final class TransportMenu extends ModMenu {
                 || side != selected
                 || slot < 0
                 || slot >= 9) return;
-        var id = ResourceLocation.tryParse(text.startsWith("#") ? text.substring(1) : text);
+        var id = Identifier.tryParse(text.startsWith("#") ? text.substring(1) : text);
         if (id == null) return;
         pipe.sides[selected].configured = true;
         pipe.sides[selected].entries[slot] = new TransportSideConfig.Entry(ItemStack.EMPTY, FluidStack.EMPTY, id);
@@ -246,14 +246,14 @@ public final class TransportMenu extends ModMenu {
     }
 
     @Override
-    public void clicked(int slot, int button, ClickType type, Player player) {
+    public void clicked(int slot, int button, ContainerInput type, Player player) {
         int ghost = slot - (kind == TransportRegistry.Kind.ITEM ? 1 : 0);
         if (ghost >= 0 && ghost < 9) {
             if (pipe != null
                     && stillValid(player)
                     && player.mayBuild()
                     && !player.isSpectator()
-                    && type == ClickType.PICKUP) {
+                    && type == ContainerInput.PICKUP) {
                 pipe.sides[selected].configured = true;
                 pipe.sides[selected].entries[ghost] =
                         getCarried().isEmpty() ? null : TransportSideConfig.Entry.stack(getCarried());
@@ -268,7 +268,7 @@ public final class TransportMenu extends ModMenu {
                     && stillValid(player)
                     && player.mayBuild()
                     && !player.isSpectator()
-                    && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE)) {
+                    && (type == ContainerInput.PICKUP || type == ContainerInput.QUICK_MOVE)) {
                 pipe.filter =
                         getCarried().isEmpty() ? ItemStack.EMPTY : getCarried().copyWithCount(1);
                 filter.setStackInSlot(0, pipe.filter.copy());

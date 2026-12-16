@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "tag": "c:plates/titanium_aluminide"
-    },
-    "r": {
-      "tag": "c:ingots/titanium_aluminide"
-    },
-    "s": {
-      "tag": "c:rods/titanium_aluminide"
-    }
+    "p": "#c:plates/titanium_aluminide",
+    "r": "#c:ingots/titanium_aluminide",
+    "s": "#c:rods/titanium_aluminide"
   },
   "pattern": [
     "sps",
@@ -18,7 +12,6 @@
     "sps"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:titanium_aluminide_gear"
   }
 }

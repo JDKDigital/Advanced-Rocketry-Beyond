@@ -3,22 +3,22 @@
   "catalysts": [
     {
       "count": 1,
-      "tag": "c:lenses/precision_laser_etcher"
+      "ingredient": "#c:lenses/precision_laser_etcher"
     }
   ],
   "energy": 600,
   "inputs": [
     {
       "count": 1,
-      "tag": "c:plates/gold"
+      "ingredient": "#c:plates/gold"
     },
     {
       "count": 1,
-      "item": "minecraft:redstone_block"
+      "ingredient": "minecraft:redstone_block"
     },
     {
       "count": 4,
-      "tag": "adv_rocketry:silicon_wafers"
+      "ingredient": "#adv_rocketry:silicon_wafers"
     }
   ],
   "machine": "precision_laser_etcher",

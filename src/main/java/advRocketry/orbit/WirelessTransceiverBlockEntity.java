@@ -7,6 +7,7 @@ import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.MachineChunkLoading;
+import advRocketry.util.TagBlockEntity;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Persistent original 100-unit typed buffers, connected through the native data-bus inventory. */
-public final class WirelessTransceiverBlockEntity extends BlockEntity {
+public final class WirelessTransceiverBlockEntity extends TagBlockEntity {
     public enum Mode {
         OFF,
         SOURCE,
@@ -81,7 +82,7 @@ public final class WirelessTransceiverBlockEntity extends BlockEntity {
     }
 
     public String positionKey() {
-        return level.dimension().location() + "/" + worldPosition.asLong();
+        return level.dimension().identifier() + "/" + worldPosition.asLong();
     }
 
     public long network() {
@@ -124,6 +125,12 @@ public final class WirelessTransceiverBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel serverLevel)
             GalaxyData.get(serverLevel.getServer()).removeWireless(positionKey());
         invalidate();
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        unlink();
     }
 
     @Override
@@ -238,8 +245,8 @@ public final class WirelessTransceiverBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putString("mode", mode.name());
         CompoundTag buffers = new CompoundTag();
         data.forEach((type, amount) -> buffers.putInt(type.getSerializedName(), amount));
@@ -247,18 +254,18 @@ public final class WirelessTransceiverBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
         try {
-            mode = Mode.valueOf(tag.getString("mode"));
+            mode = Mode.valueOf(tag.getStringOr("mode", ""));
         } catch (IllegalArgumentException ignored) {
             mode = Mode.OFF;
         }
         invalidate();
         data.clear();
-        CompoundTag buffers = tag.getCompound("data");
+        CompoundTag buffers = tag.getCompoundOrEmpty("data");
         for (ResearchType type : TYPES)
             if (buffers.contains(type.getSerializedName()))
-                data.put(type, Math.clamp(buffers.getInt(type.getSerializedName()), 0, 100));
+                data.put(type, Math.clamp(buffers.getIntOr(type.getSerializedName(), 0), 0, 100));
     }
 }

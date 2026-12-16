@@ -7,7 +7,7 @@ import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
@@ -42,7 +42,7 @@ public final class EffectProfiles implements ResourceManagerReloadListener {
     public void onResourceManagerReload(ResourceManager manager) {
         Map<String, EffectProfile> loaded = new HashMap<>();
         for (String id : IDS) {
-            var path = ResourceLocation.fromNamespaceAndPath(Main.MODID, "effects/" + id + ".json");
+            var path = Identifier.fromNamespaceAndPath(Main.MODID, "effects/" + id + ".json");
             var resource = manager.getResource(path);
             if (resource.isEmpty()) continue;
             try (var reader = resource.get().openAsReader()) {

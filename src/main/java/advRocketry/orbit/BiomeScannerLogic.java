@@ -21,7 +21,7 @@ public final class BiomeScannerLogic {
     }
 
     private static boolean shaftClear(OrbitalBlockEntity entity) {
-        for (int y = entity.getBlockPos().getY() - 4; y > entity.getLevel().getMinBuildHeight(); y--)
+        for (int y = entity.getBlockPos().getY() - 4; y > entity.getLevel().getMinY(); y--)
             if (!entity.getLevel()
                     .isEmptyBlock(new BlockPos(
                             entity.getBlockPos().getX(), y, entity.getBlockPos().getZ()))) return false;

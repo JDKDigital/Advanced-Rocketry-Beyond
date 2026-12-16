@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/fan_fern"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/fan_fern"
     }
   }

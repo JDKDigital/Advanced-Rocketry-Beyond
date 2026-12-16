@@ -2,65 +2,84 @@ package advRocketry.client.model;
 
 import advRocketry.space.BiomeMaterials;
 import java.util.List;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.client.resources.model.WeightedBakedModel;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
-public final class RootedLoamModel extends BakedModelWrapper<BakedModel> {
-    private static final ModelProperty<Boolean> COVERED = new ModelProperty<>();
-    private static final ModelResourceLocation EXPOSED =
-            new ModelResourceLocation(BiomeMaterials.id("rooted_loam"), "");
-    private static final List<ModelResourceLocation> SOIL_MODELS =
-            List.of(soilModel(""), soilModel("_1"), soilModel("_2"), soilModel("_3"));
-    private final BakedModel soil;
+public final class RootedLoamModel extends DelegateBlockStateModel {
+    private static final List<String> SOIL_SUFFIXES = List.of("", "_1", "_2", "_3");
+    private static final List<StandaloneModelKey<BlockStateModel>> SOIL_MODELS =
+            SOIL_SUFFIXES.stream().map(RootedLoamModel::soilKey).toList();
+    private final List<BlockStateModel> soil;
+    private final int materialFlags;
 
-    private RootedLoamModel(BakedModel exposed, BakedModel soil) {
+    private RootedLoamModel(BlockStateModel exposed, List<BlockStateModel> soil) {
         super(exposed);
         this.soil = soil;
+        int flags = exposed.materialFlags();
+        for (BlockStateModel model : soil) flags |= model.materialFlags();
+        this.materialFlags = flags;
     }
 
-    private static ModelResourceLocation soilModel(String suffix) {
-        return ModelResourceLocation.standalone(BiomeMaterials.id("block/rooted_loam_covered" + suffix));
+    private static StandaloneModelKey<BlockStateModel> soilKey(String suffix) {
+        return new StandaloneModelKey<>(() -> "adv_rocketry:rooted_loam_covered" + suffix);
     }
 
-    public static void registerModels(ModelEvent.RegisterAdditional event) {
-        SOIL_MODELS.forEach(event::register);
+    public static void registerModels(ModelEvent.RegisterStandalone event) {
+        for (int i = 0; i < SOIL_SUFFIXES.size(); i++)
+            event.register(
+                    SOIL_MODELS.get(i),
+                    SimpleUnbakedStandaloneModel.blockStateModel(
+                            BiomeMaterials.id("block/rooted_loam_covered" + SOIL_SUFFIXES.get(i))));
     }
 
     public static void wrapModel(ModelEvent.ModifyBakingResult event) {
-        var models = event.getModels();
-        var soil = new WeightedBakedModel.Builder();
-        for (ModelResourceLocation model : SOIL_MODELS) soil.add(models.get(model), 1);
-        BakedModel covered = soil.build();
-        if (covered != null) models.computeIfPresent(EXPOSED, (key, exposed) -> new RootedLoamModel(exposed, covered));
+        var result = event.getBakingResult();
+        List<BlockStateModel> soil = SOIL_MODELS.stream()
+                .map(result.standaloneModels()::get)
+                .filter(model -> model != null)
+                .toList();
+        if (soil.isEmpty()) return;
+        Block loam = BiomeMaterials.block("rooted_loam");
+        result.blockStateModels()
+                .replaceAll((state, exposed) -> state.is(loam) ? new RootedLoamModel(exposed, soil) : exposed);
     }
 
     @Override
-    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-        // Derive this from the world so generated terrain and existing stacks use the same rule as placed blocks.
+    public void collectParts(
+            BlockAndTintGetter level,
+            BlockPos pos,
+            BlockState state,
+            RandomSource random,
+            List<BlockStateModelPart> parts) {
         BlockPos above = pos.above();
         BlockState cover = level.getBlockState(above);
-        ModelData exposedData = super.getModelData(level, pos, state, data);
-        return cover.canOcclude() && cover.isFaceSturdy(level, above, Direction.DOWN)
-                ? exposedData.derive().with(COVERED, true).build()
-                : exposedData;
+        if (cover.canOcclude() && cover.isFaceSturdy(level, above, Direction.DOWN)) {
+            soil.get(random.nextInt(soil.size())).collectParts(level, pos, state, random, parts);
+            return;
+        }
+        delegate.collectParts(level, pos, state, random, parts);
     }
 
     @Override
-    public List<BakedQuad> getQuads(
-            BlockState state, Direction side, RandomSource random, ModelData data, RenderType renderType) {
-        BakedModel model = data.has(COVERED) ? soil : originalModel;
-        return model.getQuads(state, side, random, data, renderType);
+    @BakedQuad.MaterialFlags
+    public int materialFlags() {
+        return materialFlags;
+    }
+
+    @Override
+    @BakedQuad.MaterialFlags
+    public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        return materialFlags;
     }
 }

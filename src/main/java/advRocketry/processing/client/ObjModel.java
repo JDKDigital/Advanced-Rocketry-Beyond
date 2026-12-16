@@ -3,6 +3,7 @@
 
 package advRocketry.processing.client;
 
+import advRocketry.client.Submit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.io.BufferedReader;
@@ -15,7 +16,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 /** OBJ face data from the original MIT models, rendered through Minecraft's quad buffers. */
 public final class ObjModel {
@@ -29,7 +32,7 @@ public final class ObjModel {
 
     private final Map<String, List<Corner[]>> groups = new LinkedHashMap<>();
 
-    public ObjModel(ResourceLocation resource) {
+    public ObjModel(Identifier resource) {
         List<Vertex> positions = new ArrayList<>();
         List<Vertex> normals = new ArrayList<>();
         List<UV> uv = new ArrayList<>();
@@ -82,16 +85,32 @@ public final class ObjModel {
         return index < 0 ? size + index : index - 1;
     }
 
-    public void renderPart(String name, PoseStack pose, VertexConsumer vertices, int light, int overlay) {
-        render(groups.getOrDefault(name, List.of()), pose, vertices, light, overlay, -1);
+    public void submitPart(
+            SubmitNodeCollector collector, RenderType type, PoseStack pose, String name, int light, int overlay) {
+        submitPart(collector, type, pose, name, light, overlay, -1);
     }
 
-    public void renderPart(String name, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
-        render(groups.getOrDefault(name, List.of()), pose, vertices, light, overlay, color);
+    public void submitPart(
+            SubmitNodeCollector collector,
+            RenderType type,
+            PoseStack pose,
+            String name,
+            int light,
+            int overlay,
+            int color) {
+        List<Corner[]> faces = groups.getOrDefault(name, List.of());
+        if (faces.isEmpty()) return;
+        Submit.draw(collector, pose, type, (local, vertices) -> render(faces, local, vertices, light, overlay, color));
     }
 
-    public void renderAll(PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
-        groups.values().forEach(faces -> render(faces, pose, vertices, light, overlay, color));
+    public void submitAll(
+            SubmitNodeCollector collector, RenderType type, PoseStack pose, int light, int overlay, int color) {
+        Submit.draw(
+                collector,
+                pose,
+                type,
+                (local, vertices) ->
+                        groups.values().forEach(faces -> render(faces, local, vertices, light, overlay, color)));
     }
 
     private static void render(

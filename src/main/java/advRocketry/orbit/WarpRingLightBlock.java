@@ -21,13 +21,8 @@ final class WarpRingLightBlock extends Block {
     private static final IntegerProperty ANCHOR = IntegerProperty.create("anchor", 0, 2);
     private static final int CHECK_INTERVAL = 24;
 
-    WarpRingLightBlock() {
-        super(BlockBehaviour.Properties.of()
-                .noCollission()
-                .noOcclusion()
-                .replaceable()
-                .noLootTable()
-                .lightLevel(state -> 11));
+    WarpRingLightBlock(BlockBehaviour.Properties properties) {
+        super(properties.noCollision().noOcclusion().replaceable().noLootTable().lightLevel(state -> 11));
     }
 
     @Override
@@ -59,7 +54,7 @@ final class WarpRingLightBlock extends Block {
 
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
-        if (!level.isClientSide && !old.is(this)) level.scheduleTick(pos, this, CHECK_INTERVAL);
+        if (!level.isClientSide() && !old.is(this)) level.scheduleTick(pos, this, CHECK_INTERVAL);
     }
 
     @Override

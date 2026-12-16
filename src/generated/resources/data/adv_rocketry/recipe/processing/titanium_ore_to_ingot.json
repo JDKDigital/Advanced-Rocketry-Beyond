@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ores/titanium"
+      "ingredient": "#c:ores/titanium"
     }
   ],
   "machine": "electric_arc_furnace",

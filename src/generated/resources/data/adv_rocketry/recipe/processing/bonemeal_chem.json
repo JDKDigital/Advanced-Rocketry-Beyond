@@ -4,13 +4,13 @@
   "fluid_inputs": [
     {
       "amount": 10,
-      "fluid": "adv_rocketry:nitrogen"
+      "ingredient": "adv_rocketry:nitrogen"
     }
   ],
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:bone"
+      "ingredient": "minecraft:bone"
     }
   ],
   "machine": "chemical_reactor",

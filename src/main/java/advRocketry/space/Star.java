@@ -72,23 +72,23 @@ public record Star(
 
     public static Star load(CompoundTag tag) {
         List<Companion> companions = new ArrayList<>();
-        for (Tag entry : tag.getList("companions", Tag.TAG_COMPOUND)) {
+        for (Tag entry : tag.getListOrEmpty("companions")) {
             CompoundTag child = (CompoundTag) entry;
             companions.add(new Companion(
-                    child.getString("name"),
-                    child.getInt("temperature"),
-                    child.getFloat("size"),
-                    child.getBoolean("black_hole"),
-                    child.getFloat("separation")));
+                    child.getStringOr("name", ""),
+                    child.getIntOr("temperature", 0),
+                    child.getFloatOr("size", 0F),
+                    child.getBooleanOr("black_hole", false),
+                    child.getFloatOr("separation", 0F)));
         }
         return new Star(
-                tag.getInt("id"),
-                tag.getString("name"),
-                tag.getInt("temperature"),
-                tag.getFloat("size"),
-                tag.getInt("x"),
-                tag.getInt("z"),
-                tag.getBoolean("black_hole"),
+                tag.getIntOr("id", 0),
+                tag.getStringOr("name", ""),
+                tag.getIntOr("temperature", 0),
+                tag.getFloatOr("size", 0F),
+                tag.getIntOr("x", 0),
+                tag.getIntOr("z", 0),
+                tag.getBooleanOr("black_hole", false),
                 companions);
     }
 }

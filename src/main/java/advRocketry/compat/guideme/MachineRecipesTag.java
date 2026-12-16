@@ -13,7 +13,7 @@ import guideme.libs.mdast.mdx.model.MdxJsxElementFields;
 import java.util.Set;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /** Rebuilt on page open so datapack reloads and generated recipes remain accurate. */
@@ -28,8 +28,8 @@ public final class MachineRecipesTag extends BlockTagCompiler {
         String machine = element.getAttributeString("machine", "");
         String item = element.getAttributeString("item", "");
         String kind = element.getAttributeString("kind", "all");
-        var itemId = ResourceLocation.tryParse(item);
-        ItemStack result = itemId == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(itemId));
+        var itemId = Identifier.tryParse(item);
+        ItemStack result = itemId == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.getValue(itemId));
         boolean found = false;
         for (var display : ProcessingDisplay.collect()) {
             if (!machine.isEmpty() && display.recipe().machine() != MachineType.byId(machine)) continue;

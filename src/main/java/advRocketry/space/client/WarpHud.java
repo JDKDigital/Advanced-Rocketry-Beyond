@@ -11,14 +11,14 @@ import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 public final class WarpHud {
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(Main.MODID, "warp_hud");
+    private static final Identifier LAYER = Identifier.fromNamespaceAndPath(Main.MODID, "warp_hud");
     private static final int WIDTH = 182;
 
     private WarpHud() {}
@@ -37,13 +37,13 @@ public final class WarpHud {
         var client = Minecraft.getInstance();
         var player = client.player;
         if (player == null || client.level == null || client.options.hideGui) return null;
-        Planet here = GalaxySync.clientPlanet(client.level.dimension().location());
+        Planet here = GalaxySync.clientPlanet(client.level.dimension().identifier());
         if (here == null || here.id != GalaxyData.SPACE_ID) return null;
         Station station = GalaxySync.clientStationAt(player.blockPosition());
         return station == null || !station.inWarp() ? null : station;
     }
 
-    private static void render(GuiGraphics graphics, DeltaTracker delta) {
+    private static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         var client = Minecraft.getInstance();
         Station station = transitStation();
         if (station == null) return;
@@ -58,7 +58,7 @@ public final class WarpHud {
                 String.format("%d:%02d", seconds / 60, seconds % 60));
         int x = (graphics.guiWidth() - WIDTH) / 2;
         int y = 6;
-        graphics.drawCenteredString(client.font, label, graphics.guiWidth() / 2, y, UiTheme.ACCENT);
+        graphics.centeredText(client.font, label, graphics.guiWidth() / 2, y, UiTheme.ACCENT);
         graphics.fill(x - 1, y + 11, x + WIDTH + 1, y + 18, UiTheme.BORDER);
         graphics.fill(x, y + 12, x + WIDTH, y + 17, UiTheme.INSET);
         graphics.fill(x, y + 12, x + (int) (WIDTH * progress), y + 17, UiTheme.ACCENT);

@@ -1,33 +1,37 @@
 {
-  "carvers": {
-    "air": "minecraft:cave"
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": {
+          "sound_id": "minecraft:block.pointed_dripstone.drip_water"
+        },
+        "tick_chance": 0.0015
+      },
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:spore_blossom_air"
+        },
+        "probability": 0.007
+      }
+    ],
+    "minecraft:visual/fog_color": "#283a5a",
+    "minecraft:visual/sky_color": "#000000",
+    "minecraft:visual/water_fog_color": "#050533"
   },
+  "carvers": "minecraft:cave",
   "downfall": 0.95,
   "effects": {
-    "additions_sound": {
-      "sound": {
-        "sound_id": "minecraft:block.pointed_dripstone.drip_water"
-      },
-      "tick_chance": 0.0015
-    },
-    "fog_color": 2636378,
-    "foliage_color": 5636065,
-    "grass_color": 5601092,
-    "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
-      "sound": "minecraft:ambient.cave",
-      "tick_delay": 6000
-    },
-    "particle": {
-      "options": {
-        "type": "minecraft:spore_blossom_air"
-      },
-      "probability": 0.007
-    },
-    "sky_color": 0,
-    "water_color": 4427910,
-    "water_fog_color": 329011
+    "foliage_color": "#55ffe1",
+    "grass_color": "#557744",
+    "water_color": "#439086"
   },
   "features": [
     [],

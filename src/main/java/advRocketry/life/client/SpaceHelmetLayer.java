@@ -13,32 +13,35 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-public final class SpaceHelmetLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
+public final class SpaceHelmetLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>>
+        extends RenderLayer<S, M> {
     public static final ModelLayerLocation LAYER =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Main.MODID, "space_helmet"), "main");
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit_helmet.png");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(Main.MODID, "space_helmet"), "main");
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit_helmet.png");
     private final ModelPart shell;
     private final ModelPart visor;
 
-    public SpaceHelmetLayer(RenderLayerParent<T, M> parent, EntityModelSet models) {
+    public SpaceHelmetLayer(RenderLayerParent<S, M> parent, EntityModelSet models) {
         super(parent);
-        shell = models.bakeLayer(LAYER).getChild("helmet");
-        visor = shell.getChild("visor_glass");
+        ModelPart root = models.bakeLayer(LAYER);
+        shell = root.getChild("helmet");
+        visor = root.getChild("visor_glass");
     }
 
     public static LayerDefinition createLayer() {
@@ -73,7 +76,7 @@ public final class SpaceHelmetLayer<T extends LivingEntity, M extends HumanoidMo
                         .texOffs(36, 39)
                         .addBox(-6.0F, -6.0F, -1.0F, 1.0F, 3.0F, 3.0F, none),
                 PartPose.ZERO);
-        helmet.addOrReplaceChild(
+        root.addOrReplaceChild(
                 "visor_glass",
                 CubeListBuilder.create().texOffs(43, 15).addBox(-4.0F, -7.0F, -5.5F, 8.0F, 5.0F, 2.0F, none),
                 PartPose.ZERO);
@@ -86,11 +89,15 @@ public final class SpaceHelmetLayer<T extends LivingEntity, M extends HumanoidMo
 
     public static void register(EntityRenderersEvent.AddLayers event) {
         for (var skin : event.getSkins()) {
-            PlayerRenderer renderer = event.getSkin(skin);
+            AvatarRenderer<AbstractClientPlayer> renderer = event.getPlayerRenderer(skin);
+            if (renderer != null) addTo(renderer, event.getEntityModels());
+        }
+        for (var skin : event.getSkins()) {
+            var renderer = event.getMannequinRenderer(skin);
             if (renderer != null) addTo(renderer, event.getEntityModels());
         }
         for (EntityType<?> type : event.getEntityTypes()) {
-            if (event.getRenderer(type) instanceof LivingEntityRenderer<?, ?> renderer
+            if (event.getRenderer(type) instanceof LivingEntityRenderer<?, ?, ?> renderer
                     && renderer.getModel() instanceof HumanoidModel<?>) addTo(renderer, event.getEntityModels());
         }
     }
@@ -101,26 +108,15 @@ public final class SpaceHelmetLayer<T extends LivingEntity, M extends HumanoidMo
     }
 
     @Override
-    public void render(
-            PoseStack pose,
-            MultiBufferSource buffers,
-            int light,
-            T entity,
-            float limbSwing,
-            float limbSwingAmount,
-            float partialTick,
-            float ageInTicks,
-            float netHeadYaw,
-            float headPitch) {
-        var stack = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (!(stack.getItem() instanceof SpaceSuitItem suit) || suit.getType() != ArmorItem.Type.HELMET) return;
+    public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+        ItemStack stack = state.headEquipment;
+        if (!(stack.getItem() instanceof SpaceSuitItem suit) || suit.getType() != ArmorType.HELMET) return;
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
-        visor.visible = false;
-        shell.render(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
-        visor.visible = true;
-        visor.render(
-                pose, buffers.getBuffer(RenderType.entityTranslucentCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+        collector.submitModelPart(
+                shell, pose, RenderTypes.armorCutoutNoCull(TEXTURE), light, OverlayTexture.NO_OVERLAY, null);
+        collector.submitModelPart(
+                visor, pose, RenderTypes.entityTranslucent(TEXTURE), light, OverlayTexture.NO_OVERLAY, null);
         pose.popPose();
     }
 }

@@ -7,28 +7,28 @@ import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.space.Star;
 import advRocketry.space.TerrainType;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.lang.reflect.Field;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class SpaceFlightTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void asteroidRcsMovesPhysicalRocketAndRejectsOrdinaryWorld(GameTestHelper helper) {
@@ -45,7 +45,7 @@ public final class SpaceFlightTests {
                     new BlockPos(0, y, 0), Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
         structure.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, new BlockPos(0, 260, 0));
         var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
         pilot.startRiding(rocket);
@@ -64,9 +64,9 @@ public final class SpaceFlightTests {
                         && rocket.getBoundingBox().getYsize() < 1.01,
                 "Horizontal rocket retained an upright collision box");
         CompoundTag saved = new CompoundTag();
-        rocket.addAdditionalSaveData(saved);
-        RocketEntity loaded = RocketRegistry.ROCKET.get().create(level);
-        loaded.readAdditionalSaveData(saved);
+        EntityTags.write(rocket.level().registryAccess(), saved, rocket::addAdditionalSaveData);
+        RocketEntity loaded = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.read(loaded.level().registryAccess(), saved, loaded::readAdditionalSaveData);
         helper.assertTrue(loaded.asteroidRcs(), "Asteroid RCS mode was lost on reload");
         rocket.spaceControls(pilot, 0, 0, 0, true);
         helper.assertTrue(!rocket.asteroidRcs(), "RCS toggle could not return the ship to landed mode");
@@ -75,7 +75,7 @@ public final class SpaceFlightTests {
         pilot.stopRiding();
         rocket.discard();
         loaded.discard();
-        RocketEntity ordinary = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        RocketEntity ordinary = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         ordinary.initialize(structure, helper.absolutePos(new BlockPos(2, 3, 2)));
         pilot.startRiding(ordinary);
         ordinary.spaceControls(pilot, 1, 1, 1, true);
@@ -95,7 +95,7 @@ public final class SpaceFlightTests {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);
         var space = PlanetRuntime.create(server, galaxy.planets.get(GalaxyData.SPACE_ID));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         RocketStructure structure = new RocketStructure();
         structure.seats = 1;
         structure.height = 2;
@@ -115,7 +115,7 @@ public final class SpaceFlightTests {
         var channel = new EmbeddedChannel(connection);
         long visitedStation = 0;
         try {
-            NetworkRegistry.configureMockConnection(connection);
+            TestPlayers.mockConnection(connection);
             server.getPlayerList().placeNewPlayer(connection, pilot, cookie);
             pilot.setGameMode(GameType.CREATIVE);
             setting.set(true);
@@ -134,7 +134,7 @@ public final class SpaceFlightTests {
                             + ", y="
                             + rocket.getY()
                             + ", pilot level="
-                            + pilot.level().dimension().location()
+                            + pilot.level().dimension().identifier()
                             + ", orbit="
                             + (orbit == null ? "missing" : orbit.flight()));
             helper.assertTrue(
@@ -146,11 +146,10 @@ public final class SpaceFlightTests {
             server.getPlayerList().remove(pilot);
             channel.finishAndReleaseAll();
             helper.assertTrue(orbit.isRemoved(), "Logout left the single-player root vehicle running");
-            pilot = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
             connection = new Connection(PacketFlow.SERVERBOUND);
             channel = new EmbeddedChannel(connection);
-            NetworkRegistry.configureMockConnection(connection);
-            server.getPlayerList().placeNewPlayer(connection, pilot, cookie);
+            TestPlayers.mockConnection(connection);
+            pilot = TestPlayers.reconnect(server, connection, cookie);
             orbit = pilot.getVehicle() instanceof RocketEntity vehicle ? vehicle : null;
             helper.assertTrue(
                     orbit != null
@@ -196,7 +195,7 @@ public final class SpaceFlightTests {
                                                     ? "none"
                                                     : stationShip.navigation().save()))
                             + ", level="
-                            + pilot.level().dimension().location()
+                            + pilot.level().dimension().identifier()
                             + ", station="
                             + visitedStation);
             stationShip.setPos(stationShip.getX(), 181, stationShip.getZ());
@@ -308,7 +307,7 @@ public final class SpaceFlightTests {
 
     @GameTest(template = "empty")
     public static void freeFlightPilotAuthorityAndPersistence(GameTestHelper helper) {
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         RocketStructure structure = new RocketStructure();
         structure.seats = 1;
         structure.cells.add(new RocketStructure.Cell(
@@ -319,10 +318,10 @@ public final class SpaceFlightTests {
                 GalaxyData.get(helper.getLevel().getServer()));
         flight.position = new Vec3(5000, 0, 0);
         CompoundTag save = new CompoundTag();
-        rocket.addAdditionalSaveData(save);
+        EntityTags.write(rocket.level().registryAccess(), save, rocket::addAdditionalSaveData);
         save.putInt("flight", 3);
         save.put("space_navigation", flight.save());
-        rocket.readAdditionalSaveData(save);
+        EntityTags.read(rocket.level().registryAccess(), save, rocket::readAdditionalSaveData);
         var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
         var outsider = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.assertTrue(pilot.startRiding(rocket), "Pilot could not board navigation test rocket");
@@ -339,9 +338,9 @@ public final class SpaceFlightTests {
         rocket.spaceControls(pilot, 0, 0, 0, true);
         rocket.tick();
         helper.assertTrue(!rocket.navigation().rcs, "Pilot RCS toggle was ignored");
-        rocket.addAdditionalSaveData(save);
-        RocketEntity loaded = RocketRegistry.ROCKET.get().create(helper.getLevel());
-        loaded.readAdditionalSaveData(save);
+        EntityTags.write(rocket.level().registryAccess(), save, rocket::addAdditionalSaveData);
+        RocketEntity loaded = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        EntityTags.read(loaded.level().registryAccess(), save, loaded::readAdditionalSaveData);
         helper.assertTrue(
                 loaded.flight() == 3
                         && loaded.navigation().save().equals(rocket.navigation().save()),
@@ -359,7 +358,7 @@ public final class SpaceFlightTests {
         field.setAccessible(true);
         ModConfigSpec.BooleanValue setting = (ModConfigSpec.BooleanValue) field.get(null);
         boolean previous = setting.get();
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         RocketStructure structure = new RocketStructure();
         structure.seats = 1;
         structure.thrust = 1000;
@@ -378,8 +377,9 @@ public final class SpaceFlightTests {
             helper.assertTrue(
                     rocket.launch(pilot) && rocket.flight() == 1, "Enabled empty-guidance crewed launch failed");
             CompoundTag saved = new CompoundTag();
-            rocket.addAdditionalSaveData(saved);
-            helper.assertTrue(saved.getBoolean("free_launch"), "Ascent did not retain pending free-flight entry");
+            EntityTags.write(rocket.level().registryAccess(), saved, rocket::addAdditionalSaveData);
+            helper.assertTrue(
+                    saved.getBooleanOr("free_launch", false), "Ascent did not retain pending free-flight entry");
         } finally {
             setting.set(previous);
             pilot.stopRiding();

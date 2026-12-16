@@ -1,10 +1,13 @@
-#version 150
-uniform float GameTime;
-uniform float Motion;
-uniform vec3 CloudColor;
-uniform float Coverage;
-uniform float Seed;
-uniform vec4 ColorModulator;
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:globals.glsl>
+
+layout(std140) uniform CloudData {
+    vec4 CloudTint;
+    vec4 CloudParams;
+};
+
 in vec2 texCoord;
 out vec4 fragColor;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -15,6 +18,10 @@ float noise(vec2 p) {
                mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 void main() {
+    vec3 CloudColor = CloudTint.rgb;
+    float Coverage = CloudParams.x;
+    float Seed = CloudParams.y;
+    float Motion = CloudParams.z;
     vec2 p = texCoord * 2.0 - 1.0;
     float r2 = dot(p, p);
     if (r2 >= 0.98) discard;

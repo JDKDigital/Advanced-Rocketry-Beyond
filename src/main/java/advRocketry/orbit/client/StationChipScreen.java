@@ -10,12 +10,13 @@ import advRocketry.client.ui.UiTheme;
 import advRocketry.orbit.StationChipAction;
 import advRocketry.orbit.StationChipMenu;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Scrollable per-planet destinations, including the protected Last departure. */
 public final class StationChipScreen extends ModContainerScreen<StationChipMenu> {
@@ -24,9 +25,7 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
     private final Button[] rows = new Button[6];
 
     public StationChipScreen(StationChipMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 300;
-        imageHeight = 230;
+        super(menu, inventory, title, 300, 230);
         offset = Math.max(0, menu.selected - 5);
     }
 
@@ -71,7 +70,7 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
     }
 
     private void send(int action, int index) {
-        PacketDistributor.sendToServer(new StationChipAction(menu.containerId, action, index, name.getValue()));
+        ClientPacketDistributor.sendToServer(new StationChipAction(menu.containerId, action, index, name.getValue()));
     }
 
     private void refreshRows() {
@@ -105,18 +104,18 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
-        if (name.isFocused() && key != 256) return name.keyPressed(key, scanCode, modifiers) || name.canConsumeInput();
-        return super.keyPressed(key, scanCode, modifiers);
+    public boolean keyPressed(KeyEvent event) {
+        if (name.isFocused() && event.key() != 256) return name.keyPressed(event) || name.canConsumeInput();
+        return super.keyPressed(event);
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         drawText(
                 graphics,

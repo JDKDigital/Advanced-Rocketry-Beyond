@@ -18,10 +18,10 @@ import java.util.Locale;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -29,7 +29,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /** Original suit oxygen gauge and helmet atmosphere analyzer. */
 public final class SuitHud {
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(Main.MODID, "suit_hud");
+    private static final Identifier LAYER = Identifier.fromNamespaceAndPath(Main.MODID, "suit_hud");
     private static final int MARGIN = 6;
 
     private SuitHud() {}
@@ -43,11 +43,11 @@ public final class SuitHud {
         event.registerAbove(VanillaGuiLayers.HOTBAR, LAYER, SuitHud::render);
     }
 
-    private static void render(GuiGraphics graphics, DeltaTracker delta) {
+    private static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         var client = Minecraft.getInstance();
         var player = client.player;
         if (player == null || client.level == null || client.options.hideGui || player.isSpectator()) return;
-        ResourceLocation dimension = client.level.dimension().location();
+        Identifier dimension = client.level.dimension().identifier();
         FlightInstruments.render(graphics);
         ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
         int top = MARGIN + RocketClient.hudHeight();
@@ -58,7 +58,7 @@ public final class SuitHud {
         if (analyzer(helmet)) atmosphere(graphics, client.font, player, dimension, top);
     }
 
-    private static void warning(GuiGraphics graphics, Font font, ResourceLocation dimension, int tick) {
+    private static void warning(GuiGraphicsExtractor graphics, Font font, Identifier dimension, int tick) {
         var warning = AtmosphereSync.clientWarning(dimension, tick);
         if (warning == null) return;
         var message = Component.translatable(
@@ -70,10 +70,10 @@ public final class SuitHud {
         int y = graphics.guiHeight() / 4 - 8;
         UiTheme.hudPanel(graphics, x, y, width, 17, UiTheme.NEGATIVE);
         if (UiTheme.pulse(tick)) UiTheme.outline(graphics, x, y, width, 17, UiTheme.NEGATIVE);
-        graphics.drawString(font, message, x + 11, y + 5, UiTheme.TEXT, false);
+        graphics.text(font, message, x + 11, y + 5, UiTheme.TEXT, false);
     }
 
-    private static void beacons(GuiGraphics graphics, LocalPlayer player, ResourceLocation dimension) {
+    private static void beacons(GuiGraphicsExtractor graphics, LocalPlayer player, Identifier dimension) {
         for (var beacon : BeaconFinderItem.clientBeacons(dimension)) {
             double angle = BeaconFinderItem.angle(player.getX(), player.getZ(), player.getYHeadRot(), beacon);
             int x = (int) (graphics.guiWidth() * angle / 180 + graphics.guiWidth() / 2d);
@@ -81,7 +81,7 @@ public final class SuitHud {
         }
     }
 
-    private static void oxygen(GuiGraphics graphics, Font font, LocalPlayer player) {
+    private static void oxygen(GuiGraphicsExtractor graphics, Font font, LocalPlayer player) {
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
         int air = 0, capacity = 0;
         if (chest.getItem() instanceof SpaceSuitItem suit) {
@@ -110,13 +110,13 @@ public final class SuitHud {
         Component amount = Component.translatable("hud.adv_rocketry.oxygen_amount", air, capacity);
         if (font.width(label) + font.width(amount) + 20 > width)
             amount = Component.literal(Math.round(fraction * 100) + "%");
-        graphics.drawString(font, amount, x + width - 6 - font.width(amount), y + 5, UiTheme.TEXT, false);
-        graphics.drawString(font, label, x + 8, y + 5, UiTheme.MUTED, false);
+        graphics.text(font, amount, x + width - 6 - font.width(amount), y + 5, UiTheme.TEXT, false);
+        graphics.text(font, label, x + 8, y + 5, UiTheme.MUTED, false);
         UiTheme.meter(graphics, x + 8, y + 16, width - 14, 3, fraction, color);
     }
 
     private static void atmosphere(
-            GuiGraphics graphics, Font font, LocalPlayer player, ResourceLocation dimension, int top) {
+            GuiGraphicsExtractor graphics, Font font, LocalPlayer player, Identifier dimension, int top) {
         var planet = GalaxySync.clientPlanet(dimension);
         int pressure = AtmosphereSync.clientPressure(dimension, planet == null ? 100 : planet.atmosphere);
         var type = AtmosphereSync.clientAtmosphere(dimension, planet);
@@ -136,11 +136,11 @@ public final class SuitHud {
                 + 16;
         int x = graphics.guiWidth() - MARGIN - width;
         UiTheme.hudPanel(graphics, x, top, width, 40, state);
-        graphics.drawString(font, title, x + 8, top + 4, UiTheme.MUTED, false);
+        graphics.text(font, title, x + 8, top + 4, UiTheme.MUTED, false);
         if (UiTheme.pulse(player.tickCount))
             graphics.fill(x + width - 9, top + 6, x + width - 6, top + 9, UiTheme.ACCENT);
-        graphics.drawString(font, name, x + 8, top + 16, state, false);
-        graphics.drawString(font, detail, x + 8, top + 28, UiTheme.TEXT, false);
-        graphics.drawString(font, verdict, x + width - 6 - font.width(verdict), top + 28, state, false);
+        graphics.text(font, name, x + 8, top + 16, state, false);
+        graphics.text(font, detail, x + 8, top + 28, UiTheme.TEXT, false);
+        graphics.text(font, verdict, x + width - 6 - font.width(verdict), top + 28, state, false);
     }
 }

@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "minecraft:quartz"
-    },
-    "b": {
-      "item": "minecraft:cauldron"
-    }
+    "a": "minecraft:quartz",
+    "b": "minecraft:cauldron"
   },
   "pattern": [
     " a ",
@@ -15,7 +11,6 @@
     " a "
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:quartz_crucible"
   }
 }

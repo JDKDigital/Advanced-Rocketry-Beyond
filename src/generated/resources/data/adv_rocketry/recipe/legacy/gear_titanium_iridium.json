@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "tag": "c:plates/titanium_iridium"
-    },
-    "r": {
-      "tag": "c:ingots/titanium_iridium"
-    },
-    "s": {
-      "tag": "c:rods/titanium_iridium"
-    }
+    "p": "#c:plates/titanium_iridium",
+    "r": "#c:ingots/titanium_iridium",
+    "s": "#c:rods/titanium_iridium"
   },
   "pattern": [
     "sps",
@@ -18,7 +12,6 @@
     "sps"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:titanium_iridium_gear"
   }
 }

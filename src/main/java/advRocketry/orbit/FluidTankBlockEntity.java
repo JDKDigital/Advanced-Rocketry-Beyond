@@ -5,21 +5,24 @@ package advRocketry.orbit;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.ModComponents;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** Bottom-up fill and top-down drain across a vertical stack of matching tanks. */
-public final class FluidTankBlockEntity extends BlockEntity {
+public final class FluidTankBlockEntity extends TagBlockEntity {
     public final FluidTank tank = new FluidTank(AdvancedRocketryConfig.blockTankCapacity()) {
         @Override
         protected void onContentsChanged() {
@@ -121,19 +124,19 @@ public final class FluidTankBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("fluid", tank.writeToNBT(registries, new CompoundTag()));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.put("fluid", TagIo.save(tank, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        tank.readFromNBT(registries, tag.getCompound("fluid"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        TagIo.load(tank, registries, tag.getCompoundOrEmpty("fluid"));
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
         tank.setFluid(input.getOrDefault(ModComponents.TANK_CONTENT.get(), SimpleFluidContent.EMPTY)
                 .copy());
@@ -147,7 +150,7 @@ public final class FluidTankBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void removeComponentsFromTag(CompoundTag tag) {
-        tag.remove("fluid");
+    public void removeComponentsFromTag(ValueOutput output) {
+        output.discard("fluid");
     }
 }

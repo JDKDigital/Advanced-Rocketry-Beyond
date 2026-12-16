@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "tag": "c:coils/titanium"
-    },
-    "p": {
-      "tag": "c:plates/iridium"
-    },
-    "r": {
-      "tag": "c:rods/iridium"
-    }
+    "c": "#c:coils/titanium",
+    "p": "#c:plates/iridium",
+    "r": "#c:rods/iridium"
   },
   "pattern": [
     " cp",
@@ -18,7 +12,6 @@
     " cp"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:elite_motor"
   }
 }

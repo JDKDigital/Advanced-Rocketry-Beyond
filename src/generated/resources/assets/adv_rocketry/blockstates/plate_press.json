@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "extended=false,facing=down": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=false,facing=east": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=false,facing=north": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=false,facing=south": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=false,facing=up": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=false,facing=west": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=true,facing=down": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=true,facing=east": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=true,facing=north": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=true,facing=south": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=true,facing=up": {
+      "model": "adv_rocketry:block/plate_press"
+    },
+    "extended=true,facing=west": {
       "model": "adv_rocketry:block/plate_press"
     }
   }

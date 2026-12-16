@@ -35,8 +35,8 @@ final class RocketLaunch {
         if (guidanceTarget == null
                 && (guidance.is(OrbitalRegistry.SATELLITE_CHIP.get()) || guidance.getItem() instanceof LinkerItem)) {
             if (pilot != null)
-                pilot.displayClientMessage(
-                        Component.translatable("message.adv_rocketry.rocket.guidance_target_is_not_available"), true);
+                pilot.sendOverlayMessage(
+                        Component.translatable("message.adv_rocketry.rocket.guidance_target_is_not_available"));
             return false;
         }
         if (guidanceTarget != null) {
@@ -134,7 +134,7 @@ final class RocketLaunch {
                     "message.adv_rocketry.rocket.insufficient_propellant_for_orbit_requires_mb",
                     RocketFuelRegistry.cost(needed, rocket.structure.fuel, rocket.primaryFluid));
         if (error != null) {
-            if (pilot != null) pilot.displayClientMessage(error, true);
+            if (pilot != null) pilot.sendOverlayMessage(error);
             return false;
         }
         if (guidance.is(OrbitalRegistry.STATION_CHIP.get()) && rocket.structure.destination == GalaxyData.SPACE_ID) {

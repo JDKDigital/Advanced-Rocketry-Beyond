@@ -12,12 +12,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 /** Plants retain their attachment and fluid rules when harvested and replanted. */
 public final class HabitatPlantBlock extends Block implements SimpleWaterloggedBlock, BonemealableBlock {
@@ -171,18 +173,20 @@ public final class HabitatPlantBlock extends Block implements SimpleWaterloggedB
     @Override
     protected BlockState updateShape(
             BlockState state,
-            Direction direction,
-            BlockState neighbor,
-            LevelAccessor level,
+            LevelReader level,
+            ScheduledTickAccess ticks,
             BlockPos pos,
-            BlockPos neighborPos) {
+            Direction direction,
+            BlockPos neighborPos,
+            BlockState neighbor,
+            RandomSource random) {
         if (!state.canSurvive(level, pos))
             return state.getValue(BlockStateProperties.WATERLOGGED)
                     ? Blocks.WATER.defaultBlockState()
                     : Blocks.AIR.defaultBlockState();
         if (state.getValue(BlockStateProperties.WATERLOGGED))
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
     }
 
     @Override
@@ -193,7 +197,8 @@ public final class HabitatPlantBlock extends Block implements SimpleWaterloggedB
     }
 
     @Override
-    public boolean canPlaceLiquid(Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    public boolean canPlaceLiquid(
+            @Nullable LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return habitat.equals("aquatic") && fluid == Fluids.WATER;
     }
 

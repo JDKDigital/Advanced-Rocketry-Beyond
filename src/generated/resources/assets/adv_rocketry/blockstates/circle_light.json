@@ -1,6 +1,7 @@
 {
   "variants": {
     "": {
+      "type": "adv_rocketry:connected",
       "model": "adv_rocketry:block/circle_light"
     }
   }

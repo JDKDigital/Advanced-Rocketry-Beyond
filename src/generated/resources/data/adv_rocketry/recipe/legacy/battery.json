@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "tag": "c:rods/iron"
-    },
-    "p": {
-      "tag": "c:plates/tin"
-    },
-    "r": {
-      "tag": "c:dusts/redstone"
-    }
+    "c": "#c:rods/iron",
+    "p": "#c:plates/tin",
+    "r": "#c:dusts/redstone"
   },
   "pattern": [
     " c ",

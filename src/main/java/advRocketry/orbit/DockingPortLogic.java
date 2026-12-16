@@ -44,7 +44,7 @@ public final class DockingPortLogic {
     public static long attach(ServerLevel space, GalaxyData galaxy, RocketStructure module, int orbit) {
         for (RocketStructure.Cell source : module.cells) {
             if (!source.state().is(OrbitalRegistry.DOCKING_PORT.get())) continue;
-            String target = source.data().getString("docking_target");
+            String target = source.data().getStringOr("docking_target", "");
             if (target.isBlank()) continue;
             Direction sourceFacing = source.state().getValue(DockingPortBlock.FACING);
             for (var entry : galaxy.stations.entrySet()) {
@@ -80,7 +80,7 @@ public final class DockingPortLogic {
     public static boolean hasTarget(RocketStructure module) {
         for (RocketStructure.Cell cell : module.cells)
             if (cell.state().is(OrbitalRegistry.DOCKING_PORT.get())
-                    && !cell.data().getString("docking_target").isBlank()) return true;
+                    && !cell.data().getStringOr("docking_target", "").isBlank()) return true;
         return false;
     }
 

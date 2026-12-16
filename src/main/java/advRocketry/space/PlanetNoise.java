@@ -56,7 +56,7 @@ public final class PlanetNoise {
                 p.fillerState(),
                 p.atmosphere == 0 || dryLunar || profile.equals("fractured")
                         ? Blocks.AIR.defaultBlockState()
-                        : BuiltInRegistries.BLOCK.get(p.ocean).defaultBlockState(),
+                        : BuiltInRegistries.BLOCK.getValue(p.ocean).defaultBlockState(),
                 router,
                 surface(p, importedSurfaces),
                 List.of(),

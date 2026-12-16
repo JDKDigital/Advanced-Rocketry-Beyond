@@ -4,19 +4,19 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:battery"
+      "ingredient": "adv_rocketry:battery"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit"
+      "ingredient": "adv_rocketry:advanced_circuit"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:control_circuit_board"
+      "ingredient": "adv_rocketry:control_circuit_board"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:basic_lens"
+      "ingredient": "adv_rocketry:basic_lens"
     }
   ],
   "machine": "precision_assembler",

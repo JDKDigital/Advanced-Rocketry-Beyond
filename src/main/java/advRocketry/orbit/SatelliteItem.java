@@ -5,12 +5,13 @@ package advRocketry.orbit;
 
 import advRocketry.ModComponents;
 import advRocketry.util.Texts;
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.neoforged.neoforge.items.ComponentItemHandler;
 
 /** Chassis and assembled satellite, with native data components in place of legacy item NBT. */
@@ -40,27 +41,32 @@ public final class SatelliteItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
         SatelliteProperties properties = stack.get(ModComponents.SATELLITE);
         if (properties != null) {
             if (properties.type() != null)
-                tooltip.add(Texts.translate(
+                tooltip.accept(Texts.translate(
                         "message.adv_rocketry.satellite.type", properties.type().displayName()));
             if (properties.type() == SatelliteType.HORIZON)
-                tooltip.add(Component.translatable(
+                tooltip.accept(Component.translatable(
                         "tooltip.adv_rocketry.horizon.bonus",
                         HorizonModules.displayPercent(
                                 properties.horizonModules().bonusPercent())));
-            tooltip.add(Texts.translate(
+            tooltip.accept(Texts.translate(
                     "message.adv_rocketry.satellite.power_fe_t_fe_storage",
                     properties.powerGeneration(),
                     properties.powerStorage()));
-            tooltip.add(Texts.translate("message.adv_rocketry.satellite.satellite", properties.id()));
+            tooltip.accept(Texts.translate("message.adv_rocketry.satellite.satellite", properties.id()));
         } else {
             ComponentItemHandler contents = modules(stack);
             for (int slot = 0; slot < contents.getSlots(); slot++) {
                 ItemStack module = contents.getStackInSlot(slot);
-                if (!module.isEmpty()) tooltip.add(module.getHoverName());
+                if (!module.isEmpty()) tooltip.accept(module.getHoverName());
             }
         }
     }

@@ -18,24 +18,24 @@ import advRocketry.processing.PortBlockEntity;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class GuidanceTests {
     @GameTest(template = "empty")
     public static void stationChipRetainsOriginalGroundReturnCoordinates(GameTestHelper helper) {
@@ -59,8 +59,8 @@ public final class GuidanceTests {
                 out != null && out.planet() == GalaxyData.SPACE_ID && out.stationId() == id,
                 "Station chip failed to select orbital station");
         GuidanceComputer.rememberDeparture(level, chip, origin);
-        var saved = chip.save(level.registryAccess());
-        var restored = ItemStack.parse(level.registryAccess(), saved).orElseThrow();
+        var saved = TagIo.save(chip, level.registryAccess());
+        var restored = TagIo.parseItem(level.registryAccess(), saved).orElseThrow();
         var home = GuidanceComputer.route(space, restored, stationPos);
         helper.assertTrue(
                 home != null
@@ -97,18 +97,20 @@ public final class GuidanceTests {
         var inventory = new ItemStackHandler(10);
         inventory.setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
         var data = new CompoundTag();
-        data.put("inventory", inventory.serializeNBT(level.registryAccess()));
+        data.put("inventory", TagIo.save(inventory, level.registryAccess()));
         ship.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, OrbitalRegistry.HATCH.get().defaultBlockState(), data));
         helper.assertTrue(
                 !SatelliteLogic.recoverCargo(level, ship, chip) && galaxy.satellites.get(id).deployed,
                 "Full satellite hatch removed orbital record");
         inventory.setStackInSlot(0, ItemStack.EMPTY);
-        data.put("inventory", inventory.serializeNBT(level.registryAccess()));
+        data.put("inventory", TagIo.save(inventory, level.registryAccess()));
         helper.assertTrue(SatelliteLogic.recoverCargo(level, ship, chip), "Empty hatch could not recover satellite");
         var restored = RocketStructure.load(ship.save(true));
-        inventory.deserializeNBT(
-                level.registryAccess(), restored.cells.getFirst().data().getCompound("inventory"));
+        TagIo.load(
+                inventory,
+                level.registryAccess(),
+                restored.cells.getFirst().data().getCompoundOrEmpty("inventory"));
         var payload = inventory.getStackInSlot(0);
         helper.assertTrue(
                 SatelliteItem.assembled(payload)
@@ -140,7 +142,7 @@ public final class GuidanceTests {
                 BlockPos.ZERO,
                 RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState(),
                 new CompoundTag()));
-        var rocket = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        var rocket = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         rocket.initialize(ship, pos);
         helper.getLevel().addFreshEntity(rocket);
         return rocket;
@@ -176,7 +178,7 @@ public final class GuidanceTests {
         level.removeBlockEntity(pos);
         var restored = new RocketCargoPortBlockEntity(
                 pos, RocketRegistry.GUIDANCE_ACCESS.get().defaultBlockState());
-        restored.loadWithComponents(saved, level.registryAccess());
+        TagIo.load(restored, saved, level.registryAccess());
         level.setBlockEntity(restored);
         output.inventory.setStackInSlot(0, ItemStack.EMPTY);
         restored.tick();
@@ -244,7 +246,7 @@ public final class GuidanceTests {
         LinkerItem.setTarget(
                 linker,
                 LinkTarget.EMPTY.withPosition(GlobalPos.of(
-                        ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("missing:dimension")),
+                        ResourceKey.create(Registries.DIMENSION, Identifier.parse("missing:dimension")),
                         pos.east(100))));
         rocket.setGuidanceChip(linker);
         helper.assertTrue(!rocket.launchFromMonitor(), "Missing linker destination used a stale planet");

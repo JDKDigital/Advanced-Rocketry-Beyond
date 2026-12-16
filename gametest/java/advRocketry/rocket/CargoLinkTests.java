@@ -1,21 +1,22 @@
 package advRocketry.rocket;
 
 import advRocketry.processing.MachinePorts;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class CargoLinkTests {
     @GameTest(template = "empty")
     public static void assemblerLinksReconnectOnlyItsLandedRocket(GameTestHelper helper) {
@@ -36,9 +37,9 @@ public final class CargoLinkTests {
         helper.assertTrue(
                 target.moveCargoItems(new ItemStackHandler(4), true) == 1, "Assembler link missed its rocket");
         var flight = new CompoundTag();
-        target.addAdditionalSaveData(flight);
+        EntityTags.write(target.level().registryAccess(), flight, target::addAdditionalSaveData);
         flight.putInt("flight", 1);
-        target.readAdditionalSaveData(flight);
+        EntityTags.read(target.level().registryAccess(), flight, target::readAdditionalSaveData);
         port.inventory.setStackInSlot(0, new ItemStack(Items.EMERALD));
         port.tick();
         helper.assertTrue(port.inventory.getStackInSlot(0).is(Items.EMERALD), "Departing rocket was still loaded");
@@ -46,7 +47,7 @@ public final class CargoLinkTests {
         level.removeBlockEntity(pos);
         var restored = new RocketCargoPortBlockEntity(
                 pos, RocketRegistry.ITEM_LOADER.get().defaultBlockState());
-        restored.loadWithComponents(savedPort, level.registryAccess());
+        TagIo.load(restored, savedPort, level.registryAccess());
         level.setBlockEntity(restored);
         target.discard();
         var replacement = rocket(helper, pos.east(6));
@@ -57,12 +58,12 @@ public final class CargoLinkTests {
                         && near.moveCargoItems(new ItemStackHandler(4), true) == 0,
                 "Reloaded assembler link missed replacement or chose nearby rocket");
         restored.link(replacement);
-        replacement.addAdditionalSaveData(flight);
+        EntityTags.write(replacement.level().registryAccess(), flight, replacement::addAdditionalSaveData);
         flight.putInt("flight", 1);
-        replacement.readAdditionalSaveData(flight);
+        EntityTags.read(replacement.level().registryAccess(), flight, replacement::readAdditionalSaveData);
         restored.tick();
         flight.putInt("flight", 0);
-        replacement.readAdditionalSaveData(flight);
+        EntityTags.read(replacement.level().registryAccess(), flight, replacement::readAdditionalSaveData);
         restored.inventory.setStackInSlot(0, new ItemStack(Items.GOLD_INGOT));
         restored.tick();
         helper.assertTrue(
@@ -78,10 +79,10 @@ public final class CargoLinkTests {
         var data = new CompoundTag();
         data.put(
                 "inventory",
-                new ItemStackHandler(4).serializeNBT(helper.getLevel().registryAccess()));
+                TagIo.save(new ItemStackHandler(4), helper.getLevel().registryAccess()));
         ship.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, MachinePorts.BLOCK_ITEM_INPUT_BLOCK.get().defaultBlockState(), data));
-        var rocket = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        var rocket = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         rocket.initialize(ship, pos);
         helper.getLevel().addFreshEntity(rocket);
         return rocket;
@@ -119,7 +120,7 @@ public final class CargoLinkTests {
         level.removeBlockEntity(pos);
         var restored = new RocketCargoPortBlockEntity(
                 pos, RocketRegistry.ITEM_LOADER.get().defaultBlockState());
-        restored.loadWithComponents(saved, level.registryAccess());
+        TagIo.load(restored, saved, level.registryAccess());
         level.setBlockEntity(restored);
         restored.tick();
         var cargo = new ItemStackHandler(4);

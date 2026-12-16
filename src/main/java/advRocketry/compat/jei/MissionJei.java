@@ -1,7 +1,7 @@
 package advRocketry.compat.jei;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 final class MissionJei {
@@ -19,9 +19,9 @@ final class MissionJei {
                 : String.format("%d:%02d", minutes, rest);
     }
 
-    static int text(GuiGraphics graphics, Font font, Component text, int x, int y, int width, int color) {
+    static int text(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color) {
         for (var line : font.split(text, width)) {
-            graphics.drawString(font, line, x, y, color, false);
+            graphics.text(font, line, x, y, color, false);
             y += LINE;
         }
         return y;

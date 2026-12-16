@@ -6,9 +6,11 @@ package advRocketry.orbit;
 import advRocketry.ModComponents;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.rocket.RocketStructure;
+import advRocketry.util.TagIo;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.neoforge.items.ComponentItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -24,10 +26,10 @@ public final class OrbitalInventory extends ItemStackHandler {
     }
 
     private static ItemStackHandler hatchInventory(RocketStructure.Cell hatch, HolderLookup.Provider registries) {
-        CompoundTag saved = hatch.data().getCompound("inventory").copy();
+        CompoundTag saved = hatch.data().getCompoundOrEmpty("inventory").copy();
         saved.putInt("Size", SIZE);
         ItemStackHandler inventory = new ItemStackHandler(SIZE);
-        inventory.deserializeNBT(registries, saved);
+        TagIo.load(inventory, registries, saved);
         return inventory;
     }
 
@@ -39,7 +41,7 @@ public final class OrbitalInventory extends ItemStackHandler {
             RocketStructure.Cell hatch, HolderLookup.Provider registries, ItemStack payload) {
         ItemStackHandler inventory = hatchInventory(hatch, registries);
         inventory.setStackInSlot(0, payload);
-        hatch.data().put("inventory", inventory.serializeNBT(registries));
+        hatch.data().put("inventory", TagIo.save(inventory, registries));
     }
 
     private boolean hasChassis() {
@@ -79,6 +81,12 @@ public final class OrbitalInventory extends ItemStackHandler {
             ItemStack remainder = modules.insertItem(slot, loose, false);
             stacks.set(slot, remainder);
         }
+    }
+
+    @Override
+    public void deserialize(ValueInput input) {
+        super.deserialize(input);
+        onLoad();
     }
 
     @Override

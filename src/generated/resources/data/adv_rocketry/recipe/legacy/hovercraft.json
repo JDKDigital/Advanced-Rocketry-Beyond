@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:advanced_battery"
-    },
-    "c": {
-      "tag": "c:gems/dilithium"
-    },
-    "e": {
-      "item": "adv_rocketry:rocket_motor"
-    },
-    "i": {
-      "item": "adv_rocketry:user_interface"
-    },
-    "s": {
-      "item": "adv_rocketry:structure_tower"
-    }
+    "b": "adv_rocketry:advanced_battery",
+    "c": "#c:gems/dilithium",
+    "e": "adv_rocketry:rocket_motor",
+    "i": "adv_rocketry:user_interface",
+    "s": "adv_rocketry:structure_tower"
   },
   "pattern": [
     "bib",
@@ -24,7 +14,6 @@
     "e e"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:hovercraft"
   }
 }

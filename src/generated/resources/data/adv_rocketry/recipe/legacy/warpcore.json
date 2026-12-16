@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "tag": "c:coils/copper"
-    },
-    "c": {
-      "item": "adv_rocketry:advanced_circuit"
-    },
-    "g": {
-      "tag": "c:plates/titanium"
-    },
-    "p": {
-      "tag": "c:plates/steel"
-    }
+    "b": "#c:coils/copper",
+    "c": "adv_rocketry:advanced_circuit",
+    "g": "#c:plates/titanium",
+    "p": "#c:plates/steel"
   },
   "pattern": [
     "gcg",
@@ -21,7 +13,6 @@
     "gcg"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:warp_core"
   }
 }

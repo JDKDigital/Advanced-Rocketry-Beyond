@@ -16,12 +16,12 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /** Original machine category ingredients, fluids, processing costs and output chances. */
@@ -38,17 +38,17 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
         }
 
         @Override
-        public void draw(GuiGraphics graphics, int x, int y) {
+        public void draw(GuiGraphicsExtractor graphics, int x, int y) {
             UiTheme.slot(graphics, x + 1, y + 1);
         }
     };
-    private final RecipeType<ProcessingDisplay> type;
+    private final IRecipeType<ProcessingDisplay> type;
     private final Component title;
     private final IDrawable icon;
     private final int height;
 
     public ProcessingCategory(
-            RecipeType<ProcessingDisplay> type, ItemStack machine, IGuiHelper gui, List<ProcessingDisplay> recipes) {
+            IRecipeType<ProcessingDisplay> type, ItemStack machine, IGuiHelper gui, List<ProcessingDisplay> recipes) {
         this.type = type;
         title = machine.getHoverName();
         icon = gui.createDrawableItemStack(machine);
@@ -62,7 +62,7 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
     }
 
     @Override
-    public RecipeType<ProcessingDisplay> getRecipeType() {
+    public IRecipeType<ProcessingDisplay> getRecipeType() {
         return type;
     }
 
@@ -87,7 +87,7 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
     }
 
     @Override
-    public ResourceLocation getRegistryName(ProcessingDisplay display) {
+    public Identifier getIdentifier(ProcessingDisplay display) {
         return display.id();
     }
 
@@ -133,23 +133,25 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
 
     @Override
     public void draw(
-            ProcessingDisplay display, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+            ProcessingDisplay display,
+            IRecipeSlotsView slots,
+            GuiGraphicsExtractor graphics,
+            double mouseX,
+            double mouseY) {
         UiTheme.panel(graphics, 0, 0, getWidth(), getHeight());
         var font = Minecraft.getInstance().font;
-        graphics.drawString(
-                font, Component.translatable("gui.adv_rocketry.processing.inputs"), 4, 4, UiTheme.TEXT, false);
-        graphics.drawString(
-                font, Component.translatable("gui.adv_rocketry.processing.outputs"), 118, 4, UiTheme.TEXT, false);
-        graphics.drawString(font, "->", 84, 24, UiTheme.ACCENT, false);
+        graphics.text(font, Component.translatable("gui.adv_rocketry.processing.inputs"), 4, 4, UiTheme.TEXT, false);
+        graphics.text(font, Component.translatable("gui.adv_rocketry.processing.outputs"), 118, 4, UiTheme.TEXT, false);
+        graphics.text(font, "->", 84, 24, UiTheme.ACCENT, false);
         var recipe = display.recipe();
-        graphics.drawString(
+        graphics.text(
                 font,
                 Texts.translate("gui.adv_rocketry.processing.ticks", recipe.ticks()),
                 4,
                 getHeight() - 38,
                 UiTheme.TEXT,
                 false);
-        graphics.drawString(
+        graphics.text(
                 font,
                 Texts.translate("gui.adv_rocketry.processing.energy", recipe.energy()),
                 4,
@@ -164,6 +166,6 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
                                 "gui.adv_rocketry.processing.gravity_limit",
                                 AdvancedRocketryConfig.crystallizerMaximumGravity())
                         : Component.translatable("gui.adv_rocketry.processing.base_time");
-        graphics.drawString(font, UiTheme.fit(font, note, 176), 4, getHeight() - 14, UiTheme.MUTED, false);
+        graphics.text(font, UiTheme.fit(font, note, 176), 4, getHeight() - 14, UiTheme.MUTED, false);
     }
 }

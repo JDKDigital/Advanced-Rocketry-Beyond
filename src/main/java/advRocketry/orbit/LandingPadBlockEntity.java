@@ -3,16 +3,18 @@
 
 package advRocketry.orbit;
 
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Native landing-pad name and one-slot linker persistence. */
-public final class LandingPadBlockEntity extends BlockEntity {
+public final class LandingPadBlockEntity extends TagBlockEntity {
     public String name = "";
     public final ItemStackHandler linker = new ItemStackHandler(1) {
         @Override
@@ -50,16 +52,23 @@ public final class LandingPadBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putString("name", name);
-        tag.put("linker", linker.serializeNBT(registries));
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        unregister();
+        if (level != null) Block.popResource(level, pos, linker.extractItem(0, 1, false));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        name = tag.getString("name");
-        linker.deserializeNBT(registries, tag.getCompound("linker"));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.putString("name", name);
+        tag.put("linker", TagIo.save(linker, registries));
+    }
+
+    @Override
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        name = tag.getStringOr("name", "");
+        TagIo.load(linker, registries, tag.getCompoundOrEmpty("linker"));
     }
 }

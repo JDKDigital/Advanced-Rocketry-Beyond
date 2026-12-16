@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "c": {
-      "item": "adv_rocketry:planet_id_chip"
-    },
-    "p": {
-      "tag": "c:plates/tin"
-    },
-    "s": {
-      "item": "adv_rocketry:user_interface"
-    },
-    "t": {
-      "item": "adv_rocketry:tracking_circuit"
-    }
+    "b": "adv_rocketry:block_structure_block",
+    "c": "adv_rocketry:planet_id_chip",
+    "p": "#c:plates/tin",
+    "s": "adv_rocketry:user_interface",
+    "t": "adv_rocketry:tracking_circuit"
   },
   "pattern": [
     "tst",
@@ -24,7 +14,6 @@
     "cpc"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:astrobody_data_processor"
   }
 }

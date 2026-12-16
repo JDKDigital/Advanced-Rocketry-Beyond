@@ -22,7 +22,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -31,17 +31,17 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Server-authoritative planet descriptions shared with sky and navigation screens. */
 public final class GalaxySync {
-    private static final Map<ResourceLocation, Planet> CLIENT_PLANETS = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Planet> CLIENT_PLANETS = new ConcurrentHashMap<>();
     private static final Map<Integer, Star> CLIENT_STARS = new ConcurrentHashMap<>();
     private static final Map<Long, Station> CLIENT_STATIONS = new ConcurrentHashMap<>();
 
     private static final Map<MinecraftServer, CompoundTag> LAST_STATIONS = new WeakHashMap<>();
     private static final Codec<CompoundTag> STATIONS_CODEC = CompoundTag.CODEC.validate(
             tag -> tag.size() <= 4096 ? DataResult.success(tag) : DataResult.error(() -> "Too many station snapshots"));
-    private static final Codec<CompoundTag> GALAXY_CODEC = CompoundTag.CODEC.validate(tag ->
-            tag.getList("planets", Tag.TAG_COMPOUND).size() <= 4096
-                            && tag.getList("stars", Tag.TAG_COMPOUND).size() <= 1024
-                            && tag.getCompound("stations").size() <= 4096
+    private static final Codec<CompoundTag> GALAXY_CODEC =
+            CompoundTag.CODEC.validate(tag -> tag.getListOrEmpty("planets").size() <= 4096
+                            && tag.getListOrEmpty("stars").size() <= 1024
+                            && tag.getCompoundOrEmpty("stations").size() <= 4096
                     ? DataResult.success(tag)
                     : DataResult.error(() -> "Galaxy snapshot exceeds collection limits"));
 
@@ -49,7 +49,7 @@ public final class GalaxySync {
 
     public record StationPayload(CompoundTag data) implements CustomPacketPayload {
         public static final Type<StationPayload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "station_visuals"));
+                new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "station_visuals"));
         public static final StreamCodec<ByteBuf, StationPayload> CODEC = ByteBufCodecs.fromCodec(
                         STATIONS_CODEC, () -> NbtAccounter.create(64L * 1024 * 1024))
                 .map(StationPayload::new, StationPayload::data);
@@ -81,15 +81,14 @@ public final class GalaxySync {
 
     private static void installStations(CompoundTag stations) {
         CLIENT_STATIONS.clear();
-        for (String key : stations.getAllKeys()) {
-            Station station = Station.load(stations.getCompound(key));
+        for (String key : stations.keySet()) {
+            Station station = Station.load(stations.getCompoundOrEmpty(key));
             CLIENT_STATIONS.put(station.id, station);
         }
     }
 
     public record Payload(CompoundTag data) implements CustomPacketPayload {
-        public static final Type<Payload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "galaxy"));
+        public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "galaxy"));
         public static final StreamCodec<ByteBuf, Payload> CODEC = ByteBufCodecs.fromCodec(
                         GALAXY_CODEC, () -> NbtAccounter.create(64L * 1024 * 1024))
                 .map(Payload::new, Payload::data);
@@ -108,18 +107,18 @@ public final class GalaxySync {
                         (payload, context) -> installStations(payload.data()));
         event.registrar("2").playToClient(Payload.TYPE, Payload.CODEC, (payload, context) -> {
             clearClient();
-            for (Tag entry : payload.data().getList("stars", Tag.TAG_COMPOUND)) {
+            for (Tag entry : payload.data().getListOrEmpty("stars")) {
                 Star star = Star.load((CompoundTag) entry);
                 CLIENT_STARS.put(star.id(), star);
             }
-            for (Tag entry : payload.data().getList("planets", Tag.TAG_COMPOUND)) {
+            for (Tag entry : payload.data().getListOrEmpty("planets")) {
                 Planet planet = PlanetSnapshot.CODEC
                         .parse(NbtOps.INSTANCE, entry)
                         .getOrThrow()
                         .planet();
                 CLIENT_PLANETS.put(planet.dimension, planet);
             }
-            installStations(payload.data().getCompound("stations"));
+            installStations(payload.data().getCompoundOrEmpty("stations"));
         });
     }
 
@@ -129,7 +128,7 @@ public final class GalaxySync {
         CLIENT_STATIONS.clear();
     }
 
-    public static Planet clientPlanet(ResourceLocation dimension) {
+    public static Planet clientPlanet(Identifier dimension) {
         return CLIENT_PLANETS.get(dimension);
     }
 
@@ -161,7 +160,7 @@ public final class GalaxySync {
     }
 
     public static void send(ServerPlayer player) {
-        GalaxyData galaxy = GalaxyData.get(player.server);
+        GalaxyData galaxy = GalaxyData.get(player.level().getServer());
         CompoundTag data = new CompoundTag();
         ListTag stars = new ListTag();
         galaxy.stars.values().forEach(star -> stars.add(star.save()));

@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/gold"
+      "ingredient": "#c:ingots/gold"
     },
     {
       "count": 1,
-      "item": "minecraft:redstone_block"
+      "ingredient": "minecraft:redstone_block"
     },
     {
       "count": 1,
-      "tag": "adv_rocketry:silicon_wafers"
+      "ingredient": "#adv_rocketry:silicon_wafers"
     }
   ],
   "machine": "precision_assembler",

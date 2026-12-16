@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "c": {
-      "item": "adv_rocketry:tracking_circuit"
-    },
-    "r": {
-      "tag": "c:dusts/redstone"
-    },
-    "t": {
-      "tag": "c:plates/titanium"
-    }
+    "b": "adv_rocketry:block_structure_block",
+    "c": "adv_rocketry:tracking_circuit",
+    "r": "#c:dusts/redstone",
+    "t": "#c:plates/titanium"
   },
   "pattern": [
     "ctc",
@@ -21,7 +13,6 @@
     "crc"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:guidance_computer"
   }
 }

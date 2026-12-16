@@ -58,7 +58,7 @@ final class ColdWorldGeology {
     static void finishIce(ChunkAccess chunk, long seed, int sea) {
         var cursor = new BlockPos.MutableBlockPos();
         var brine = BuiltInRegistries.BLOCK
-                .getTag(ModTags.SUBSURFACE_BRINE)
+                .get(ModTags.SUBSURFACE_BRINE)
                 .flatMap(set -> set.stream().findFirst())
                 .map(holder -> holder.value().defaultBlockState())
                 .orElseGet(() ->
@@ -67,18 +67,18 @@ final class ColdWorldGeology {
             for (int dz = 0; dz < 16; dz++) {
                 int x = chunk.getPos().getMinBlockX() + dx, z = chunk.getPos().getMinBlockZ() + dz;
                 int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, dx, dz);
-                if (top <= chunk.getMinBuildHeight()) continue;
+                if (top <= chunk.getMinY()) continue;
                 if (fracture(seed, x, z) < .018) {
-                    chunk.setBlockState(cursor.set(x, top, z), Blocks.BROWN_TERRACOTTA.defaultBlockState(), false);
+                    chunk.setBlockState(cursor.set(x, top, z), Blocks.BROWN_TERRACOTTA.defaultBlockState(), 3);
                 }
                 double lens = chaos(seed, x, z) * PlanetLandforms.field(seed, 641, x, z, 44);
                 int depth = (int) (7 * ramp((lens - .16) / .55));
                 int roof = Math.min(sea - 5, top - 12);
-                if (depth == 0 || roof - depth <= chunk.getMinBuildHeight()) continue;
+                if (depth == 0 || roof - depth <= chunk.getMinY()) continue;
                 for (int dy = 0; dy < depth; dy++) {
-                    chunk.setBlockState(cursor.set(x, roof - dy, z), brine, false);
+                    chunk.setBlockState(cursor.set(x, roof - dy, z), brine, 3);
                 }
-                chunk.setBlockState(cursor.set(x, roof - depth, z), Blocks.CALCITE.defaultBlockState(), false);
+                chunk.setBlockState(cursor.set(x, roof - depth, z), Blocks.CALCITE.defaultBlockState(), 3);
             }
         }
     }

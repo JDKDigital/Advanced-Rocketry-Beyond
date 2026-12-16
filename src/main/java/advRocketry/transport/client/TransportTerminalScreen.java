@@ -5,18 +5,16 @@ import advRocketry.client.ui.UiButton;
 import advRocketry.client.ui.UiTheme;
 import advRocketry.transport.TransportTagEdit;
 import advRocketry.transport.TransportTerminalMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class TransportTerminalScreen extends ModContainerScreen<TransportTerminalMenu> {
     public TransportTerminalScreen(TransportTerminalMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 300;
-        imageHeight = 236;
+        super(menu, inventory, title, 300, 236);
         inventoryLabelX = 69;
         inventoryLabelY = 143;
     }
@@ -28,7 +26,7 @@ public final class TransportTerminalScreen extends ModContainerScreen<TransportT
                 addRenderableWidget(new EditBox(font, leftPos + 8, topPos + 20, 164, 18, Component.literal("Search")));
         search.setMaxLength(128);
         search.setResponder(
-                value -> PacketDistributor.sendToServer(new TransportTagEdit(menu.containerId, 0, 0, value)));
+                value -> ClientPacketDistributor.sendToServer(new TransportTagEdit(menu.containerId, 0, 0, value)));
         search.setTooltip(Tooltip.create(
                 Component.literal("Search by item name or @mod. Listings refresh while open; click to withdraw,"
                         + " right-click for one.")));
@@ -44,8 +42,8 @@ public final class TransportTerminalScreen extends ModContainerScreen<TransportT
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int x, int y) {
-        super.renderLabels(graphics, x, y);
+    protected void extractLabels(GuiGraphicsExtractor graphics, int x, int y) {
+        super.extractLabels(graphics, x, y);
         drawText(
                 graphics,
                 Component.literal("Page "

@@ -10,8 +10,8 @@ import java.util.Random;
 import java.util.function.BiFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /** Original BiomeGenCrystal and MapGenLargeCrystal, clipped into independently generated chunks. */
 public final class PlanetCrystals {
     private static final ResourceKey<Biome> BIOME =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "crystalchasms"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "crystalchasms"));
     private static final List<String> COLORS =
             List.of("amethyst", "sapphire", "emerald", "ruby", "citrine", "wulfentite");
 
@@ -29,8 +29,8 @@ public final class PlanetCrystals {
 
     public static void generate(ChunkAccess chunk, long seed, BiFunction<Integer, Integer, Holder<Biome>> biomes) {
         PlanetSeeds.Scatter scatter = PlanetSeeds.Scatter.of(seed);
-        for (int x = chunk.getPos().x - 8; x <= chunk.getPos().x + 8; x++)
-            for (int z = chunk.getPos().z - 8; z <= chunk.getPos().z + 8; z++) {
+        for (int x = chunk.getPos().x() - 8; x <= chunk.getPos().x() + 8; x++)
+            for (int z = chunk.getPos().z() - 8; z <= chunk.getPos().z() + 8; z++) {
                 Random random = scatter.random(x, z);
                 if (!PlanetSeeds.hit(random, 6, x, z, true)
                         || !biomes.apply(x * 16, z * 16).is(BIOME)) continue;
@@ -105,7 +105,7 @@ public final class PlanetCrystals {
             if (mode == 2) PlanetDecorations.set(chunk, x, y, z, Blocks.PACKED_ICE.defaultBlockState(), 0);
             else if (mode == 1) {
                 int surface = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
-                for (int floor = Math.max(chunk.getMinBuildHeight(), surface); floor < y; floor++)
+                for (int floor = Math.max(chunk.getMinY(), surface); floor < y; floor++)
                     PlanetDecorations.set(
                             chunk, x, floor, z, crystalFoundation ? crystal : Blocks.PACKED_ICE.defaultBlockState(), 0);
                 PlanetDecorations.set(chunk, x, y, z, Blocks.PACKED_ICE.defaultBlockState(), 0);

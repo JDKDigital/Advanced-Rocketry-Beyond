@@ -10,16 +10,20 @@ import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,14 +32,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("rocket_cancel_audit")
-@PrefixGameTestTemplate(false)
 public final class RocketCancellationAuditTests {
     @GameTest(template = "empty")
     public static void breakCancellationPreservesInventoriesAndAllowsRetry(GameTestHelper helper) {
@@ -107,7 +108,7 @@ public final class RocketCancellationAuditTests {
         helper.assertTrue(builder.buildRemaining > 0, "Rocket build timer did not start");
         int buildTicks = builder.buildTotal;
         helper.assertTrue(
-                builder.saveWithFullMetadata(level.registryAccess()).getInt("build_remaining") == buildTicks,
+                builder.saveWithFullMetadata(level.registryAccess()).getIntOr("build_remaining", 0) == buildTicks,
                 "Rocket build timer was not persisted");
         builder.tick();
         int paused = builder.buildRemaining;
@@ -117,7 +118,7 @@ public final class RocketCancellationAuditTests {
                 builder.buildRemaining == paused && builder.energy.getEnergyStored() == 99,
                 "Underpowered builder progressed or consumed energy");
         var savedBuilder = builder.saveWithFullMetadata(level.registryAccess());
-        builder.loadWithComponents(savedBuilder, level.registryAccess());
+        TagIo.load(builder, savedBuilder, level.registryAccess());
         helper.assertTrue(
                 builder.buildRemaining == paused && builder.energy.getEnergyStored() == 99,
                 "Paused build state lost on reload");
@@ -130,7 +131,7 @@ public final class RocketCancellationAuditTests {
                     var be = level.getBlockEntity(pos);
                     if (be != null) before.put(pos, be.saveWithFullMetadata(level.registryAccess()));
                 }
-        Consumer<BlockEvent.BreakEvent> deny = event -> {
+        Consumer<BreakBlockEvent> deny = event -> {
             if (event.getLevel() == level && event.getPos().equals(cargo)) event.setCanceled(true);
         };
         NeoForge.EVENT_BUS.addListener(deny);
@@ -188,10 +189,10 @@ public final class RocketCancellationAuditTests {
         helper.assertTrue(
                 builder.energy.getEnergyStored() == 12000 - buildTicks * 100,
                 "Timed assembly did not charge 100 FE per tick");
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         rocket.discard();
-        RocketEntity restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        RocketEntity restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         level.addFreshEntity(restored);
         helper.assertTrue(
                 restored.propellant() == 6000
@@ -327,7 +328,7 @@ public final class RocketCancellationAuditTests {
         helper.assertTrue(builder.buildRemaining > 0, "Rocket build timer did not start");
         int buildTicks = builder.buildTotal;
         helper.assertTrue(
-                builder.saveWithFullMetadata(level.registryAccess()).getInt("build_remaining") == buildTicks,
+                builder.saveWithFullMetadata(level.registryAccess()).getIntOr("build_remaining", 0) == buildTicks,
                 "Rocket build timer was not persisted");
         builder.tick();
         int paused = builder.buildRemaining;
@@ -337,7 +338,7 @@ public final class RocketCancellationAuditTests {
                 builder.buildRemaining == paused && builder.energy.getEnergyStored() == 99,
                 "Underpowered builder progressed or consumed energy");
         var savedBuilder = builder.saveWithFullMetadata(level.registryAccess());
-        builder.loadWithComponents(savedBuilder, level.registryAccess());
+        TagIo.load(builder, savedBuilder, level.registryAccess());
         helper.assertTrue(
                 builder.buildRemaining == paused && builder.energy.getEnergyStored() == 99,
                 "Paused build state lost on reload");
@@ -410,10 +411,10 @@ public final class RocketCancellationAuditTests {
         helper.assertTrue(
                 builder.energy.getEnergyStored() == 12000 - buildTicks * 100,
                 "Timed assembly did not charge 100 FE per tick");
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         rocket.discard();
-        RocketEntity restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        RocketEntity restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         level.addFreshEntity(restored);
         helper.assertTrue(
                 restored.propellant() == 6000

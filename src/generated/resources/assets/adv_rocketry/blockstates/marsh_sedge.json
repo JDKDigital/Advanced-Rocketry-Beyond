@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/marsh_sedge"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/marsh_sedge"
     }
   }

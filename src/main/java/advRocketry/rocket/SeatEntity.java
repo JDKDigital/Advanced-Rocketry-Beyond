@@ -4,14 +4,18 @@
 package advRocketry.rocket;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /** Invisible mount for the original placeable rocket seat. */
 public final class SeatEntity extends Entity {
@@ -24,10 +28,10 @@ public final class SeatEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(ValueInput input) {}
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(ValueOutput output) {}
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
@@ -40,9 +44,14 @@ public final class SeatEntity extends Entity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!level().isClientSide && getPassengers().isEmpty()) player.startRiding(this);
-        return InteractionResult.sidedSuccess(level().isClientSide);
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (!level().isClientSide() && getPassengers().isEmpty()) player.startRiding(this);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
@@ -58,7 +67,7 @@ public final class SeatEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide
+        if (!level().isClientSide()
                 && (getPassengers().isEmpty()
                         || !level().getBlockState(BlockPos.containing(position()))
                                 .is(RocketRegistry.PARTS.get("seat").get()))) discard();

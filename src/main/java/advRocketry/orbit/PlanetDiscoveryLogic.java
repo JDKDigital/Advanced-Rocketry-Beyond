@@ -82,10 +82,10 @@ public final class PlanetDiscoveryLogic {
             if (planet.id >= 0 && !known(station, planet.id)) unknown.add(planet);
         if (unknown.isEmpty())
             controller.status = Component.translatable("status.adv_rocketry.planet_discovery.all_planets_discovered");
-        else if (level.random.nextInt(AdvancedRocketryConfig.planetDiscoveryChance()) != 0)
+        else if (level.getRandom().nextInt(AdvancedRocketryConfig.planetDiscoveryChance()) != 0)
             controller.status = Component.translatable("status.adv_rocketry.planet_discovery.no_planet_found");
         else {
-            Planet planet = unknown.get(level.random.nextInt(unknown.size()));
+            Planet planet = unknown.get(level.getRandom().nextInt(unknown.size()));
             ItemStack chip = controller.inventory.getStackInSlot(0);
             if (chip.is(OrbitalRegistry.PLANET_CHIP.get()) && !PlanetIdChipItem.programmed(chip)) {
                 PlanetIdChipItem.program(chip, planet);

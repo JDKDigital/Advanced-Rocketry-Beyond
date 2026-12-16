@@ -136,12 +136,12 @@ public final class SpaceNavigation {
 
     public static SpaceNavigation load(CompoundTag tag) {
         SpaceNavigation result = new SpaceNavigation();
-        result.star = tag.getInt("star");
-        result.focus = tag.getInt("focus");
-        result.position = new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"));
-        result.velocity = new Vec3(tag.getDouble("vx"), tag.getDouble("vy"), tag.getDouble("vz"));
-        result.yaw = tag.getFloat("yaw");
-        result.rcs = tag.getBoolean("rcs");
+        result.star = tag.getIntOr("star", 0);
+        result.focus = tag.getIntOr("focus", 0);
+        result.position = new Vec3(tag.getDoubleOr("x", 0D), tag.getDoubleOr("y", 0D), tag.getDoubleOr("z", 0D));
+        result.velocity = new Vec3(tag.getDoubleOr("vx", 0D), tag.getDoubleOr("vy", 0D), tag.getDoubleOr("vz", 0D));
+        result.yaw = tag.getFloatOr("yaw", 0F);
+        result.rcs = tag.getBooleanOr("rcs", false);
         return result;
     }
 }

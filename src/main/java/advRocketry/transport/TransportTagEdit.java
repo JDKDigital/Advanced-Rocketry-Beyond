@@ -4,12 +4,12 @@ import advRocketry.Main;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public record TransportTagEdit(int menu, int side, int slot, String tag) implements CustomPacketPayload {
     public static final Type<TransportTagEdit> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "transport_tag"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "transport_tag"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TransportTagEdit> CODEC = StreamCodec.of(
             (b, p) -> {
                 b.writeInt(p.menu);

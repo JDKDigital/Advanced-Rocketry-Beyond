@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "adv_rocketry:advanced_circuit"
-    },
-    "b": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "c": {
-      "tag": "c:coils/aluminum"
-    },
-    "d": {
-      "item": "adv_rocketry:elevator_chip"
-    }
+    "a": "adv_rocketry:advanced_circuit",
+    "b": "adv_rocketry:block_structure_block",
+    "c": "#c:coils/aluminum",
+    "d": "adv_rocketry:elevator_chip"
   },
   "pattern": [
     " d ",
@@ -21,7 +13,6 @@
     "ccc"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:space_elevator"
   }
 }

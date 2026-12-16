@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -28,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Original directional wireless data node with an in-world mode control. */
 public final class WirelessTransceiverBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape NORTH_SHAPE =
             Shapes.or(Block.box(4, 4, 12, 13, 13, 15), Block.box(10, 13, 13, 11, 16, 14));
     private static final VoxelShape SOUTH_SHAPE =
@@ -73,7 +73,7 @@ public final class WirelessTransceiverBlock extends Block implements EntityBlock
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == OrbitalRegistry.WIRELESS_ENTITY.get()
+        return !level.isClientSide() && type == OrbitalRegistry.WIRELESS_ENTITY.get()
                 ? (world, pos, blockState, entity) -> ((WirelessTransceiverBlockEntity) entity).tick()
                 : null;
     }
@@ -84,17 +84,9 @@ public final class WirelessTransceiverBlock extends Block implements EntityBlock
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof WirelessTransceiverBlockEntity node) {
             node.cycleMode();
-            serverPlayer.displayClientMessage(
-                    Texts.translate("message.adv_rocketry.wireless_transceiver_block.wireless_data", node.mode()),
-                    true);
+            serverPlayer.sendOverlayMessage(
+                    Texts.translate("message.adv_rocketry.wireless_transceiver_block.wireless_data", node.mode()));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof WirelessTransceiverBlockEntity node)
-            node.unlink();
-        super.onRemove(state, level, pos, next, moving);
+        return InteractionResult.SUCCESS;
     }
 }

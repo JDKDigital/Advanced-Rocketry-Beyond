@@ -2,9 +2,11 @@ package advRocketry.processing;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,14 +51,16 @@ public final class SolarPortBlock extends PortBlock implements SimpleWaterlogged
     @Override
     protected BlockState updateShape(
             BlockState state,
-            Direction side,
-            BlockState neighbor,
-            LevelAccessor level,
+            LevelReader level,
+            ScheduledTickAccess ticks,
             BlockPos pos,
-            BlockPos neighborPos) {
+            Direction side,
+            BlockPos neighborPos,
+            BlockState neighbor,
+            RandomSource random) {
         if (state.getValue(BlockStateProperties.WATERLOGGED))
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        return super.updateShape(state, side, neighbor, level, pos, neighborPos);
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, level, ticks, pos, side, neighborPos, neighbor, random);
     }
 
     @Override

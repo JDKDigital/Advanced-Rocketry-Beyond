@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "adv_rocketry:item_data_storage"
-    },
-    "m": {
-      "item": "adv_rocketry:block_structure_block"
-    }
+    "c": "adv_rocketry:item_data_storage",
+    "m": "adv_rocketry:block_structure_block"
   },
   "pattern": [
     "m",
@@ -15,7 +11,6 @@
     " "
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:data_bus"
   }
 }

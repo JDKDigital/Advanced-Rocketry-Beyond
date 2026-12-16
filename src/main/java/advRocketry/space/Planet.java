@@ -19,9 +19,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,8 +30,8 @@ public final class Planet {
     public static final int CURRENT_GENERATION_VERSION = 9;
     public final int id;
     public String name;
-    public ResourceLocation location;
-    public ResourceLocation dimension;
+    public Identifier location;
+    public Identifier dimension;
     public int star;
     public int parent = -1;
     public int temperature = 286;
@@ -63,8 +62,8 @@ public final class Planet {
     public int fogColor = 0xc0d8ff;
     public int ringColor = 0xffffff;
     public TerrainType terrain = TerrainType.TERRESTRIAL;
-    public ResourceLocation filler = ResourceLocation.withDefaultNamespace("stone");
-    public ResourceLocation ocean = ResourceLocation.withDefaultNamespace("water");
+    public Identifier filler = Identifier.withDefaultNamespace("stone");
+    public Identifier ocean = Identifier.withDefaultNamespace("water");
     public boolean craters;
     public boolean volcanoes;
     public boolean geodes;
@@ -77,11 +76,11 @@ public final class Planet {
     public float craterFrequency = 1;
     public float volcanoFrequency = 1;
     public float geodeFrequency = 1;
-    public final List<ResourceLocation> biomes = new ArrayList<>();
-    public final Map<ResourceLocation, Integer> biomeWeights = new LinkedHashMap<>();
-    public final Map<ResourceLocation, Integer> craterBiomeWeights = new LinkedHashMap<>();
-    public final List<ResourceLocation> terraformedBiomes = new ArrayList<>();
-    public final List<ResourceLocation> gases = new ArrayList<>();
+    public final List<Identifier> biomes = new ArrayList<>();
+    public final Map<Identifier, Integer> biomeWeights = new LinkedHashMap<>();
+    public final Map<Identifier, Integer> craterBiomeWeights = new LinkedHashMap<>();
+    public final List<Identifier> terraformedBiomes = new ArrayList<>();
+    public final List<Identifier> gases = new ArrayList<>();
     public final List<IdOrTag> artifacts = new ArrayList<>();
     public final List<IdOrTag> laserOres = new ArrayList<>();
     public final List<IdOrTag> geodeOres = new ArrayList<>();
@@ -91,7 +90,7 @@ public final class Planet {
     public Planet(int id, String name) {
         this.id = id;
         this.name = name;
-        dimension = ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet_" + id);
+        dimension = Identifier.fromNamespaceAndPath(Main.MODID, "planet_" + id);
     }
 
     public ResourceKey<Level> key() {
@@ -128,7 +127,7 @@ public final class Planet {
 
     public BlockState fillerState() {
         return BuiltInRegistries.BLOCK.containsKey(filler)
-                ? BuiltInRegistries.BLOCK.get(filler).defaultBlockState()
+                ? BuiltInRegistries.BLOCK.getValue(filler).defaultBlockState()
                 : Blocks.STONE.defaultBlockState();
     }
 
@@ -144,11 +143,11 @@ public final class Planet {
     }
 
     /** Original DimensionProperties icon selection, using its strict climate boundaries. */
-    public ResourceLocation icon() {
+    public Identifier icon() {
         if (!customIcon.isBlank()) {
             String path = customIcon.toLowerCase(Locale.ROOT);
-            if (path.contains(":")) return ResourceLocation.parse(path);
-            return ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/planets/" + path + ".png");
+            if (path.contains(":")) return Identifier.parse(path);
+            return Identifier.fromNamespaceAndPath(Main.MODID, "textures/planets/" + path + ".png");
         }
         String name;
         if (gasGiant) name = "gasgiantblue";
@@ -158,8 +157,7 @@ public final class Planet {
         else if (temperature <= 250) name = atmosphere <= 25 ? "moon" : "iceworld";
         else if (atmosphere <= 25) name = temperature > 275 ? "marslike" : "moon";
         else name = "lava";
-        return ResourceLocation.fromNamespaceAndPath(
-                Main.MODID, "textures/legacy/advancedrocketry/planets/" + name + ".png");
+        return Identifier.fromNamespaceAndPath(Main.MODID, "textures/legacy/advancedrocketry/planets/" + name + ".png");
     }
 
     public CompoundTag save() {
@@ -217,8 +215,7 @@ public final class Planet {
         tag.putFloat("crater_frequency", craterFrequency);
         tag.putFloat("volcano_frequency", volcanoFrequency);
         tag.putFloat("geode_frequency", geodeFrequency);
-        putStrings(
-                tag, "biomes", biomes.stream().map(ResourceLocation::toString).toList());
+        putStrings(tag, "biomes", biomes.stream().map(Identifier::toString).toList());
         CompoundTag weights = new CompoundTag();
         biomeWeights.forEach((biome, weight) -> weights.putInt(biome.toString(), weight));
         tag.put("biome_weights", weights);
@@ -228,8 +225,8 @@ public final class Planet {
         putStrings(
                 tag,
                 "terraformed_biomes",
-                terraformedBiomes.stream().map(ResourceLocation::toString).toList());
-        putStrings(tag, "gases", gases.stream().map(ResourceLocation::toString).toList());
+                terraformedBiomes.stream().map(Identifier::toString).toList());
+        putStrings(tag, "gases", gases.stream().map(Identifier::toString).toList());
         tag.put("artifacts", IdOrTag.save(artifacts));
         tag.put("laser_ores", IdOrTag.save(laserOres));
         tag.put("geode_ores", IdOrTag.save(geodeOres));
@@ -239,53 +236,52 @@ public final class Planet {
     }
 
     public static Planet load(CompoundTag tag) {
-        Planet planet = new Planet(tag.getInt("id"), tag.getString("name"));
-        if (tag.contains("location")) planet.location = ResourceLocation.parse(tag.getString("location"));
-        planet.dimension = ResourceLocation.parse(tag.getString("dimension"));
-        planet.star = tag.getInt("star");
-        planet.parent = tag.getInt("parent");
-        planet.temperature = tag.getInt("temperature");
-        planet.atmosphere = tag.getInt("atmosphere");
-        if (tag.contains("original_atmosphere")) planet.originalAtmosphere = tag.getInt("original_atmosphere");
-        planet.ores.addAll(PlanetOres.load(tag.getList("ores", Tag.TAG_COMPOUND)));
-        for (var spawn : tag.getList("spawns", Tag.TAG_COMPOUND))
-            planet.spawns.add(PlanetSpawns.Entry.load((CompoundTag) spawn));
-        planet.gravity = tag.getFloat("gravity");
-        planet.orbitalDistance = tag.getInt("orbital_distance");
-        planet.orbitalTheta = tag.getDouble("orbital_theta");
-        planet.orbitalPhi = tag.getDouble("orbital_phi");
-        planet.rotationPeriod = Math.max(1, tag.getLong("rotation_period"));
-        planet.dayTimeOffset = tag.getLong("day_time_offset");
-        planet.seaLevel = tag.getInt("sea_level");
-        planet.oxygen = tag.getBoolean("oxygen");
-        planet.gasGiant = tag.getBoolean("gas_giant");
-        planet.known = tag.getBoolean("known");
-        planet.rings = tag.getBoolean("rings");
-        planet.retrograde = tag.getBoolean("retrograde");
-        planet.skyRenderOverride = tag.getBoolean("sky_render_override");
-        planet.colorOverride = tag.getBoolean("color_override");
-        if (tag.contains("shading")) planet.shading = tag.getBoolean("shading");
-        planet.customIcon = tag.getString("custom_icon");
-        planet.forceRivers = tag.getBoolean("force_rivers");
-        planet.biomeFeatures = tag.getBoolean("biome_features");
+        Planet planet = new Planet(tag.getIntOr("id", 0), tag.getStringOr("name", ""));
+        if (tag.contains("location")) planet.location = Identifier.parse(tag.getStringOr("location", ""));
+        planet.dimension = Identifier.parse(tag.getStringOr("dimension", ""));
+        planet.star = tag.getIntOr("star", 0);
+        planet.parent = tag.getIntOr("parent", 0);
+        planet.temperature = tag.getIntOr("temperature", 0);
+        planet.atmosphere = tag.getIntOr("atmosphere", 0);
+        if (tag.contains("original_atmosphere")) planet.originalAtmosphere = tag.getIntOr("original_atmosphere", 0);
+        planet.ores.addAll(PlanetOres.load(tag.getListOrEmpty("ores")));
+        for (var spawn : tag.getListOrEmpty("spawns")) planet.spawns.add(PlanetSpawns.Entry.load((CompoundTag) spawn));
+        planet.gravity = tag.getFloatOr("gravity", 0F);
+        planet.orbitalDistance = tag.getIntOr("orbital_distance", 0);
+        planet.orbitalTheta = tag.getDoubleOr("orbital_theta", 0D);
+        planet.orbitalPhi = tag.getDoubleOr("orbital_phi", 0D);
+        planet.rotationPeriod = Math.max(1, tag.getLongOr("rotation_period", 0L));
+        planet.dayTimeOffset = tag.getLongOr("day_time_offset", 0L);
+        planet.seaLevel = tag.getIntOr("sea_level", 0);
+        planet.oxygen = tag.getBooleanOr("oxygen", false);
+        planet.gasGiant = tag.getBooleanOr("gas_giant", false);
+        planet.known = tag.getBooleanOr("known", false);
+        planet.rings = tag.getBooleanOr("rings", false);
+        planet.retrograde = tag.getBooleanOr("retrograde", false);
+        planet.skyRenderOverride = tag.getBooleanOr("sky_render_override", false);
+        planet.colorOverride = tag.getBooleanOr("color_override", false);
+        if (tag.contains("shading")) planet.shading = tag.getBooleanOr("shading", false);
+        planet.customIcon = tag.getStringOr("custom_icon", "");
+        planet.forceRivers = tag.getBooleanOr("force_rivers", false);
+        planet.biomeFeatures = tag.getBooleanOr("biome_features", false);
         if (tag.contains("sky"))
             planet.sky = SkySettings.CODEC
                     .parse(NbtOps.INSTANCE, tag.get("sky"))
                     .result()
                     .orElse(SkySettings.DEFAULT);
-        planet.skyColor = tag.getInt("sky_color");
-        planet.fogColor = tag.getInt("fog_color");
-        planet.ringColor = tag.getInt("ring_color");
-        planet.terrain = TerrainType.byId(tag.getString("terrain"));
-        planet.filler = ResourceLocation.parse(tag.getString("filler"));
-        planet.ocean = ResourceLocation.parse(tag.getString("ocean"));
-        planet.craters = tag.getBoolean("craters");
-        planet.volcanoes = tag.getBoolean("volcanoes");
-        planet.geodes = tag.getBoolean("geodes");
-        planet.caves = tag.getBoolean("caves");
-        planet.generationVersion = tag.contains("generation_version") ? tag.getInt("generation_version") : 1;
-        planet.noiseProfile = tag.contains("noise_profile") ? tag.getString("noise_profile") : "auto";
-        planet.structures = tag.getBoolean("structures");
+        planet.skyColor = tag.getIntOr("sky_color", 0);
+        planet.fogColor = tag.getIntOr("fog_color", 0);
+        planet.ringColor = tag.getIntOr("ring_color", 0);
+        planet.terrain = TerrainType.byId(tag.getStringOr("terrain", ""));
+        planet.filler = Identifier.parse(tag.getStringOr("filler", ""));
+        planet.ocean = Identifier.parse(tag.getStringOr("ocean", ""));
+        planet.craters = tag.getBooleanOr("craters", false);
+        planet.volcanoes = tag.getBooleanOr("volcanoes", false);
+        planet.geodes = tag.getBooleanOr("geodes", false);
+        planet.caves = tag.getBooleanOr("caves", false);
+        planet.generationVersion = tag.contains("generation_version") ? tag.getIntOr("generation_version", 0) : 1;
+        planet.noiseProfile = tag.contains("noise_profile") ? tag.getStringOr("noise_profile", "") : "auto";
+        planet.structures = tag.getBooleanOr("structures", false);
         planet.structureSets.addAll(strings(tag, "structure_sets"));
         if (tag.contains("reservoirs"))
             PlanetReservoirs.Entry.CODEC
@@ -293,23 +289,23 @@ public final class Planet {
                     .parse(NbtOps.INSTANCE, tag.get("reservoirs"))
                     .result()
                     .ifPresent(planet.reservoirs::addAll);
-        planet.craterFrequency = tag.getFloat("crater_frequency");
-        planet.volcanoFrequency = tag.getFloat("volcano_frequency");
-        planet.geodeFrequency = tag.getFloat("geode_frequency");
-        strings(tag, "biomes").stream().map(ResourceLocation::parse).forEach(planet.biomes::add);
-        CompoundTag weights = tag.getCompound("biome_weights");
-        for (String biome : weights.getAllKeys())
-            planet.biomeWeights.put(ResourceLocation.parse(biome), weights.getInt(biome));
-        CompoundTag craterWeights = tag.getCompound("crater_biome_weights");
-        for (String biome : craterWeights.getAllKeys())
-            planet.craterBiomeWeights.put(ResourceLocation.parse(biome), craterWeights.getInt(biome));
-        strings(tag, "terraformed_biomes").stream().map(ResourceLocation::parse).forEach(planet.terraformedBiomes::add);
-        strings(tag, "gases").stream().map(ResourceLocation::parse).forEach(planet.gases::add);
-        planet.artifacts.addAll(IdOrTag.load(tag.getList("artifacts", Tag.TAG_COMPOUND)));
-        planet.laserOres.addAll(IdOrTag.load(tag.getList("laser_ores", Tag.TAG_COMPOUND)));
-        planet.geodeOres.addAll(IdOrTag.load(tag.getList("geode_ores", Tag.TAG_COMPOUND)));
-        planet.craterOres.addAll(IdOrTag.load(tag.getList("crater_ores", Tag.TAG_COMPOUND)));
-        planet.laserDrillable = !tag.contains("laser_drillable") || tag.getBoolean("laser_drillable");
+        planet.craterFrequency = tag.getFloatOr("crater_frequency", 0F);
+        planet.volcanoFrequency = tag.getFloatOr("volcano_frequency", 0F);
+        planet.geodeFrequency = tag.getFloatOr("geode_frequency", 0F);
+        strings(tag, "biomes").stream().map(Identifier::parse).forEach(planet.biomes::add);
+        CompoundTag weights = tag.getCompoundOrEmpty("biome_weights");
+        for (String biome : weights.keySet())
+            planet.biomeWeights.put(Identifier.parse(biome), weights.getIntOr(biome, 0));
+        CompoundTag craterWeights = tag.getCompoundOrEmpty("crater_biome_weights");
+        for (String biome : craterWeights.keySet())
+            planet.craterBiomeWeights.put(Identifier.parse(biome), craterWeights.getIntOr(biome, 0));
+        strings(tag, "terraformed_biomes").stream().map(Identifier::parse).forEach(planet.terraformedBiomes::add);
+        strings(tag, "gases").stream().map(Identifier::parse).forEach(planet.gases::add);
+        planet.artifacts.addAll(IdOrTag.load(tag.getListOrEmpty("artifacts")));
+        planet.laserOres.addAll(IdOrTag.load(tag.getListOrEmpty("laser_ores")));
+        planet.geodeOres.addAll(IdOrTag.load(tag.getListOrEmpty("geode_ores")));
+        planet.craterOres.addAll(IdOrTag.load(tag.getListOrEmpty("crater_ores")));
+        planet.laserDrillable = !tag.contains("laser_drillable") || tag.getBooleanOr("laser_drillable", false);
         return planet;
     }
 
@@ -320,6 +316,8 @@ public final class Planet {
     }
 
     private static List<String> strings(CompoundTag tag, String key) {
-        return tag.getList(key, Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
+        return tag.getListOrEmpty(key).stream()
+                .map(entry -> entry.asString().orElse(""))
+                .toList();
     }
 }

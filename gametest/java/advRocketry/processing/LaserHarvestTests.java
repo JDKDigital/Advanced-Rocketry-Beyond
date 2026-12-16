@@ -1,10 +1,12 @@
 package advRocketry.processing;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -19,12 +21,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class LaserHarvestTests {
     @GameTest(template = "empty")
     public static void laserHarvestsDiamondTierDropsAndPreservesBedrock(GameTestHelper helper) {
@@ -34,7 +32,7 @@ public final class LaserHarvestTests {
         var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         var origin = helper.absolutePos(new BlockPos(5, 4, 5)).atY(220);
         BlockPos target = origin.south(8).above();

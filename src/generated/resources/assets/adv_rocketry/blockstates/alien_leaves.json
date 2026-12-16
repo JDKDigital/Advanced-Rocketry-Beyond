@@ -1,6 +1,384 @@
 {
   "variants": {
-    "": [
+    "distance=1,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=1,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=1,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=1,persistent=true,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=2,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=2,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=2,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=2,persistent=true,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=3,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=3,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=3,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=3,persistent=true,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=4,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=4,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=4,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=4,persistent=true,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=5,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=5,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=5,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=5,persistent=true,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=6,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=6,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=6,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=6,persistent=true,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=7,persistent=false,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=7,persistent=false,waterlogged=true": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=7,persistent=true,waterlogged=false": [
+      {
+        "model": "adv_rocketry:block/alien_leaves"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_1"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_2"
+      },
+      {
+        "model": "adv_rocketry:block/alien_leaves_3"
+      }
+    ],
+    "distance=7,persistent=true,waterlogged=true": [
       {
         "model": "adv_rocketry:block/alien_leaves"
       },

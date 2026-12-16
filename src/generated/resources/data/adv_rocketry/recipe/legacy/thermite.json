@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "tag": "c:dusts/aluminum"
-    },
-    {
-      "tag": "c:dusts/iron"
-    },
-    {
-      "tag": "c:dusts/iron"
-    }
+    "#c:dusts/aluminum",
+    "#c:dusts/iron",
+    "#c:dusts/iron"
   ],
   "result": {
     "count": 3,

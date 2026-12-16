@@ -3,11 +3,8 @@
   "category": "misc",
   "cookingtime": 200,
   "experience": 0.0,
-  "ingredient": {
-    "tag": "c:dusts/titanium_aluminide"
-  },
+  "ingredient": "#c:dusts/titanium_aluminide",
   "result": {
-    "count": 1,
     "id": "adv_rocketry:titanium_aluminide_ingot"
   }
 }

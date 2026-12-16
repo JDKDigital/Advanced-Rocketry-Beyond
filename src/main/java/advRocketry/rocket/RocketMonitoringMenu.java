@@ -27,7 +27,7 @@ public final class RocketMonitoringMenu extends AbstractContainerMenu {
         super(RocketRegistry.MONITORING_MENU.get(), id);
         this.entity = entity;
         if (entity.getLevel() == null) entity.setLevel(inventory.player.level());
-        data = entity.getLevel().isClientSide ? SplitIntData.client(10) : SplitIntData.server(10, entity::value);
+        data = entity.getLevel().isClientSide() ? SplitIntData.client(10) : SplitIntData.server(10, entity::value);
         addDataSlots(data);
     }
 

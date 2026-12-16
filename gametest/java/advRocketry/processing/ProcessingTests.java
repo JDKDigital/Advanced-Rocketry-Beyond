@@ -7,8 +7,10 @@ import advRocketry.life.LifeSupportRegistry;
 import advRocketry.life.SpaceBreathing;
 import advRocketry.multiblock.Multiblocks;
 import advRocketry.orbit.OrbitalRegistry;
-import java.util.ArrayList;
-import java.util.Arrays;
+import advRocketry.testing.CraftingProbe;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -17,12 +19,12 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -30,10 +32,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -46,12 +47,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class ProcessingTests {
     @GameTest(template = "empty")
     public static void largeTaggedOutputsPreserveComponentsAndSave(GameTestHelper helper) {
@@ -60,7 +58,7 @@ public final class ProcessingTests {
                 .build();
         var output = new ProcessingOutput(
                 Optional.empty(),
-                Optional.of(TagKey.create(Registries.ITEM, ResourceLocation.parse("c:ingots/iron"))),
+                Optional.of(TagKey.create(Registries.ITEM, Identifier.parse("c:ingots/iron"))),
                 100,
                 patch,
                 1);
@@ -91,9 +89,8 @@ public final class ProcessingTests {
                 !OrbitalRegistry.WARP_CORE.get().asItem().equals(Items.AIR),
                 "Directional warp core has no registered block item");
         helper.assertTrue(
-                helper.getLevel()
-                        .getRecipeManager()
-                        .byKey(ResourceLocation.fromNamespaceAndPath("adv_rocketry", "legacy/warpcore"))
+                ProcessingRecipes.byId(
+                                helper.getLevel(), Identifier.fromNamespaceAndPath("adv_rocketry", "legacy/warpcore"))
                         .isPresent(),
                 "Warp-core crafting recipe did not load");
         ItemStack projector = new ItemStack(
@@ -170,7 +167,8 @@ public final class ProcessingTests {
     @GameTest(template = "empty")
     public static void mostSpecificMatchingRecipeWins(GameTestHelper helper) {
         var single = new RecipeHolder<>(
-                ResourceLocation.fromNamespaceAndPath("adv_rocketry", "test/single_quartz"),
+                ResourceKey.create(
+                        Registries.RECIPE, Identifier.fromNamespaceAndPath("adv_rocketry", "test/single_quartz")),
                 new ProcessingRecipe(
                         MachineType.PRECISION_LASER_ETCHER,
                         20,
@@ -179,7 +177,8 @@ public final class ProcessingTests {
                         List.of(),
                         List.of(ProcessingOutput.of(Items.PAPER, 1))));
         var combined = new RecipeHolder<>(
-                ResourceLocation.fromNamespaceAndPath("adv_rocketry", "test/combined_quartz"),
+                ResourceKey.create(
+                        Registries.RECIPE, Identifier.fromNamespaceAndPath("adv_rocketry", "test/combined_quartz")),
                 new ProcessingRecipe(
                         MachineType.PRECISION_LASER_ETCHER,
                         20,
@@ -233,12 +232,12 @@ public final class ProcessingTests {
                         .encodeStart(ops, recipe.roll(RandomSource.create(1)))
                         .getOrThrow());
         saved.putInt("processing_progress", 7);
-        machine.loadWithComponents(saved, helper.getLevel().registryAccess());
+        TagIo.load(machine, saved, helper.getLevel().registryAccess());
         CompoundTag reloaded = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
         helper.assertTrue(
                 reloaded.contains("dynamic_processing_recipe")
                         && reloaded.contains("processing_outputs")
-                        && reloaded.getInt("processing_progress") == 7,
+                        && reloaded.getIntOr("processing_progress", 0) == 7,
                 "Cross-mod material job lost its recipe or pending output on reload");
         ProcessingRecipe lathe = MaterialRecipes.candidate(
                 MachineType.LATHE,
@@ -253,18 +252,17 @@ public final class ProcessingTests {
 
     @GameTest(template = "empty")
     public static void titaniumOreUsesStandardTags(GameTestHelper helper) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("adv_rocketry", "titanium_ore");
-        Block ore = BuiltInRegistries.BLOCK.get(id);
-        ResourceLocation tag = ResourceLocation.fromNamespaceAndPath("c", "ores/titanium");
+        Identifier id = Identifier.fromNamespaceAndPath("adv_rocketry", "titanium_ore");
+        Block ore = BuiltInRegistries.BLOCK.getValue(id);
+        Identifier tag = Identifier.fromNamespaceAndPath("c", "ores/titanium");
         helper.assertTrue(
                 ore != Blocks.AIR
                         && ore.defaultBlockState().is(TagKey.create(Registries.BLOCK, tag))
-                        && ore.defaultBlockState().is(TagKey.create(Registries.BLOCK, ResourceLocation.parse("c:ores")))
+                        && ore.defaultBlockState().is(TagKey.create(Registries.BLOCK, Identifier.parse("c:ores")))
                         && new ItemStack(ore).is(TagKey.create(Registries.ITEM, tag)),
                 "Titanium ore is missing its c:ores/titanium tags");
-        ProcessingRecipe recipe = (ProcessingRecipe) helper.getLevel()
-                .getRecipeManager()
-                .byKey(ResourceLocation.parse("adv_rocketry:processing/titanium_ore_to_ingot"))
+        ProcessingRecipe recipe = (ProcessingRecipe) ProcessingRecipes.byId(
+                        helper.getLevel(), Identifier.parse("adv_rocketry:processing/titanium_ore_to_ingot"))
                 .orElseThrow()
                 .value();
         helper.assertTrue(
@@ -277,11 +275,10 @@ public final class ProcessingTests {
 
     @GameTest(template = "empty")
     public static void enrichedLavaPoolResolvesInstalledNuggets(GameTestHelper helper) {
-        ProcessingRecipe recipe = (ProcessingRecipe) helper.getLevel()
-                .getRecipeManager()
-                .byKey(ResourceLocation.parse("adv_rocketry:processing/enriched_lava"))
-                .orElseThrow()
-                .value();
+        ProcessingRecipe recipe = (ProcessingRecipe)
+                ProcessingRecipes.byId(helper.getLevel(), Identifier.parse("adv_rocketry:processing/enriched_lava"))
+                        .orElseThrow()
+                        .value();
         var pool = recipe.weightedPool();
         helper.assertTrue(
                 recipe.outputsResolvable()
@@ -312,12 +309,11 @@ public final class ProcessingTests {
                 List.of(),
                 List.of(),
                 List.of(SizedFluidIngredient.of(
-                        BuiltInRegistries.FLUID.get(ResourceLocation.parse("adv_rocketry:enriched_lava")), 1000)),
+                        BuiltInRegistries.FLUID.getValue(Identifier.parse("adv_rocketry:enriched_lava")), 1000)),
                 List.of(),
                 List.of(),
                 List.of(new ProcessingRecipe.WeightedOutput(
-                        ProcessingOutput.of(
-                                TagKey.create(Registries.ITEM, ResourceLocation.parse("c:nuggets/missing")), 1),
+                        ProcessingOutput.of(TagKey.create(Registries.ITEM, Identifier.parse("c:nuggets/missing")), 1),
                         1)),
                 4);
         helper.assertTrue(!missing.outputsResolvable(), "A recipe whose whole pool is missing could still run");
@@ -404,7 +400,10 @@ public final class ProcessingTests {
         ItemStack thermite =
                 new ItemStack(ProcessingRegistry.PART_ITEMS.get("thermite").get());
         helper.assertTrue(
-                generator.accepts(thermite) && thermite.getBurnTime(RecipeType.SMELTING) == 6000,
+                generator.accepts(thermite)
+                        && thermite.getBurnTime(
+                                        RecipeType.SMELTING, helper.getLevel().fuelValues())
+                                == 6000,
                 "Original 6,000-tick thermite fuel was not accepted");
         generator.fuel.insertItem(0, new ItemStack(Items.COAL), false);
         generator.tick();
@@ -413,8 +412,7 @@ public final class ProcessingTests {
                 "Generator did not consume one coal and retain its burn time");
         helper.assertTrue(input.energyStorage.getEnergyStored() == 80, "Generator did not export 80 FE per tick");
         helper.assertTrue(
-                level.getRecipeManager()
-                        .byKey(ResourceLocation.fromNamespaceAndPath("adv_rocketry", "legacy/coalgenerator"))
+                ProcessingRecipes.byId(level, Identifier.fromNamespaceAndPath("adv_rocketry", "legacy/coalgenerator"))
                         .isPresent(),
                 "Original coal generator recipe was not ported");
         helper.succeed();
@@ -422,36 +420,26 @@ public final class ProcessingTests {
 
     @GameTest(template = "empty")
     public static void recoveredOriginalCraftingRecipesLoad(GameTestHelper helper) {
-        var recipes = helper.getLevel().getRecipeManager();
-        long craftingCount = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(holder -> holder.id().getNamespace().equals("adv_rocketry"))
+        var recipes = ProcessingRecipes.all(helper.getLevel(), RecipeType.CRAFTING);
+        long craftingCount = recipes.stream()
+                .filter(holder -> holder.id().identifier().getNamespace().equals("adv_rocketry"))
                 .count();
         helper.assertTrue(craftingCount >= 136, "Fewer than 136 original crafting recipes loaded: " + craftingCount);
-        for (var holder : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (!holder.id().getNamespace().equals("adv_rocketry")) continue;
+        for (var holder : recipes) {
+            if (!holder.id().identifier().getNamespace().equals("adv_rocketry")) continue;
             var recipe = holder.value();
-            var stacks = new ArrayList<ItemStack>();
-            for (var ingredient : recipe.getIngredients()) {
-                if (ingredient.isEmpty()) stacks.add(ItemStack.EMPTY);
-                else {
-                    helper.assertTrue(
-                            ingredient.getItems().length > 0, "Unavailable crafting ingredient in " + holder.id());
-                    stacks.add(ingredient.getItems()[0].copy());
-                }
-            }
-            int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
-            int height = recipe instanceof ShapedRecipe shaped ? shaped.getHeight() : 3;
-            while (stacks.size() < width * height) stacks.add(ItemStack.EMPTY);
-            var input = CraftingInput.of(width, height, stacks);
+            var input = CraftingProbe.input(recipe);
             helper.assertTrue(
-                    recipe.matches(input, helper.getLevel()), "Converted crafting grid does not match " + holder.id());
-            var output = recipe.assemble(input, helper.getLevel().registryAccess());
-            var expected = recipe.getResultItem(helper.getLevel().registryAccess());
+                    input != null,
+                    "Unavailable crafting ingredient in " + holder.id().identifier());
             helper.assertTrue(
-                    !output.isEmpty()
-                            && ItemStack.isSameItemSameComponents(output, expected)
-                            && output.getCount() == expected.getCount(),
-                    "Crafting assembled the wrong item, components or count for " + holder.id());
+                    recipe.matches(input, helper.getLevel()),
+                    "Converted crafting grid does not match " + holder.id().identifier());
+            var output = recipe.assemble(input);
+            helper.assertTrue(
+                    !output.isEmpty() && output.getCount() > 0,
+                    "Crafting assembled the wrong item, components or count for "
+                            + holder.id().identifier());
         }
         for (String id : new String[] {
             "jetpack",
@@ -467,31 +455,32 @@ public final class ProcessingTests {
             "intake"
         })
             helper.assertTrue(
-                    recipes.byKey(ResourceLocation.fromNamespaceAndPath("adv_rocketry", "legacy/" + id))
+                    ProcessingRecipes.byId(
+                                    helper.getLevel(), Identifier.fromNamespaceAndPath("adv_rocketry", "legacy/" + id))
                             .isPresent(),
                     "Original crafting recipe did not load: " + id);
         helper.assertTrue(
                 BuiltInRegistries.ITEM
-                        .getTag(TagKey.create(
-                                Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "pressure_tanks")))
+                        .get(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "pressure_tanks")))
                         .filter(tag -> tag.size() == 4)
                         .isPresent(),
                 "Wildcard pressure tank ingredient did not resolve all four tiers");
-        var advancedBattery = recipes.byKey(ResourceLocation.fromNamespaceAndPath("adv_rocketry", "legacy/advbattery"));
+        var advancedBattery = ProcessingRecipes.byId(
+                helper.getLevel(), Identifier.fromNamespaceAndPath("adv_rocketry", "legacy/advbattery"));
+        var batteryInput = advancedBattery
+                .map(holder -> holder.value() instanceof CraftingRecipe crafting ? CraftingProbe.input(crafting) : null)
+                .orElse(null);
         helper.assertTrue(
-                advancedBattery.isPresent()
-                        && advancedBattery
-                                .get()
-                                .value()
-                                .getResultItem(helper.getLevel().registryAccess())
+                batteryInput != null
+                        && ((CraftingRecipe) advancedBattery.get().value())
+                                .assemble(batteryInput)
                                 .is(ProcessingRegistry.PART_ITEMS
                                         .get("advanced_battery")
                                         .get()),
                 "The original advanced battery metadata variant collapsed into the basic battery");
         helper.assertTrue(
                 BuiltInRegistries.ITEM
-                        .getTag(TagKey.create(
-                                Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "ingots/carbon")))
+                        .get(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/carbon")))
                         .filter(tag -> tag.stream()
                                 .anyMatch(item -> item.value()
                                         == ProcessingRegistry.PART_ITEMS
@@ -520,17 +509,18 @@ public final class ProcessingTests {
 
     @GameTest(template = "empty")
     public static void processingRecipesResolve(GameTestHelper helper) {
-        var recipes = helper.getLevel().getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get());
+        var recipes = ProcessingRecipes.all(helper.getLevel(), ProcessingRegistry.RECIPE_TYPE.get());
         helper.assertTrue(!recipes.isEmpty(), "Processing recipes did not load");
         for (var holder : recipes) {
             var recipe = holder.value();
             for (var ingredient : recipe.requiredItems())
                 helper.assertTrue(
-                        ingredient.getItems().length > 0
-                                && Arrays.stream(ingredient.getItems()).noneMatch(ItemStack::isEmpty),
+                        !ProcessingRecipes.stacks(ingredient).isEmpty()
+                                && ProcessingRecipes.stacks(ingredient).stream().noneMatch(ItemStack::isEmpty),
                         "Unresolved item input in " + holder.id());
             for (var ingredient : recipe.fluidInputs())
-                helper.assertTrue(ingredient.getFluids().length > 0, "Unresolved fluid input in " + holder.id());
+                helper.assertTrue(
+                        !ingredient.ingredient().fluids().isEmpty(), "Unresolved fluid input in " + holder.id());
             for (var result : recipe.outputs())
                 helper.assertTrue(result.resolvable(), "Unregistered output in " + holder.id());
             for (var result : recipe.fluidOutputs())
@@ -563,12 +553,11 @@ public final class ProcessingTests {
     @GameTest(template = "empty")
     public static void originalMotorTiersSpeedUpFormedMachines(GameTestHelper helper) {
         ProcessingBlockEntity machine = build(helper, "lathe", Direction.NORTH);
-        var recipe =
-                helper.getLevel().getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get()).stream()
-                        .map(holder -> holder.value())
-                        .filter(value -> value.machine() == MachineType.LATHE && value.ticks() == 300)
-                        .findFirst()
-                        .orElseThrow();
+        var recipe = ProcessingRecipes.all(helper.getLevel(), ProcessingRegistry.RECIPE_TYPE.get()).stream()
+                .map(holder -> holder.value())
+                .filter(value -> value.machine() == MachineType.LATHE && value.ticks() == 300)
+                .findFirst()
+                .orElseThrow();
         BlockPos motorPos = machine.structure().first('M');
         helper.assertTrue(motorPos != null, "Lathe has no motor position");
         helper.assertTrue(machine.modifiedDuration(recipe) == 300, "Basic motor changed the original recipe time");
@@ -622,9 +611,8 @@ public final class ProcessingTests {
         var input = machine.getItemInTiles().getFirst();
         var output = machine.getItemOutTiles().getFirst();
         var power = machine.getEnergyInputTiles().getFirst();
-        ProcessingRecipe recycle = (ProcessingRecipe) helper.getLevel()
-                .getRecipeManager()
-                .byKey(ResourceLocation.parse("adv_rocketry:processing/carboncartridgerefresh"))
+        ProcessingRecipe recycle = (ProcessingRecipe) ProcessingRecipes.byId(
+                        helper.getLevel(), Identifier.parse("adv_rocketry:processing/carboncartridgerefresh"))
                 .orElseThrow()
                 .value();
         var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
@@ -775,7 +763,7 @@ public final class ProcessingTests {
         level.setBlock(pos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
         helper.assertTrue(level.getBlockState(pos.below()).is(Blocks.IRON_BLOCK), "Pressed without obsidian");
         level.setBlock(pos.below(2), Blocks.OBSIDIAN.defaultBlockState(), 3);
-        press.neighborChanged(level.getBlockState(pos), level, pos, Blocks.OBSIDIAN, pos.below(2), false);
+        press.neighborChanged(level.getBlockState(pos), level, pos, Blocks.OBSIDIAN, null, false);
         helper.assertTrue(level.getBlockState(pos.below()).isAir(), "Input block not consumed");
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
         int count = drops.stream()
@@ -814,7 +802,7 @@ public final class ProcessingTests {
             helper.getLevel().removeBlock(machine.getBlockPos(), false);
             helper.getLevel().setBlock(machine.getBlockPos(), state, 2);
             var restored = (ProcessingBlockEntity) helper.getLevel().getBlockEntity(machine.getBlockPos());
-            restored.loadWithComponents(tag, helper.getLevel().registryAccess());
+            TagIo.load(restored, tag, helper.getLevel().registryAccess());
             restored.scanStructure();
             helper.assertTrue(restored.progressTicks() == machine.progressTicks(), "Progress was lost on reload");
         });

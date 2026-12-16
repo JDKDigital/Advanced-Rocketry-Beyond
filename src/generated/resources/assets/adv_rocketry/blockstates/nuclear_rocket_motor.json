@@ -1,27 +1,79 @@
 {
   "variants": {
-    "facing=down": {
+    "facing=down,tankstates=bottom": {
       "model": "adv_rocketry:block/nuclear_rocket_motor"
     },
-    "facing=east": {
+    "facing=down,tankstates=middle": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor"
+    },
+    "facing=down,tankstates=top": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor"
+    },
+    "facing=east,tankstates=bottom": {
       "model": "adv_rocketry:block/nuclear_rocket_motor",
       "x": 90,
       "y": 90
     },
-    "facing=north": {
+    "facing=east,tankstates=middle": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,tankstates=top": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,tankstates=bottom": {
       "model": "adv_rocketry:block/nuclear_rocket_motor",
       "x": 90
     },
-    "facing=south": {
+    "facing=north,tankstates=middle": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90
+    },
+    "facing=north,tankstates=top": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90
+    },
+    "facing=south,tankstates=bottom": {
       "model": "adv_rocketry:block/nuclear_rocket_motor",
       "x": 90,
       "y": 180
     },
-    "facing=up": {
+    "facing=south,tankstates=middle": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,tankstates=top": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,tankstates=bottom": {
       "model": "adv_rocketry:block/nuclear_rocket_motor",
       "x": 180
     },
-    "facing=west": {
+    "facing=up,tankstates=middle": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 180
+    },
+    "facing=up,tankstates=top": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 180
+    },
+    "facing=west,tankstates=bottom": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,tankstates=middle": {
+      "model": "adv_rocketry:block/nuclear_rocket_motor",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,tankstates=top": {
       "model": "adv_rocketry:block/nuclear_rocket_motor",
       "x": 90,
       "y": 270

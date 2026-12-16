@@ -16,12 +16,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Original suit work station, with the suit retained in the block. */
 public final class SuitWorkstationBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public SuitWorkstationBlock(Properties properties) {
         super(properties);
@@ -50,15 +50,6 @@ public final class SuitWorkstationBlock extends Block implements EntityBlock {
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof SuitWorkstationBlockEntity entity)
             serverPlayer.openMenu(entity, buffer -> buffer.writeBlockPos(pos));
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof SuitWorkstationBlockEntity entity)
-            popResource(level, pos, entity.suit.extractItem(0, 1, false));
-        super.onRemove(state, level, pos, next, moving);
+        return InteractionResult.SUCCESS;
     }
 }

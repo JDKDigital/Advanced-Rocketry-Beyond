@@ -4,16 +4,19 @@
 package advRocketry.orbit;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,6 +40,11 @@ public final class HologramBodyEntity extends Entity {
         super(type, level);
         noPhysics = true;
         setInvulnerable(true);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
@@ -103,10 +111,10 @@ public final class HologramBodyEntity extends Entity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (player.isSpectator() || isRemoved()) return InteractionResult.PASS;
-        if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (!validOwner() || !player.canInteractWithEntity(this, 1)) return InteractionResult.PASS;
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
+        if (!validOwner() || !player.isWithinEntityInteractionRange(this, 1)) return InteractionResult.PASS;
         return HolographicSelectorLogic.select(owner, kind, bodyId)
                 ? InteractionResult.CONSUME
                 : InteractionResult.PASS;
@@ -121,12 +129,12 @@ public final class HologramBodyEntity extends Entity {
     public void tick() {
         super.tick();
         updateBounds();
-        if (!level().isClientSide && !validOwner()) discard();
+        if (!level().isClientSide() && !validOwner()) discard();
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(ValueInput input) {}
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(ValueOutput output) {}
 }

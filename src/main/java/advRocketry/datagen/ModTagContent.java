@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
@@ -168,7 +168,7 @@ final class ModTagContent {
         tags.values("minecraft:needs_diamond_tool", "adv_rocketry:geode");
         TreeSet<String> ores = new TreeSet<>();
         for (Block block : BuiltInRegistries.BLOCK) {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(Main.MODID) || !id.getPath().endsWith("_ore")) continue;
             String material = id.getPath().substring(0, id.getPath().length() - 4);
             tags.value(tags.key("c:ores/" + material), id);
@@ -176,7 +176,7 @@ final class ModTagContent {
         }
         tags.values("c:ores", ores.toArray(String[]::new));
         for (Block block : BuiltInRegistries.BLOCK) {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(Main.MODID) || !id.getPath().endsWith("_block")) continue;
             String material = id.getPath().substring(0, id.getPath().length() - "_block".length());
             if (material(material)) tags.value(tags.key("c:storage_blocks/" + material), id);
@@ -234,7 +234,7 @@ final class ModTagContent {
             "minecraft:mineable/hoe"
         };
         for (Block block : BuiltInRegistries.BLOCK) {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(Main.MODID) || tags.contains(id, mineable)) continue;
             if (block instanceof LiquidBlock || block instanceof BushBlock || block.defaultDestroyTime() <= 0) continue;
             tags.value(
@@ -305,7 +305,7 @@ final class ModTagContent {
         tags.values("c:storage_blocks/gold", "minecraft:gold_block");
         tags.values("c:storage_blocks/iron", "minecraft:iron_block");
         for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
             if (!id.getNamespace().equals(Main.MODID)) continue;
             int split = id.getPath().lastIndexOf('_');
             if (split < 1) continue;
@@ -318,10 +318,8 @@ final class ModTagContent {
 
     private static boolean material(String name) {
         return VANILLA_METALS.contains(name)
-                || BuiltInRegistries.ITEM.containsKey(
-                        ResourceLocation.fromNamespaceAndPath(Main.MODID, name + "_ingot"))
-                || BuiltInRegistries.ITEM.containsKey(
-                        ResourceLocation.fromNamespaceAndPath(Main.MODID, name + "_dust"));
+                || BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath(Main.MODID, name + "_ingot"))
+                || BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath(Main.MODID, name + "_dust"));
     }
 
     static void fluids(ModTagProvider<Fluid> tags) {

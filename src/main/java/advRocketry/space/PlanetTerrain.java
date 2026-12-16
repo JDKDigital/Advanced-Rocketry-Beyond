@@ -18,8 +18,10 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -33,7 +35,6 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.Beardifier;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
@@ -99,19 +100,19 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
             ChunkGeneratorStructureState state,
             StructureManager structures,
             ChunkAccess chunk,
-            StructureTemplateManager templates) {
+            StructureTemplateManager templates,
+            ResourceKey<Level> dimension) {
         if (AdvancedRocketryConfig.generateVanillaStructures()
                 && planet.structures
                 && planet.terrain != TerrainType.SPACE)
-            super.createStructures(registries, state, structures, chunk, templates);
+            super.createStructures(registries, state, structures, chunk, templates, dimension);
     }
 
     @Override
     public CompletableFuture<ChunkAccess> createBiomes(
             RandomState random, Blender blender, StructureManager structures, ChunkAccess chunk) {
         if (planet.generationVersion >= 6 && PlanetLandforms.profile(planet).equals("fractured")) {
-            Aquifer.FluidStatus air =
-                    new Aquifer.FluidStatus(chunk.getMinBuildHeight(), Blocks.AIR.defaultBlockState());
+            Aquifer.FluidStatus air = new Aquifer.FluidStatus(chunk.getMinY(), Blocks.AIR.defaultBlockState());
             chunk.getOrCreateNoiseChunk(access -> NoiseChunk.forChunk(
                     access,
                     random,
@@ -156,10 +157,9 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
             RandomState random,
             BiomeManager biomes,
             StructureManager structures,
-            ChunkAccess chunk,
-            GenerationStep.Carving step) {
+            ChunkAccess chunk) {
         if (planet.caves && planet.terrain != TerrainType.SPACE)
-            super.applyCarvers(level, seed, random, biomes, structures, chunk, step);
+            super.applyCarvers(level, seed, random, biomes, structures, chunk);
     }
 
     @Override
@@ -188,7 +188,7 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
                 int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
                 String biome = chunk.getNoiseBiome(x >> 2, top >> 2, z >> 2)
                         .unwrapKey()
-                        .map(key -> key.location().getPath())
+                        .map(key -> key.identifier().getPath())
                         .orElse("");
                 BlockState surface =
                         switch (biome) {
@@ -211,7 +211,7 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
                                 };
                         };
                 if (surface == null) continue;
-                for (int y = top; y > top - 4 && y > chunk.getMinBuildHeight(); y--) {
+                for (int y = top; y > top - 4 && y > chunk.getMinY(); y--) {
                     pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
                     if (!chunk.getBlockState(pos).isAir())
                         chunk.setBlockState(
@@ -219,7 +219,7 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
                                 biome.equals("crystalchasms") && y < top
                                         ? Blocks.PACKED_ICE.defaultBlockState()
                                         : surface,
-                                false);
+                                3);
                 }
             }
         PlanetDecorations.generate(
@@ -243,10 +243,10 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
         Set<Holder<Biome>> biomes = new HashSet<>();
         for (LevelChunkSection section : chunk.getSections())
             section.getBiomes().getAll(biomes::add);
-        var registry = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        var registry = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
         Set<String> placed = new HashSet<>();
         for (String name : OreWorldgen.NAMES) {
-            PlacedFeature feature = registry.get(ResourceLocation.fromNamespaceAndPath(Main.MODID, name + "_ore"));
+            PlacedFeature feature = registry.getValue(Identifier.fromNamespaceAndPath(Main.MODID, name + "_ore"));
             if (feature != null
                     && biomes.stream()
                             .anyMatch(biome ->

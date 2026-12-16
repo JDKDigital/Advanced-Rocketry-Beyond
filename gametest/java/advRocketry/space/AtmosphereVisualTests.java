@@ -6,20 +6,18 @@ import advRocketry.life.OxygenBlockEntity;
 import advRocketry.life.SealedRooms;
 import advRocketry.orbit.Station;
 import advRocketry.orbit.StationLogic;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class AtmosphereVisualTests {
     @GameTest(template = "empty")
     public static void planetSnapshotContainsOnlyClientData(GameTestHelper helper) {
@@ -114,12 +112,12 @@ public final class AtmosphereVisualTests {
         station.altitude = 50;
         station.rotationAngle[1] = 30;
         long id = galaxy.newStation(station);
-        var snapshot = GalaxySync.stationSnapshot(galaxy).getCompound(Long.toString(id));
+        var snapshot = GalaxySync.stationSnapshot(galaxy).getCompoundOrEmpty(Long.toString(id));
         helper.assertTrue(
                 !snapshot.contains("structure")
                         && !snapshot.contains("fuel")
-                        && snapshot.getFloat("orbital_altitude") == 50
-                        && snapshot.getDouble("rotation_angle_y") == 30,
+                        && snapshot.getFloatOr("orbital_altitude", 0F) == 50
+                        && snapshot.getDoubleOr("rotation_angle_y", 0D) == 30,
                 "Visual packet included packed blocks or lost orbital properties");
         helper.assertTrue(
                 StationLogic.at(List.of(Station.load(snapshot)), new BlockPos(500, 120, 0)) != null

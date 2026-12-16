@@ -2,13 +2,15 @@ package advRocketry.transport;
 
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -19,11 +21,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class TransportTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void oversizedDiscoveryIsBoundedAndNeverSplits(GameTestHelper h) {
@@ -104,7 +103,7 @@ public final class TransportTests {
                         + " buffer=" + pipe.pendingEnergy + " sink=" + sink.getEnergyStored());
         var tag = pipe.saveWithoutMetadata(h.getLevel().registryAccess());
         pipe.pendingEnergy = 0;
-        pipe.loadWithComponents(tag, h.getLevel().registryAccess());
+        TagIo.load(pipe, tag, h.getLevel().registryAccess());
         sink.accepting = true;
         TransportNetworks.invalidate(h.getLevel());
         TransportNetworks.tick(pipe);
@@ -354,7 +353,7 @@ public final class TransportTests {
         pipe.modes[0] = 1;
         var tag = pipe.saveWithoutMetadata(h.getLevel().registryAccess());
         var restored = new TransportBlockEntity(pipe.getBlockPos(), pipe.getBlockState());
-        restored.loadWithComponents(tag, h.getLevel().registryAccess());
+        TagIo.load(restored, tag, h.getLevel().registryAccess());
         h.assertTrue(
                 restored.filter.is(Items.DIAMOND)
                         && restored.pendingItem.getCount() == 7
@@ -367,13 +366,13 @@ public final class TransportTests {
         player.setPos(Vec3.atCenterOf(pipe.getBlockPos()));
         var menu = new TransportMenu(0, player.getInventory(), pipe);
         menu.setCarried(new ItemStack(Items.GOLD_INGOT, 12));
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         h.assertTrue(
                 pipe.filter.is(Items.GOLD_INGOT)
                         && pipe.filter.getCount() == 1
                         && menu.getCarried().getCount() == 12,
                 "Ghost filter copies without consuming or duplicating cursor stack");
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
         h.assertTrue(menu.getCarried().getCount() == 12, "Shift click cannot extract ghost items");
         player.setPos(100000, 200, 100000);
         h.assertTrue(!menu.clickMenuButton(player, 0), "Remote menu action rejected");
@@ -389,7 +388,7 @@ public final class TransportTests {
         var tag = pipe.saveWithoutMetadata(h.getLevel().registryAccess());
         pipe.pendingFluid = FluidStack.EMPTY;
         pipe.lock = Fluids.EMPTY;
-        pipe.loadWithComponents(tag, h.getLevel().registryAccess());
+        TagIo.load(pipe, tag, h.getLevel().registryAccess());
         TransportNetworks.invalidate(h.getLevel());
         TransportNetworks.tick(pipe);
         h.assertTrue(

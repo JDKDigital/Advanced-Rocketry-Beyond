@@ -10,7 +10,7 @@ import advRocketry.rocket.InfrastructureRedstone;
 import advRocketry.rocket.RocketMonitoringMenu;
 import advRocketry.util.Texts;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,9 +19,7 @@ public final class RocketMonitoringScreen extends ModContainerScreen<RocketMonit
     private Button launch, redstone;
 
     public RocketMonitoringScreen(RocketMonitoringMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 226;
-        imageHeight = 210;
+        super(menu, inventory, title, 226, 210);
     }
 
     private Component redstoneLabel() {
@@ -54,12 +52,12 @@ public final class RocketMonitoringScreen extends ModContainerScreen<RocketMonit
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         String state = menu.value(7) != 0
                 ? "gui.adv_rocketry.rocket_monitoring.mission_in_progress"

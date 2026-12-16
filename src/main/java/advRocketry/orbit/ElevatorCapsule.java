@@ -5,6 +5,7 @@ package advRocketry.orbit;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.util.ServerDrivenEntity;
+import advRocketry.util.TagIo;
 import advRocketry.util.TicketedTransit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -12,15 +13,19 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -50,7 +55,7 @@ public final class ElevatorCapsule extends ServerDrivenEntity {
     }
 
     public void depart(OrbitalBlockEntity target) {
-        targetDimension = target.getLevel().dimension().location().toString();
+        targetDimension = target.getLevel().dimension().identifier().toString();
         targetPosition = target.getBlockPos().asLong();
         sourcePosition = target.elevatorPosition;
         phase = 1;
@@ -80,6 +85,11 @@ public final class ElevatorCapsule extends ServerDrivenEntity {
 
     public static void serverStopped(ServerStoppedEvent event) {
         TRANSIT.clear();
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
@@ -131,7 +141,7 @@ public final class ElevatorCapsule extends ServerDrivenEntity {
     }
 
     private void handoff(ServerLevel source) {
-        ResourceLocation id = ResourceLocation.tryParse(targetDimension);
+        Identifier id = Identifier.tryParse(targetDimension);
         ServerLevel destination =
                 id == null ? null : source.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
         BlockPos anchor = BlockPos.of(targetPosition);
@@ -148,7 +158,8 @@ public final class ElevatorCapsule extends ServerDrivenEntity {
             discard();
             return;
         }
-        ElevatorCapsule arriving = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(destination);
+        ElevatorCapsule arriving =
+                OrbitalRegistry.ELEVATOR_CAPSULE.get().create(destination, EntitySpawnReason.TRIGGERED);
         if (arriving == null) return;
         double startY = destination.dimension() == OrbitalRegistry.SPACE_DIMENSION ? 10 : 1000;
         BlockPos tether = SpaceElevatorLogic.tetherBase(controller);
@@ -164,20 +175,26 @@ public final class ElevatorCapsule extends ServerDrivenEntity {
         for (Entity passenger : getPassengers()) {
             passenger.stopRiding();
             if (!(passenger instanceof ServerPlayer player)) continue;
-            Entity moved = player.changeDimension(new DimensionTransition(
+            Entity moved = player.teleport(new TeleportTransition(
                     destination,
                     new Vec3(arriving.getX(), startY + .25, arriving.getZ()),
                     Vec3.ZERO,
                     player.getYRot(),
                     player.getXRot(),
-                    DimensionTransition.PLACE_PORTAL_TICKET));
-            if (moved != null) moved.startRiding(arriving, true);
+                    TeleportTransition.PLACE_PORTAL_TICKET));
+            if (moved != null) moved.startRiding(arriving, true, true);
         }
         discard();
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
+        var tag = new CompoundTag();
+        saveTag(tag);
+        output.store(tag);
+    }
+
+    private void saveTag(CompoundTag tag) {
         tag.putString("target_dimension", targetDimension);
         tag.putLong("target_position", targetPosition);
         tag.putLong("source_position", sourcePosition);
@@ -186,12 +203,16 @@ public final class ElevatorCapsule extends ServerDrivenEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        targetDimension = tag.getString("target_dimension");
-        targetPosition = tag.getLong("target_position");
-        sourcePosition = tag.getLong("source_position");
-        phase = tag.getInt("phase");
+    protected void readAdditionalSaveData(ValueInput input) {
+        loadTag(TagIo.read(input));
+    }
+
+    private void loadTag(CompoundTag tag) {
+        targetDimension = tag.getStringOr("target_dimension", "");
+        targetPosition = tag.getLongOr("target_position", 0L);
+        sourcePosition = tag.getLongOr("source_position", 0L);
+        phase = tag.getIntOr("phase", 0);
         entityData.set(MOTION, phase);
-        idleTicks = tag.getInt("idle_ticks");
+        idleTicks = tag.getIntOr("idle_ticks", 0);
     }
 }

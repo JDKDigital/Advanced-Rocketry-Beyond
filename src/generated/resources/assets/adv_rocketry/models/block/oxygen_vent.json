@@ -2,6 +2,7 @@
   "parent": "minecraft:block/cube_all",
   "loader": "adv_rocketry:connected",
   "textures": {
+    "all": "adv_rocketry:block/ctm/oxygen_vent/base",
     "base": "adv_rocketry:block/ctm/oxygen_vent/base",
     "center": "adv_rocketry:block/ctm/oxygen_vent/center",
     "corner": "adv_rocketry:block/ctm/oxygen_vent/corner",

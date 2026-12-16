@@ -4,7 +4,7 @@
   "fluid_inputs": [
     {
       "amount": 1000,
-      "fluid": "adv_rocketry:liquid_methane"
+      "ingredient": "adv_rocketry:liquid_methane"
     }
   ],
   "fluid_outputs": [

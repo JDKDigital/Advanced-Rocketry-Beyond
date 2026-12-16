@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ores/iridium"
+      "ingredient": "#c:ores/iridium"
     }
   ],
   "machine": "plate_press",

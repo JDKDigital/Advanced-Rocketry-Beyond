@@ -459,7 +459,7 @@ final class ModLanguage extends LanguageProvider {
 
     private void addKey() {
         add("key.adv_rocketry.toggle_jetpack", "Toggle Jetpack");
-        add("key.categories.adv_rocketry", "Advanced Rocketry");
+        add("key.category.adv_rocketry.main", "Advanced Rocketry");
         add("key.adv_rocketry.rcs", "Toggle Rocket RCS");
         add("key.adv_rocketry.space_down", "Descend in Space Flight");
         add("key.adv_rocketry.hovercraft_up", "Ascend in Hovercraft");
@@ -1343,10 +1343,10 @@ final class ModLanguage extends LanguageProvider {
         subtitles.put("railgunbang", "Railgun fires");
         subtitles.put("rollingmachine", "Rolling machine presses");
         for (SoundEvent event : BuiltInRegistries.SOUND_EVENT) {
-            if (!event.getLocation().getNamespace().equals(Main.MODID)) continue;
-            String text = subtitles.get(event.getLocation().getPath());
-            if (text == null) throw new IllegalStateException("No subtitle for sound " + event.getLocation());
-            add("subtitles." + Main.MODID + "." + event.getLocation().getPath(), text);
+            if (!event.location().getNamespace().equals(Main.MODID)) continue;
+            String text = subtitles.get(event.location().getPath());
+            if (text == null) throw new IllegalStateException("No subtitle for sound " + event.location());
+            add("subtitles." + Main.MODID + "." + event.location().getPath(), text);
         }
     }
 

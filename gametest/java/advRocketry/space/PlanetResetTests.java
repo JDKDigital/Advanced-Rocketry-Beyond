@@ -2,15 +2,13 @@ package advRocketry.space;
 
 import advRocketry.orbit.Satellite;
 import advRocketry.orbit.Station;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.Map;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.resources.Identifier;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class PlanetResetTests {
     @GameTest(template = "empty")
     public static void definitionResetKeepsInfrastructure(GameTestHelper helper) {
@@ -51,7 +49,7 @@ public final class PlanetResetTests {
         helper.assertTrue(
                 galaxy.planets.get(2).name.equals("After")
                         && galaxy.planets.get(3).name.equals("Early")
-                        && galaxy.planets.get(2).dimension.equals(ResourceLocation.parse("test:after")),
+                        && galaxy.planets.get(2).dimension.equals(Identifier.parse("test:after")),
                 "A new definition renumbered an existing planet");
         helper.assertTrue(
                 galaxy.stations.get(7L) == station

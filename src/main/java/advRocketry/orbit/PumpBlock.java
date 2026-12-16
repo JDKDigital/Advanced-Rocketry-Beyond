@@ -26,7 +26,7 @@ public final class PumpBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == OrbitalRegistry.PUMP_ENTITY.get()
+        return !level.isClientSide() && type == OrbitalRegistry.PUMP_ENTITY.get()
                 ? (world, pos, blockState, entity) -> ((PumpBlockEntity) entity).tick()
                 : null;
     }

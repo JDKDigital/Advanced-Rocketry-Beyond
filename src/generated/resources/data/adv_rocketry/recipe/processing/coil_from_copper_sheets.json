@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 8,
-      "tag": "c:sheets/copper"
+      "ingredient": "#c:sheets/copper"
     }
   ],
   "machine": "rolling_machine",

@@ -7,17 +7,17 @@ import advRocketry.rocket.RocketBlockEntity;
 import advRocketry.rocket.RocketPartBlock;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.Texts;
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -28,29 +28,34 @@ public final class StationChipItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
         long id = StationLink.read(stack);
-        tooltip.add(
+        tooltip.accept(
                 id > 0
                         ? Texts.translate("message.adv_rocketry.station_chip.station", id)
                         : Component.translatable("message.adv_rocketry.station_chip.unprogrammed"));
-        tooltip.add(
+        tooltip.accept(
                 Component.translatable("message.adv_rocketry.station_chip.crouch_use_to_manage_return_destinations"));
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         var chip = player.getItemInHand(hand);
-        if (!player.isShiftKeyDown()) return InteractionResultHolder.pass(chip);
+        if (!player.isShiftKeyDown()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer) StationChipMenu.open(serverPlayer, hand);
-        return InteractionResultHolder.sidedSuccess(chip, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
             if (context.getPlayer() instanceof ServerPlayer player) StationChipMenu.open(player, context.getHand());
-            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return useOn(context);
     }
@@ -66,10 +71,8 @@ public final class StationChipItem extends Item {
             if (StationLogic.destination(galaxy, source, id) == null) {
                 if (context.getPlayer() != null)
                     context.getPlayer()
-                            .displayClientMessage(
-                                    Component.translatable(
-                                            "message.adv_rocketry.station_chip.this_station_is_not_deployed_in"),
-                                    true);
+                            .sendOverlayMessage(Component.translatable(
+                                    "message.adv_rocketry.station_chip.this_station_is_not_deployed_in"));
                 return InteractionResult.FAIL;
             }
             guidance.stationId = id;
@@ -78,9 +81,9 @@ public final class StationChipItem extends Item {
             level.sendBlockUpdated(guidance.getBlockPos(), guidance.getBlockState(), guidance.getBlockState(), 3);
             if (context.getPlayer() != null)
                 context.getPlayer()
-                        .displayClientMessage(
-                                Texts.translate("message.adv_rocketry.station_chip.guidance_set_to_station", id), true);
+                        .sendOverlayMessage(
+                                Texts.translate("message.adv_rocketry.station_chip.guidance_set_to_station", id));
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

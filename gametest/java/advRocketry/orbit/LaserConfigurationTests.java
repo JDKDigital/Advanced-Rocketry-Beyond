@@ -3,18 +3,17 @@ package advRocketry.orbit;
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.ModTags;
 import advRocketry.space.Planet;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.util.IdOrTag;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class LaserConfigurationTests {
     @SuppressWarnings("unchecked")
     private static <T> ModConfigSpec.ConfigValue<T> setting(String name) throws Exception {
@@ -55,7 +54,7 @@ public final class LaserConfigurationTests {
             terrain.set(false);
             controller = new OrbitalBlockEntity(
                     BlockPos.ZERO, OrbitalRegistry.ORBITAL_LASER.get().defaultBlockState());
-            controller.loadWithComponents(saved, helper.getLevel().registryAccess());
+            TagIo.load(controller, saved, helper.getLevel().registryAccess());
             helper.assertTrue(controller.laser.terrain, "Changed default overwrote saved drill mode");
         } finally {
             terrain.set(oldTerrain);

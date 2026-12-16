@@ -14,20 +14,20 @@ import advRocketry.util.ComponentText;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-enum MachineStatusProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+enum MachineStatusProvider implements IServerDataProvider<BlockAccessor> {
     INSTANCE;
 
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Main.MODID, "machine_status");
+    private static final Identifier ID = Identifier.fromNamespaceAndPath(Main.MODID, "machine_status");
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return ID;
     }
 
@@ -36,7 +36,7 @@ enum MachineStatusProvider implements IBlockComponentProvider, IServerDataProvid
         var registries = accessor.getLevel().registryAccess();
         switch (accessor.getBlockEntity()) {
             case OrbitalBlockEntity orbital -> {
-                data.putString("status", Component.Serializer.toJson(orbital.status, registries));
+                data.putString("status", ComponentText.write(orbital.status, registries));
                 if (orbital.warpController()) {
                     var station = StationLogic.at(accessor.getLevel(), accessor.getPosition());
                     if (station != null && station.inWarp()) {
@@ -45,7 +45,7 @@ enum MachineStatusProvider implements IBlockComponentProvider, IServerDataProvid
                                 .get(station.warpDestination);
                         data.putString(
                                 "status",
-                                Component.Serializer.toJson(
+                                ComponentText.write(
                                         Component.translatable(
                                                 "jade.adv_rocketry.warp_transit", target == null ? "?" : target.name),
                                         registries));
@@ -60,7 +60,7 @@ enum MachineStatusProvider implements IBlockComponentProvider, IServerDataProvid
                                 .get(station.orbitPlanet);
                         data.putString(
                                 "status",
-                                Component.Serializer.toJson(
+                                ComponentText.write(
                                         Component.translatable(
                                                 "jade.adv_rocketry.orbiting", orbit == null ? "?" : orbit.name),
                                         registries));
@@ -72,7 +72,7 @@ enum MachineStatusProvider implements IBlockComponentProvider, IServerDataProvid
                 }
             }
             case RocketBlockEntity rocket -> {
-                data.putString("status", Component.Serializer.toJson(rocket.status, registries));
+                data.putString("status", ComponentText.write(rocket.status, registries));
                 if (rocket.buildTotal > 0 && rocket.buildRemaining > 0)
                     data.putInt("progress", 100 * (rocket.buildTotal - rocket.buildRemaining) / rocket.buildTotal);
             }
@@ -92,28 +92,38 @@ enum MachineStatusProvider implements IBlockComponentProvider, IServerDataProvid
         }
     }
 
-    @Override
-    public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        CompoundTag data = accessor.getServerData();
-        var registries = accessor.getLevel().registryAccess();
-        if (data.contains("formed") && !data.getBoolean("formed"))
-            tooltip.add(Component.translatable("jade.adv_rocketry.unformed"));
-        if (data.contains("status") && !data.getString("status").isEmpty())
-            tooltip.add(ComponentText.read(data.getString("status"), registries));
-        if (data.contains("running"))
-            tooltip.add(Component.translatable(
-                    data.getBoolean("running") ? "jade.adv_rocketry.running" : "jade.adv_rocketry.idle"));
-        if (data.contains("progress"))
-            tooltip.add(Component.translatable("jade.adv_rocketry.progress", data.getInt("progress")));
-        if (data.contains("room")) tooltip.add(Component.translatable("jade.adv_rocketry.room", data.getInt("room")));
-        if (data.contains("leak")) {
-            BlockPos leak = BlockPos.of(data.getLong("leak"));
-            tooltip.add(Component.translatable("jade.adv_rocketry.leak", leak.getX(), leak.getY(), leak.getZ()));
+    enum Client implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public Identifier getUid() {
+            return MachineStatusProvider.INSTANCE.getUid();
         }
-        if (data.contains("dilithium"))
-            tooltip.add(Component.translatable("jade.adv_rocketry.dilithium", data.getInt("dilithium")));
-        if (data.contains("warp_fuel"))
-            tooltip.add(Component.translatable(
-                    "jade.adv_rocketry.warp_fuel", data.getInt("warp_fuel"), WarpCoreLogic.MAX_FUEL));
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag data = accessor.getServerData();
+            var registries = accessor.getLevel().registryAccess();
+            if (data.contains("formed") && !data.getBooleanOr("formed", false))
+                tooltip.add(Component.translatable("jade.adv_rocketry.unformed"));
+            if (data.contains("status") && !data.getStringOr("status", "").isEmpty())
+                tooltip.add(ComponentText.read(data.getStringOr("status", ""), registries));
+            if (data.contains("running"))
+                tooltip.add(Component.translatable(
+                        data.getBooleanOr("running", false) ? "jade.adv_rocketry.running" : "jade.adv_rocketry.idle"));
+            if (data.contains("progress"))
+                tooltip.add(Component.translatable("jade.adv_rocketry.progress", data.getIntOr("progress", 0)));
+            if (data.contains("room"))
+                tooltip.add(Component.translatable("jade.adv_rocketry.room", data.getIntOr("room", 0)));
+            if (data.contains("leak")) {
+                BlockPos leak = BlockPos.of(data.getLongOr("leak", 0L));
+                tooltip.add(Component.translatable("jade.adv_rocketry.leak", leak.getX(), leak.getY(), leak.getZ()));
+            }
+            if (data.contains("dilithium"))
+                tooltip.add(Component.translatable("jade.adv_rocketry.dilithium", data.getIntOr("dilithium", 0)));
+            if (data.contains("warp_fuel"))
+                tooltip.add(Component.translatable(
+                        "jade.adv_rocketry.warp_fuel", data.getIntOr("warp_fuel", 0), WarpCoreLogic.MAX_FUEL));
+        }
     }
 }

@@ -6,8 +6,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -89,7 +89,7 @@ public final class DataMaps {
     private DataMaps() {}
 
     private static <R, T> DataMapType<R, T> type(String name, ResourceKey<Registry<R>> registry, Codec<T> codec) {
-        return DataMapType.builder(ResourceLocation.fromNamespaceAndPath(Main.MODID, name), registry, codec)
+        return DataMapType.builder(Identifier.fromNamespaceAndPath(Main.MODID, name), registry, codec)
                 .synced(codec, false)
                 .build();
     }

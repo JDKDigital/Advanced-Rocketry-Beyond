@@ -8,6 +8,7 @@ import advRocketry.DataMaps;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
+import advRocketry.util.TagIo;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -24,7 +25,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class ProcessingBlockEntity extends MultiblockMachine implements MenuProvider {
     private ArmorSealingRecipe activeSealing;
     private ItemStack sealingInput = ItemStack.EMPTY;
-    private ResourceLocation recipeId;
+    private Identifier recipeId;
     private ProcessingRecipe dynamicRecipe;
     private ProcessingRecipe.Rolled pendingOutputs = ProcessingRecipe.Rolled.EMPTY;
     private int progress;
@@ -58,6 +58,12 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         return running;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        unform();
+    }
+
     public int progressTicks() {
         return progress;
     }
@@ -67,19 +73,20 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
     }
 
     public ItemStack displayedOutput() {
-        if (level != null && level.isClientSide) return syncedOutput;
+        if (level != null && level.isClientSide()) return syncedOutput;
         return pendingOutputs.items().isEmpty()
                 ? ItemStack.EMPTY
                 : pendingOutputs.items().getFirst().copy();
     }
 
     public ItemStack displayedInput() {
-        if (level != null && level.isClientSide) return syncedInput;
+        if (level != null && level.isClientSide()) return syncedInput;
         ProcessingRecipe recipe = currentRecipe();
         if (recipe == null) return ItemStack.EMPTY;
         List<SizedIngredient> shown = new ArrayList<>(recipe.inputs());
         shown.addAll(recipe.catalysts());
-        for (var input : shown) for (ItemStack stack : input.getItems()) if (!stack.isEmpty()) return stack.copy();
+        for (var input : shown)
+            for (ItemStack stack : ProcessingRecipes.stacks(input)) if (!stack.isEmpty()) return stack.copy();
         return ItemStack.EMPTY;
     }
 
@@ -108,7 +115,7 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
     }
 
     public void tick() {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             if (level.getGameTime() % 4 == 0) FormedMachineParts.update(this);
             if (running && progress < duration) progress++;
             ProcessingRegistry.clientMachineTick.accept(this);
@@ -126,8 +133,7 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
 
     private ProcessingRecipe currentRecipe() {
         if (recipeId == null) return AdvancedRocketryConfig.makeMaterialsForOtherMods() ? dynamicRecipe : null;
-        return level.getRecipeManager()
-                .byKey(recipeId)
+        return ProcessingRecipes.byId(level, recipeId)
                 .map(RecipeHolder::value)
                 .filter(recipe -> recipe instanceof ProcessingRecipe)
                 .map(recipe -> (ProcessingRecipe) recipe)
@@ -151,11 +157,11 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         if (recipe == null) {
             if (level.getGameTime() % 20 != 0) return;
             RecipeHolder<ProcessingRecipe> holder = ProcessingRecipe.select(
-                    level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get()), input(), level);
+                    ProcessingRecipes.all(level, ProcessingRegistry.RECIPE_TYPE.get()), input(), level);
             if (holder != null) {
                 recipe = holder.value();
-                recipeId = holder.id();
-                pendingOutputs = recipe.roll(level.random);
+                recipeId = holder.id().identifier();
+                pendingOutputs = recipe.roll(level.getRandom());
                 duration = modifiedDuration(recipe);
                 renderChanged = true;
                 setChanged();
@@ -168,7 +174,7 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
                         if (candidate == null || !candidate.matches(input(), level)) continue;
                         dynamicRecipe = candidate;
                         recipe = candidate;
-                        pendingOutputs = candidate.roll(level.random);
+                        pendingOutputs = candidate.roll(level.getRandom());
                         duration = modifiedDuration(candidate);
                         renderChanged = true;
                         setChanged();
@@ -250,7 +256,7 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
             activeSealing = recipe;
             sealingInput = armor.copyWithCount(1);
         }
-        ItemStack sealed = recipe.assemble(new SingleRecipeInput(armor), level.registryAccess());
+        ItemStack sealed = recipe.sealed(level.registryAccess(), armor);
         updateDuration(new ProcessingRecipe(
                 MachineType.CHEMICAL_REACTOR, recipe.ticks(), recipe.energy(), List.of(), List.of(), List.of()));
         if (!OutputSimulation.canInsertAllItems(
@@ -384,8 +390,8 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         if (recipeId != null) tag.putString("processing_recipe", recipeId.toString());
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
         if (recipeId != null || dynamicRecipe != null)
@@ -404,10 +410,10 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
         recipeId = tag.contains("processing_recipe")
-                ? ResourceLocation.tryParse(tag.getString("processing_recipe"))
+                ? Identifier.tryParse(tag.getStringOr("processing_recipe", ""))
                 : null;
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
         dynamicRecipe = tag.contains("dynamic_processing_recipe")
@@ -416,17 +422,17 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
                         .result()
                         .orElse(null)
                 : null;
-        progress = Math.max(0, tag.getInt("processing_progress"));
-        duration = Math.max(1, tag.getInt("processing_duration"));
-        running = tag.getBoolean("processing_running");
+        progress = Math.max(0, tag.getIntOr("processing_progress", 0));
+        duration = Math.max(1, tag.getIntOr("processing_duration", 0));
+        running = tag.getBooleanOr("processing_running", false);
         pendingOutputs = tag.contains("processing_outputs")
                 ? ProcessingRecipe.Rolled.CODEC
                         .parse(ops, tag.get("processing_outputs"))
                         .result()
                         .orElse(ProcessingRecipe.Rolled.EMPTY)
                 : ProcessingRecipe.Rolled.EMPTY;
-        syncedInput = ItemStack.parseOptional(registries, tag.getCompound("display_input"));
-        syncedOutput = ItemStack.parseOptional(registries, tag.getCompound("display_output"));
+        syncedInput = TagIo.item(registries, tag.getCompoundOrEmpty("display_input"));
+        syncedOutput = TagIo.item(registries, tag.getCompoundOrEmpty("display_output"));
     }
 
     @Override
@@ -436,9 +442,9 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         tag.putInt("processing_duration", duration);
         tag.putBoolean("processing_running", running);
         ItemStack input = displayedInput();
-        if (!input.isEmpty()) tag.put("display_input", input.save(registries));
+        if (!input.isEmpty()) tag.put("display_input", TagIo.save(input, registries));
         ItemStack output = displayedOutput();
-        if (!output.isEmpty()) tag.put("display_output", output.save(registries));
+        if (!output.isEmpty()) tag.put("display_output", TagIo.save(output, registries));
         return tag;
     }
 

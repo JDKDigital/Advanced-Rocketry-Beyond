@@ -40,7 +40,7 @@ public final class BlackHoleGeneratorLogic {
     }
 
     private static int burnTime(ItemStack stack) {
-        DataMaps.BlackHoleFuel fuel = stack.getItemHolder().getData(DataMaps.BLACK_HOLE_FUEL);
+        DataMaps.BlackHoleFuel fuel = stack.typeHolder().getData(DataMaps.BLACK_HOLE_FUEL);
         return fuel == null ? AdvancedRocketryConfig.blackHoleDefaultBurnTime() : fuel.burnTime();
     }
 

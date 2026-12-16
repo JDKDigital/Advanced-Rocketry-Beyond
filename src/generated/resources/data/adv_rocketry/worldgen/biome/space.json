@@ -1,14 +1,16 @@
 {
-  "carvers": {},
+  "attributes": {
+    "minecraft:visual/fog_color": "#000000",
+    "minecraft:visual/sky_color": "#000000",
+    "minecraft:visual/water_fog_color": "#050533"
+  },
+  "carvers": [],
   "creature_spawn_probability": 0.0,
   "downfall": 0.0,
   "effects": {
-    "fog_color": 0,
-    "foliage_color": 0,
-    "grass_color": 0,
-    "sky_color": 0,
-    "water_color": 4159204,
-    "water_fog_color": 329011
+    "foliage_color": "#000000",
+    "grass_color": "#000000",
+    "water_color": "#3f76e4"
   },
   "features": [],
   "has_precipitation": false,

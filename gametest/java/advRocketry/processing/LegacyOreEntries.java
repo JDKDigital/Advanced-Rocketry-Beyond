@@ -4,7 +4,7 @@
 package advRocketry.processing;
 
 import java.util.Locale;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Original ore dictionary names resolved through the native common material tags. */
 public final class LegacyOreEntries {
@@ -28,7 +28,7 @@ public final class LegacyOreEntries {
 
     private LegacyOreEntries() {}
 
-    public static ResourceLocation oreDictionary(String name) {
+    public static Identifier oreDictionary(String name) {
         String special =
                 switch (name) {
                     case "itemBattery" -> "c:batteries";
@@ -42,13 +42,13 @@ public final class LegacyOreEntries {
                     case "oreRutile" -> "c:ores/titanium";
                     default -> null;
                 };
-        if (special != null) return ResourceLocation.parse(special);
+        if (special != null) return Identifier.parse(special);
         for (String[] prefix : PREFIXES)
             if (name.startsWith(prefix[0]) && name.length() > prefix[0].length()) {
                 String material = name.substring(prefix[0].length())
                         .replaceAll("([a-z0-9])([A-Z])", "$1_$2")
                         .toLowerCase(Locale.ROOT);
-                return ResourceLocation.fromNamespaceAndPath("c", prefix[1] + "/" + material);
+                return Identifier.fromNamespaceAndPath("c", prefix[1] + "/" + material);
             }
         return null;
     }

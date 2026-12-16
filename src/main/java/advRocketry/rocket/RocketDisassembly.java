@@ -1,5 +1,7 @@
 package advRocketry.rocket;
 
+import advRocketry.util.HandlerBridge;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -9,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -81,12 +82,13 @@ final class RocketDisassembly {
             level.setBlock(position, cell.state(), 2);
             var entity = level.getBlockEntity(position);
             if (entity != null) {
-                entity.loadWithComponents(cell.data(), rocket.registryAccess());
+                TagIo.load(entity, cell.data(), rocket.registryAccess());
                 if (entity instanceof RocketBlockEntity component
                         && cell.state().getBlock() instanceof RocketPartBlock part
                         && part.kind == RocketPartBlock.Kind.TANK) {
                     int amount = Math.min(perTank, primary);
-                    component.tank.setFluid(new FluidStack(BuiltInRegistries.FLUID.get(rocket.primaryFluid), amount));
+                    component.tank.setFluid(
+                            new FluidStack(BuiltInRegistries.FLUID.getValue(rocket.primaryFluid), amount));
                     primary -= amount;
                 }
                 entity.setChanged();
@@ -96,7 +98,7 @@ final class RocketDisassembly {
             ItemStack remaining = cargo.copy();
             for (var cell : rocket.structure.cells) {
                 BlockPos position = origin.offset(cell.position());
-                var handler = level.getCapability(Capabilities.ItemHandler.BLOCK, position, null);
+                var handler = HandlerBridge.itemAt(level, position, null);
                 if (handler == null) continue;
                 for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++)
                     remaining = handler.insertItem(slot, remaining, false);
@@ -108,6 +110,6 @@ final class RocketDisassembly {
     }
 
     static void refuseDisassembly(@Nullable Player player, Component message) {
-        if (player != null) player.displayClientMessage(message, true);
+        if (player != null) player.sendOverlayMessage(message);
     }
 }

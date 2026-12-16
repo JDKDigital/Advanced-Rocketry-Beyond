@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "d": {
-      "tag": "c:gems/diamond"
-    },
-    "i": {
-      "tag": "c:rods/iron"
-    },
-    "m": {
-      "tag": "adv_rocketry:motors"
-    },
-    "p": {
-      "tag": "c:plates/aluminum"
-    },
-    "t": {
-      "tag": "c:rods/titanium"
-    }
+    "d": "#c:gems/diamond",
+    "i": "#c:rods/iron",
+    "m": "#adv_rocketry:motors",
+    "p": "#c:plates/aluminum",
+    "t": "#c:rods/titanium"
   },
   "pattern": [
     " pt",
@@ -24,7 +14,6 @@
     "di "
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:jackhammer"
   }
 }

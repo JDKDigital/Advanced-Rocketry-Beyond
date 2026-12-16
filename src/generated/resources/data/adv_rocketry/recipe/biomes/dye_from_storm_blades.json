@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:storm_blades"
-    }
+    "adv_rocketry:storm_blades"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:light_gray_dye"
   }
 }

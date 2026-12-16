@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:alien_log"
+      "ingredient": "adv_rocketry:alien_log"
     }
   ],
   "machine": "cutting_machine",

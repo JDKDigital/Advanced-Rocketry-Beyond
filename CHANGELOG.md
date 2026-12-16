@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.4 for Minecraft 26.1.2
+
+- Ported to Minecraft 26.1.2 on NeoForge 26.1.2. It needs Java 25.
+- Recipe JSON follows the 26.1 ingredient format. Item inputs and catalysts are written as `{ "ingredient": "minecraft:redstone_block", "count": 1 }`, and fluid inputs and generator fuels as `{ "ingredient": "minecraft:lava", "amount": 1000 }`. A tag is the same field with a `#` prefix, for example `"#c:water"`. Datapacks written for 1.21.1 with `item`, `fluid` or `tag` fields need updating.
+- Each planet keeps its own day length through a world clock. The mod ships 32 clocks, so a 33rd planet loaded in the same session shares a clock with an earlier one.
+- Galaxy data is saved to `data/adv_rocketry/galaxy.dat`. A world from 1.21.1 has its old file copied there the first time it loads.
+- Chunks kept loaded by rockets and machines in a 1.21.1 world are not carried over. A machine or vehicle gets its ticket back the next time its chunk is loaded.
+
 ## 1.1.4
 
 - When more than one recipe can run on the items in a machine, it runs the one that uses the most of them. A recipe needing a single item no longer takes that item from the inputs of a larger recipe, such as a datapack Formation Core recipe on the Precision Laser Etcher losing its Certus Quartz to the Printed Calculation Processor.

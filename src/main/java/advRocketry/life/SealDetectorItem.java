@@ -19,10 +19,9 @@ public final class SealDetectorItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() instanceof ServerPlayer player) {
             boolean sealed = SealedRooms.seals(context.getLevel(), context.getClickedPos());
-            player.displayClientMessage(
-                    Component.translatable(sealed ? "message.adv_rocketry.sealed" : "message.adv_rocketry.unsealed"),
-                    true);
+            player.sendOverlayMessage(
+                    Component.translatable(sealed ? "message.adv_rocketry.sealed" : "message.adv_rocketry.unsealed"));
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

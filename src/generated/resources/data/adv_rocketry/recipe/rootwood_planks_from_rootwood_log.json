@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:rootwood_log"
-    }
+    "adv_rocketry:rootwood_log"
   ],
   "result": {
     "count": 4,

@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -31,7 +31,7 @@ public final class TicketedTransit<T extends Entity> {
     private final BooleanSupplier enabled;
 
     public TicketedTransit(String name, Predicate<T> moving, BooleanSupplier enabled) {
-        this.tickets = new TicketController(ResourceLocation.fromNamespaceAndPath(Main.MODID, name), this::restore);
+        this.tickets = new TicketController(Identifier.fromNamespaceAndPath(Main.MODID, name), this::restore);
         this.moving = moving;
         this.enabled = enabled;
     }
@@ -48,9 +48,9 @@ public final class TicketedTransit<T extends Entity> {
                 helper.removeAllTickets(id);
                 return;
             }
-            saved.nonTicking().forEach((long chunk) -> helper.removeTicket(id, chunk, false));
+            saved.naturalSpawning().forEach((long chunk) -> helper.removeTicket(id, chunk, true));
             Set<ChunkPos> chunks = new HashSet<>();
-            saved.ticking().forEach((long chunk) -> chunks.add(new ChunkPos(chunk)));
+            saved.normal().forEach((long chunk) -> chunks.add(ChunkPos.unpack(chunk)));
             recovered.computeIfAbsent(level, ignored -> new HashMap<>()).put(id, chunks);
         });
     }
@@ -58,7 +58,8 @@ public final class TicketedTransit<T extends Entity> {
     private void releaseRecovered(ServerLevel level, UUID id) {
         var saved = recovered.get(level);
         var chunks = saved == null ? null : saved.remove(id);
-        if (chunks != null) for (ChunkPos chunk : chunks) tickets.forceChunk(level, id, chunk.x, chunk.z, false, true);
+        if (chunks != null)
+            for (ChunkPos chunk : chunks) tickets.forceChunk(level, id, chunk.x(), chunk.z(), false, false);
     }
 
     public Tracker track(T entity) {
@@ -131,18 +132,18 @@ public final class TicketedTransit<T extends Entity> {
         public void update() {
             if (!(entity.level() instanceof ServerLevel level)) return;
             ChunkPos current = enabled.getAsBoolean() && !entity.isRemoved() && moving.test(entity)
-                    ? new ChunkPos(entity.blockPosition())
+                    ? ChunkPos.containing(entity.blockPosition())
                     : null;
             if (current != null && current.equals(chunk) && ticketLevel == level) return;
             release();
             chunk = current;
             ticketLevel = level;
-            if (current != null) tickets.forceChunk(level, entity.getUUID(), current.x, current.z, true, true);
+            if (current != null) tickets.forceChunk(level, entity.getUUID(), current.x(), current.z(), true, false);
         }
 
         public void release() {
             if (chunk != null && ticketLevel != null)
-                tickets.forceChunk(ticketLevel, entity.getUUID(), chunk.x, chunk.z, false, true);
+                tickets.forceChunk(ticketLevel, entity.getUUID(), chunk.x(), chunk.z(), false, false);
             chunk = null;
             ticketLevel = null;
         }

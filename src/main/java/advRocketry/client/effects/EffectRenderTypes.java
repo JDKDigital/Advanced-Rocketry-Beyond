@@ -1,88 +1,45 @@
 package advRocketry.client.effects;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.OutputTarget;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 /** Shared glow and translucent surfaces, with depth-aware Fabulous compositing. */
-public final class EffectRenderTypes extends RenderType {
-    public static final RenderType GLOW = create(
+public final class EffectRenderTypes {
+    private static final Identifier WHITE = Identifier.fromNamespaceAndPath("neoforge", "textures/white.png");
+
+    public static final RenderType GLOW = RenderType.create(
             "adv_rocketry_effect_glow",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS,
-            1536,
-            false,
-            true,
-            CompositeState.builder()
-                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
-                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
-                    .setCullState(NO_CULL)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .createCompositeState(false));
+            RenderSetup.builder(EffectPipelines.GLOW).createRenderSetup());
 
-    /** Entity translucency target carries depth into Fabulous compositing behind water and glass. */
-    public static final RenderType EMISSIVE = surface("adv_rocketry_emissive", true);
+    public static final RenderType EMISSIVE = RenderType.create(
+            "adv_rocketry_emissive",
+            RenderSetup.builder(EffectPipelines.EMISSIVE)
+                    .withTexture("Sampler0", WHITE)
+                    .useOverlay()
+                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .createRenderSetup());
 
-    public static final RenderType SMOKE = surface("adv_rocketry_smoke_compatible", false);
+    public static final RenderType SMOKE = RenderType.create(
+            "adv_rocketry_smoke_compatible",
+            RenderSetup.builder(EffectPipelines.SURFACE)
+                    .withTexture("Sampler0", WHITE)
+                    .useLightmap()
+                    .useOverlay()
+                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .createRenderSetup());
 
-    private static RenderType surface(String name, boolean emissive) {
-        return create(
-                name,
-                DefaultVertexFormat.NEW_ENTITY,
-                VertexFormat.Mode.QUADS,
-                1536,
-                true,
-                true,
-                CompositeState.builder()
-                        .setShaderState(
-                                emissive
-                                        ? RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER
-                                        : RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                        .setLightmapState(emissive ? NO_LIGHTMAP : LIGHTMAP)
-                        .setTextureState(new TextureStateShard(
-                                ResourceLocation.fromNamespaceAndPath("neoforge", "textures/white.png"), false, false))
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setCullState(NO_CULL)
-                        .setOverlayState(OVERLAY)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setOutputState(ITEM_ENTITY_TARGET)
-                        .createCompositeState(false));
-    }
+    private EffectRenderTypes() {}
 
-    /** Containment glass must not occlude deferred emissive geometry inside its chamber. */
-    public static RenderType containmentGlass(ResourceLocation texture) {
-        return create(
+    public static RenderType containmentGlass(Identifier texture) {
+        return RenderType.create(
                 "adv_rocketry_containment_glass",
-                DefaultVertexFormat.NEW_ENTITY,
-                VertexFormat.Mode.QUADS,
-                1536,
-                true,
-                true,
-                CompositeState.builder()
-                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                        .setLightmapState(LIGHTMAP)
-                        .setTextureState(new TextureStateShard(texture, false, false))
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setCullState(NO_CULL)
-                        .setOverlayState(OVERLAY)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setOutputState(ITEM_ENTITY_TARGET)
-                        .createCompositeState(false));
-    }
-
-    private EffectRenderTypes() {
-        super(
-                "adv_rocketry_effects",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.QUADS,
-                1536,
-                false,
-                true,
-                () -> {},
-                () -> {});
+                RenderSetup.builder(EffectPipelines.GLASS)
+                        .withTexture("Sampler0", texture)
+                        .useLightmap()
+                        .useOverlay()
+                        .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                        .createRenderSetup());
     }
 }

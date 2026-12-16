@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ores/tin"
+      "ingredient": "#c:ores/tin"
     }
   ],
   "machine": "plate_press",

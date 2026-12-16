@@ -5,7 +5,7 @@ import advRocketry.client.ui.UiTheme;
 import advRocketry.processing.FuelGeneratorBlockEntity;
 import advRocketry.processing.FuelGeneratorMenu;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -13,15 +13,13 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public final class FuelGeneratorScreen extends ModContainerScreen<FuelGeneratorMenu> {
     public FuelGeneratorScreen(FuelGeneratorMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 194;
+        super(menu, inventory, title, 176, 194);
         inventoryLabelY = 100;
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
         UiTheme.progress(
                 graphics,
                 leftPos + 8,
@@ -34,7 +32,7 @@ public final class FuelGeneratorScreen extends ModContainerScreen<FuelGeneratorM
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         var fluid = new FluidStack(BuiltInRegistries.FLUID.byId(menu.value(4)), menu.value(3));
         Component name = fluid.isEmpty()

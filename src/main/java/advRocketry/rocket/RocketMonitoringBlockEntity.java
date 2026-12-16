@@ -5,6 +5,7 @@ package advRocketry.rocket;
 
 import advRocketry.orbit.Mission;
 import advRocketry.space.GalaxyData;
+import advRocketry.util.TagBlockEntity;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -15,11 +16,10 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original persistent rocket/mission monitor and launch control. */
-public final class RocketMonitoringBlockEntity extends BlockEntity implements MenuProvider, RocketInfrastructure {
+public final class RocketMonitoringBlockEntity extends TagBlockEntity implements MenuProvider, RocketInfrastructure {
     private final RocketInfrastructureLink link = new RocketInfrastructureLink(this, 300000);
     private long missionId = -1;
     private RocketEntity activeRocket;
@@ -178,8 +178,8 @@ public final class RocketMonitoringBlockEntity extends BlockEntity implements Me
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         link.save(tag);
         tag.putLong("mission", missionId);
         tag.putInt("redstone_mode", mode.ordinal());
@@ -187,12 +187,12 @@ public final class RocketMonitoringBlockEntity extends BlockEntity implements Me
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
         link.load(tag);
-        missionId = tag.contains("mission") ? tag.getLong("mission") : -1;
-        mode = InfrastructureRedstone.Mode.values()[Math.clamp(tag.getInt("redstone_mode"), 0, 2)];
-        signal = tag.getBoolean("signal");
+        missionId = tag.contains("mission") ? tag.getLongOr("mission", 0L) : -1;
+        mode = InfrastructureRedstone.Mode.values()[Math.clamp(tag.getIntOr("redstone_mode", 0), 0, 2)];
+        signal = tag.getBooleanOr("signal", false);
         activeRocket = null;
         activeMission = null;
     }

@@ -3,33 +3,31 @@ package advRocketry.life;
 import advRocketry.TestTags;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRecipe;
+import advRocketry.processing.ProcessingRecipes;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.rocket.RocketFuelRegistry;
 import advRocketry.rocket.RocketPartBlock;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class CommonGasTests {
     @GameTest(template = "empty")
     public static void datapackOutputIdSurvivesRecipeExecution(GameTestHelper helper) {
-        var recipe = (ProcessingRecipe) helper.getLevel()
-                .getRecipeManager()
-                .byKey(ResourceLocation.parse("adv_rocketry:processing/hydrogenoxygen"))
-                .orElseThrow()
-                .value();
+        var recipe = (ProcessingRecipe)
+                ProcessingRecipes.byId(helper.getLevel(), Identifier.parse("adv_rocketry:processing/hydrogenoxygen"))
+                        .orElseThrow()
+                        .value();
         var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         var json = ProcessingRecipe.CODEC.encodeStart(ops, recipe).getOrThrow().getAsJsonObject();
         json.getAsJsonArray("fluid_outputs").get(0).getAsJsonObject().addProperty("id", "minecraft:water");
@@ -89,11 +87,10 @@ public final class CommonGasTests {
             helper.assertTrue(
                     charger.tank.fill(new FluidStack(Fluids.LAVA, 25), IFluidHandler.FluidAction.EXECUTE) == 25,
                     "Charger rejected tagged hydrogen");
-            var recipe = (ProcessingRecipe) helper.getLevel()
-                    .getRecipeManager()
-                    .byKey(ResourceLocation.parse("adv_rocketry:processing/rocketfuel"))
-                    .orElseThrow()
-                    .value();
+            var recipe = (ProcessingRecipe)
+                    ProcessingRecipes.byId(helper.getLevel(), Identifier.parse("adv_rocketry:processing/rocketfuel"))
+                            .orElseThrow()
+                            .value();
             helper.assertTrue(
                     recipe.fluidInputs().get(0).test(new FluidStack(Fluids.WATER, 10))
                             && recipe.fluidInputs().get(1).test(new FluidStack(Fluids.LAVA, 10)),

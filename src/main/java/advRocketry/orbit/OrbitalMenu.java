@@ -388,7 +388,7 @@ public final class OrbitalMenu extends ModMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        if (!stillValid(player) || player.level().isClientSide) return false;
+        if (!stillValid(player) || player.level().isClientSide()) return false;
         if (button >= WarpLogic.SELECT_DESTINATION && entity.warpController()) {
             WarpLogic.selectDestination(entity, button - WarpLogic.SELECT_DESTINATION);
             return true;
@@ -451,7 +451,7 @@ public final class OrbitalMenu extends ModMenu {
         else if (button == OrbitalAction.NEXT_ASTEROID.id() && entity.observatory())
             ObservatoryLogic.selectNext(entity);
         else return false;
-        player.displayClientMessage(entity.status, false);
+        player.sendSystemMessage(entity.status);
         return true;
     }
 }

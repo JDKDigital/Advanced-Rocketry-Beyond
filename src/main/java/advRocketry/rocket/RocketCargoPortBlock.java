@@ -8,7 +8,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -59,7 +58,7 @@ public final class RocketCargoPortBlock extends RocketInfrastructureBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -68,8 +67,8 @@ public final class RocketCargoPortBlock extends RocketInfrastructureBlock {
             InteractionHand hand,
             BlockHitResult hit) {
         return fluid() && FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())
-                ? ItemInteractionResult.SUCCESS
-                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                ? InteractionResult.SUCCESS
+                : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -78,7 +77,7 @@ public final class RocketCargoPortBlock extends RocketInfrastructureBlock {
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof RocketCargoPortBlockEntity entity)
             serverPlayer.openMenu(entity, buffer -> RocketCargoPortMenu.writeOpeningData(buffer, entity));
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

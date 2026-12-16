@@ -13,6 +13,10 @@ import advRocketry.rocket.RocketStructure;
 import advRocketry.space.AdvancementLogic;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -35,24 +39,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -61,12 +65,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class AdvancementTests {
     private record Visitor(ServerPlayer player, EmbeddedChannel channel) implements AutoCloseable {
         static Visitor create(ServerLevel level) {
@@ -75,7 +75,7 @@ public final class AdvancementTests {
             var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
             var connection = new Connection(PacketFlow.SERVERBOUND);
             var channel = new EmbeddedChannel(connection);
-            NetworkRegistry.configureMockConnection(connection);
+            TestPlayers.mockConnection(connection);
             level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
             player.setGameMode(GameType.CREATIVE);
             return new Visitor(player, channel);
@@ -83,13 +83,16 @@ public final class AdvancementTests {
 
         public void close() {
             player.stopRiding();
-            player.server.getPlayerList().remove(player);
+            player.level().getServer().getPlayerList().remove(player);
             channel.finishAndReleaseAll();
         }
     }
 
     private static AdvancementHolder advancement(ServerPlayer player, String id) {
-        return player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(Main.MODID, "normal/" + id));
+        return player.level()
+                .getServer()
+                .getAdvancements()
+                .get(Identifier.fromNamespaceAndPath(Main.MODID, "normal/" + id));
     }
 
     private static boolean awarded(ServerPlayer player, String id) {
@@ -105,7 +108,7 @@ public final class AdvancementTests {
     }
 
     private static void inventory(ServerPlayer player, int slot, String id) {
-        player.getInventory().setItem(slot, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))));
+        player.getInventory().setItem(slot, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))));
         player.containerMenu.broadcastChanges();
     }
 
@@ -184,8 +187,7 @@ public final class AdvancementTests {
 
     private static void move(ServerPlayer player, ServerLevel level, Vec3 position) {
         player.stopRiding();
-        player.changeDimension(
-                new DimensionTransition(level, position, Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+        player.teleport(new TeleportTransition(level, position, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
     }
 
     private static RocketEntity moonFlight(ServerLevel level, ServerPlayer passenger, BlockPos origin) {
@@ -195,11 +197,11 @@ public final class AdvancementTests {
         structure.destination = 1;
         structure.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
-        var rocket = RocketRegistry.ROCKET.get().create(level);
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, origin.atY(AdvancedRocketryConfig.orbitHeight() + 1));
-        var saved = rocket.saveWithoutId(new CompoundTag());
+        var saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         saved.putInt("flight", 1);
-        rocket.load(saved);
+        EntityTags.load(rocket, rocket.level().registryAccess(), saved);
         level.addFreshEntity(rocket);
         if (passenger != null) {
             move(passenger, level, rocket.position());
@@ -241,7 +243,7 @@ public final class AdvancementTests {
                     "Repeat travel did not distinguish global-first and personal moon awards");
             player.stopRiding();
             second.discard();
-            var moon = player.serverLevel();
+            var moon = player.level();
             long previousTime = moon.getGameTime();
             ((ServerLevelData) server.overworld().getLevelData())
                     .setGameTime(previousTime + Math.floorMod(-previousTime, 20));
@@ -335,7 +337,7 @@ public final class AdvancementTests {
     }
 
     private static boolean dimensionExists(MinecraftServer server, String id) {
-        var location = ResourceLocation.parse(id);
+        var location = Identifier.parse(id);
         if (server.getLevel(ResourceKey.create(Registries.DIMENSION, location)) != null) return true;
         for (var planet : GalaxyData.get(server).planets.values()) if (location.equals(planet.dimension)) return true;
         return false;
@@ -353,12 +355,12 @@ public final class AdvancementTests {
             switch (name) {
                 case "items" -> {
                     for (String item : strings(value))
-                        if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item)))
+                        if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(item)))
                             failures.add(id + " criterion item " + item + " is not registered");
                 }
                 case "blocks" -> {
                     for (String block : strings(value))
-                        if (!BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(block)))
+                        if (!BuiltInRegistries.BLOCK.containsKey(Identifier.parse(block)))
                             failures.add(id + " criterion block " + block + " is not registered");
                 }
                 case "to", "from" -> {
@@ -369,12 +371,12 @@ public final class AdvancementTests {
                 case "vehicle" -> {
                     if (value.isJsonObject() && value.getAsJsonObject().has("type"))
                         for (String type : strings(value.getAsJsonObject().get("type")))
-                            if (!BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(type)))
+                            if (!BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(type)))
                                 failures.add(id + " vehicle entity " + type + " is not registered");
                 }
                 case "trigger" -> {
                     String trigger = value.getAsString();
-                    if (!BuiltInRegistries.TRIGGER_TYPES.containsKey(ResourceLocation.parse(trigger)))
+                    if (!BuiltInRegistries.TRIGGER_TYPES.containsKey(Identifier.parse(trigger)))
                         failures.add(id + " uses unknown trigger " + trigger);
                     if (trigger.equals("minecraft:impossible")) failures.add(id + " can only be granted by command");
                 }
@@ -394,11 +396,11 @@ public final class AdvancementTests {
                         location -> location.getNamespace().equals(Main.MODID)
                                 && location.getPath().endsWith(".json"));
         List<String> failures = new ArrayList<>();
-        Set<ResourceLocation> ids = new HashSet<>();
+        Set<Identifier> ids = new HashSet<>();
         List<String> roots = new ArrayList<>();
         for (var file : files.entrySet()) {
             String path = file.getKey().getPath();
-            var id = ResourceLocation.fromNamespaceAndPath(
+            var id = Identifier.fromNamespaceAndPath(
                     Main.MODID, path.substring("advancement/".length(), path.length() - 5));
             ids.add(id);
             JsonObject json;
@@ -415,9 +417,9 @@ public final class AdvancementTests {
                 failures.add(id + " has no display");
                 continue;
             }
-            var icon = ResourceLocation.parse(
-                    display.getAsJsonObject("icon").get("id").getAsString());
-            if (!BuiltInRegistries.ITEM.containsKey(icon) || BuiltInRegistries.ITEM.get(icon) == Items.AIR)
+            var icon =
+                    Identifier.parse(display.getAsJsonObject("icon").get("id").getAsString());
+            if (!BuiltInRegistries.ITEM.containsKey(icon) || BuiltInRegistries.ITEM.getValue(icon) == Items.AIR)
                 failures.add(id + " icon " + icon + " is not an item");
             for (String field : new String[] {"title", "description"}) {
                 String key = display.getAsJsonObject(field).get("translate").getAsString();
@@ -429,7 +431,7 @@ public final class AdvancementTests {
                     && display.get("hidden").getAsBoolean()
                     && !id.getPath().equals("normal/beer")) failures.add(id + " is hidden");
             if (json.has("parent")) {
-                var parent = ResourceLocation.parse(json.get("parent").getAsString());
+                var parent = Identifier.parse(json.get("parent").getAsString());
                 if (server.getAdvancements().get(parent) == null)
                     failures.add(id + " parent " + parent + " does not exist");
                 else if (loaded != null && !loaded.value().parent().equals(Optional.of(parent)))
@@ -470,7 +472,7 @@ public final class AdvancementTests {
             for (String pipe : new String[] {"energy_cable", "fluid_pipe", "item_conduit"}) {
                 revoke(player, "pipes");
                 BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 1));
-                var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Main.MODID, pipe));
+                var block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Main.MODID, pipe));
                 level.setBlock(pos, block.defaultBlockState(), 3);
                 CriteriaTriggers.PLACED_BLOCK.trigger(player, pos, new ItemStack(block));
                 helper.assertTrue(awarded(player, "pipes"), "Placing " + pipe + " was not noticed");
@@ -484,9 +486,9 @@ public final class AdvancementTests {
                     Level.OVERWORLD,
                     galaxy.planets.get(GalaxyData.SPACE_ID).key());
             helper.assertTrue(awarded(player, "space_station"), "Arriving in orbit was not noticed");
-            var capsule = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(level);
+            var capsule = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(level, EntitySpawnReason.COMMAND);
             capsule.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 3, 2))));
-            helper.assertTrue(player.startRiding(capsule, true), "Could not board the capsule");
+            helper.assertTrue(player.startRiding(capsule, true, true), "Could not board the capsule");
             helper.assertTrue(awarded(player, "space_elevator"), "Elevator ride was not noticed");
             player.stopRiding();
             capsule.discard();
@@ -498,7 +500,7 @@ public final class AdvancementTests {
     public static void crewedLaunchAwardsLiftoff(GameTestHelper helper) throws ReflectiveOperationException {
         var setting = config("EXPERIMENTAL_SPACE_FLIGHT");
         Object previous = setting.get();
-        var rocket = RocketRegistry.ROCKET.get().create(helper.getLevel());
+        var rocket = RocketRegistry.ROCKET.get().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         var structure = new RocketStructure();
         structure.seats = 1;
         structure.thrust = 1000;

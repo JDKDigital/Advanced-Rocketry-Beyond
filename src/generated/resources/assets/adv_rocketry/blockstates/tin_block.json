@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "model": "adv_rocketry:block/tin_block"
+    },
+    "assembled=true": {
       "model": "adv_rocketry:block/tin_block"
     }
   }

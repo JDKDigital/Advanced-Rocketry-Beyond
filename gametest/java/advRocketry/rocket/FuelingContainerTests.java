@@ -1,23 +1,23 @@
 package advRocketry.rocket;
 
 import advRocketry.processing.ProcessingFluids;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.HandlerBridge;
+import advRocketry.util.TagIo;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class FuelingContainerTests {
     @GameTest(template = "empty")
     public static void fuelingContainersAndLinksPreserveFuelAcrossReload(GameTestHelper helper) {
@@ -26,8 +26,8 @@ public final class FuelingContainerTests {
         level.setBlock(pos, RocketRegistry.FUELING_STATION.get().defaultBlockState(), 3);
         var station = (FuelingStationBlockEntity) level.getBlockEntity(pos);
         var fuel = ProcessingFluids.DEFINITIONS.get("rocket_fuel");
-        var input = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
-        var output = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.DOWN);
+        var input = HandlerBridge.itemAt(level, pos, Direction.UP);
+        var output = HandlerBridge.itemAt(level, pos, Direction.DOWN);
         helper.assertTrue(input.getSlots() == 1 && output.getSlots() == 1, "Fueling station lost sided slots");
         helper.assertTrue(
                 !input.insertItem(0, new ItemStack(Items.WATER_BUCKET), false).isEmpty()
@@ -43,7 +43,7 @@ public final class FuelingContainerTests {
                 "Blocked output lost fuel bucket");
         var ship = new RocketStructure();
         ship.capacity = 10;
-        var rocket = RocketRegistry.ROCKET.get().create(level);
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(ship, pos.east(3));
         level.addFreshEntity(rocket);
         station.energy.receiveEnergy(1000, false);
@@ -53,7 +53,7 @@ public final class FuelingContainerTests {
         level.removeBlockEntity(pos);
         var restored = new FuelingStationBlockEntity(
                 pos, RocketRegistry.FUELING_STATION.get().defaultBlockState());
-        restored.loadWithComponents(saved, level.registryAccess());
+        TagIo.load(restored, saved, level.registryAccess());
         level.setBlockEntity(restored);
         restored.tick();
         helper.assertTrue(
@@ -80,7 +80,7 @@ public final class FuelingContainerTests {
         restored.tank.drain(5000, IFluidHandler.FluidAction.EXECUTE);
         restored.tank.fill(new FluidStack(fuel.source.get(), 9), IFluidHandler.FluidAction.EXECUTE);
         rocket.discard();
-        rocket = RocketRegistry.ROCKET.get().create(level);
+        rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(ship, pos.east(3));
         level.addFreshEntity(rocket);
         restored.link(rocket);

@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "adv_rocketry:motors"
+      "ingredient": "#adv_rocketry:motors"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit"
+      "ingredient": "adv_rocketry:advanced_circuit"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:control_circuit_board"
+      "ingredient": "adv_rocketry:control_circuit_board"
     }
   ],
   "machine": "precision_assembler",

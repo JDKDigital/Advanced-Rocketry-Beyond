@@ -1,32 +1,33 @@
 package advRocketry.space;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.player.Player.BedSleepingProblem;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class PlanetRespawnTests {
     private static ModConfigSpec.BooleanValue setting(String name) throws ReflectiveOperationException {
         var field = AdvancedRocketryConfig.class.getDeclaredField(name);
@@ -42,12 +43,14 @@ public final class PlanetRespawnTests {
         var allow = setting("ALLOW_PLANET_RESPAWN");
         var force = setting("FORCE_PLANET_RESPAWN");
         boolean previousAllow = allow.get(), previousForce = force.get();
-        long oldDay = server.overworld().getDayTime();
+        var clocks = server.clockManager();
+        var overworldClock = server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+        long oldDay = clocks.getTotalTicks(overworldClock);
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "planet-bed-test"), false);
         var player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         try {
             for (int id : new int[] {1, -2}) {
@@ -61,7 +64,8 @@ public final class PlanetRespawnTests {
                     planet.temperature = 286;
                     planet.oxygen = true;
                     planet.rotationPeriod = 24000;
-                    server.overworld().setDayTime(18000);
+                    clocks.setTotalTicks(overworldClock, 18000);
+                    clocks.setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 18000);
                     level.updateSkyBrightness();
                     var head = new BlockPos(2000, 180, 2000);
                     var foot = head.south();
@@ -85,9 +89,13 @@ public final class PlanetRespawnTests {
                                     .setValue(BedBlock.FACING, Direction.NORTH)
                                     .setValue(BedBlock.PART, BedPart.HEAD),
                             2);
-                    helper.assertTrue(level.dimensionType().bedWorks(), "Native bed would explode in dimension " + id);
-                    player.changeDimension(new DimensionTransition(
-                            level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+                    helper.assertTrue(
+                            !level.environmentAttributes()
+                                    .getValue(EnvironmentAttributes.BED_RULE, head)
+                                    .explodes(),
+                            "Native bed would explode in dimension " + id);
+                    player.teleport(new TeleportTransition(
+                            level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
                     player.setGameMode(GameType.CREATIVE);
                     allow.set(false);
                     force.set(false);
@@ -100,9 +108,11 @@ public final class PlanetRespawnTests {
                             player.startSleepInBed(head).right().isPresent(),
                             "Enabled respawn bed rejected sleep in " + id);
                     player.stopSleepInBed(true, true);
+                    var respawn = player.getRespawnConfig();
                     helper.assertTrue(
-                            player.getRespawnDimension().equals(level.dimension())
-                                    && head.equals(player.getRespawnPosition()),
+                            respawn != null
+                                    && respawn.respawnData().dimension().equals(level.dimension())
+                                    && head.equals(respawn.respawnData().pos()),
                             "Bed did not store native respawn position in " + id);
                     player = server.getPlayerList().respawn(player, false, RemovalReason.KILLED);
                     player.connection.player = player;
@@ -111,8 +121,13 @@ public final class PlanetRespawnTests {
                             "Actual respawn lost planet/station bed in " + id);
                     planet.atmosphere = 0;
                     player.teleportTo(2001.5, 180, 2000.5);
+                    var vacuumProblem = player.startSleepInBed(head).left().orElse(null);
                     helper.assertTrue(
-                            player.startSleepInBed(head).left().orElse(null) == BedSleepingProblem.NOT_POSSIBLE_HERE,
+                            vacuumProblem != null
+                                    && vacuumProblem.message() != null
+                                    && vacuumProblem
+                                            .message()
+                                            .equals(Component.translatable("block.minecraft.bed.no_sleep")),
                             "Vacuum bed allowed unforced sleep in " + id);
                     force.set(true);
                     helper.assertTrue(
@@ -125,8 +140,8 @@ public final class PlanetRespawnTests {
                             player.level() == server.overworld(),
                             "Unsafe saved bed did not fall back to Earth in " + id);
                     planet.atmosphere = 100;
-                    player.changeDimension(new DimensionTransition(
-                            level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+                    player.teleport(new TeleportTransition(
+                            level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
                     player.setGameMode(GameType.CREATIVE);
                     level.setBlock(head.above(), Blocks.STONE.defaultBlockState(), 2);
                     var blockedResult = player.startSleepInBed(head);
@@ -157,7 +172,7 @@ public final class PlanetRespawnTests {
         } finally {
             allow.set(previousAllow);
             force.set(previousForce);
-            server.overworld().setDayTime(oldDay);
+            clocks.setTotalTicks(overworldClock, oldDay);
             server.getPlayerList().remove(player);
             channel.finishAndReleaseAll();
         }

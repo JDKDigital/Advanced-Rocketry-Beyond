@@ -13,7 +13,6 @@
       "translate": "advancement.moonLanding.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:moon_turf"
     },
     "title": {

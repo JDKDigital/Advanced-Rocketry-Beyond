@@ -11,10 +11,11 @@ import advRocketry.rocket.RocketStructure;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.GasGiantGases;
 import advRocketry.space.Planet;
+import advRocketry.util.TagIo;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -59,8 +60,8 @@ public final class GasMission {
     public static boolean begin(ServerLevel level, RocketEntity rocket) {
         if (!possible(level, rocket)) return false;
         Planet giant = giant(level, rocket);
-        List<ResourceLocation> gases = GasGiantGases.harvestable(giant);
-        ResourceLocation gas = gases.get(Math.floorMod(rocket.selectedGas(), gases.size()));
+        List<Identifier> gases = GasGiantGases.harvestable(giant);
+        Identifier gas = gases.get(Math.floorMod(rocket.selectedGas(), gases.size()));
         if (!BuiltInRegistries.FLUID.containsKey(gas)) return false;
         MiningMission.schedule(
                 level,
@@ -79,19 +80,19 @@ public final class GasMission {
     }
 
     public static RocketEntity createReturn(ServerLevel level, Mission mission) {
-        ResourceLocation gas = mission.gas;
+        Identifier gas = mission.gas;
         if (gas == null || !BuiltInRegistries.FLUID.containsKey(gas)) return null;
-        var fluid = BuiltInRegistries.FLUID.get(gas);
+        var fluid = BuiltInRegistries.FLUID.getValue(gas);
         if (fluid == Fluids.EMPTY) return null;
-        RocketStructure ship = RocketStructure.load(mission.rocket.getCompound("ship"));
+        RocketStructure ship = RocketStructure.load(mission.rocket.getCompoundOrEmpty("ship"));
         if (ship.intakePower <= 0) return null;
         for (RocketStructure.Cell cell : ship.cells) {
             int capacity = cellCapacity(cell);
             if (capacity == 0) continue;
             FluidTank tank = new FluidTank(capacity);
-            tank.readFromNBT(level.registryAccess(), cell.data().getCompound("fluid"));
+            TagIo.load(tank, level.registryAccess(), cell.data().getCompoundOrEmpty("fluid"));
             tank.fill(new FluidStack(fluid, capacity), IFluidHandler.FluidAction.EXECUTE);
-            cell.data().put("fluid", tank.writeToNBT(level.registryAccess(), new CompoundTag()));
+            cell.data().put("fluid", TagIo.save(tank, level.registryAccess()));
         }
         CompoundTag returning = mission.rocket.copy();
         returning.put("ship", ship.save(true));

@@ -2,24 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "adv_rocketry:fluid_io_circuit_board"
-    },
-    "b": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "i": {
-      "tag": "c:plates/iron"
-    },
-    "p": {
-      "tag": "c:gears/steel"
-    },
-    "s": {
-      "item": "adv_rocketry:user_interface"
-    },
-    "t": {
-      "tag": "c:fans/steel"
-    }
+    "a": "adv_rocketry:fluid_io_circuit_board",
+    "b": "adv_rocketry:block_structure_block",
+    "i": "#c:plates/iron",
+    "p": "#c:gears/steel",
+    "s": "adv_rocketry:user_interface",
+    "t": "#c:fans/steel"
   },
   "pattern": [
     "psp",
@@ -27,7 +15,6 @@
     "iti"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:fluid_pump"
   }
 }

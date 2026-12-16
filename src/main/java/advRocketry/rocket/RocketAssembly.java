@@ -22,6 +22,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -99,7 +100,7 @@ public final class RocketAssembly {
         var fluids = stored.primaryAmount() > 0
                 ? List.of(stored.primaryFluid())
                 : BuiltInRegistries.FLUID.getDataMap(DataMaps.ROCKET_PROPELLANT).keySet().stream()
-                        .map(ResourceKey::location)
+                        .map(ResourceKey::identifier)
                         .sorted()
                         .toList();
         double minimum = Double.POSITIVE_INFINITY;
@@ -235,7 +236,7 @@ public final class RocketAssembly {
                         .map(cell -> origin.offset(cell.position()))
                         .toList(),
                 builder.assemblyPlayer(level));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.TRIGGERED);
         if (rocket == null) throw new IllegalStateException("Rocket entity registration failed");
         setup.accept(rocket);
         rocket.linkBuilder(builder.getBlockPos());
@@ -256,7 +257,7 @@ public final class RocketAssembly {
         level.sendBlockUpdated(builder.getBlockPos(), builder.getBlockState(), builder.getBlockState(), 3);
         for (var player : level.players())
             if (player.containerMenu instanceof RocketMenu menu && menu.entity == builder)
-                player.displayClientMessage(builder.status, false);
+                player.sendSystemMessage(builder.status);
     }
 
     public static void launch(RocketBlockEntity builder) {

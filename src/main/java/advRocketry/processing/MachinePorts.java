@@ -4,8 +4,10 @@
 package advRocketry.processing;
 
 import advRocketry.Main;
+import advRocketry.util.HandlerBridge;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -65,31 +67,25 @@ public final class MachinePorts {
     public static final Supplier<Block> STRUCTURE_TOWER = part("structure_tower");
     public static final Supplier<Block> VACUUM_LASER = part("vacuum_laser");
     public static final Supplier<CoalGeneratorBlock> COAL_GENERATOR = coalGenerator();
-    public static final Supplier<FuelGeneratorBlock> FUEL_GENERATOR = register(
-            "fuel_generator",
-            () -> new FuelGeneratorBlock(BlockBehaviour.Properties.of().strength(3)));
+    public static final Supplier<FuelGeneratorBlock> FUEL_GENERATOR =
+            register("fuel_generator", properties -> new FuelGeneratorBlock(properties.strength(3)));
     public static final Supplier<MenuType<FuelGeneratorMenu>> FUEL_GENERATOR_MENU =
             MENUS.register("fuel_generator", () -> IMenuTypeExtension.create(FuelGeneratorMenu::new));
     public static final Supplier<BlockEntityType<FuelGeneratorBlockEntity>> FUEL_GENERATOR_ENTITY = ENTITIES.register(
-            "fuel_generator",
-            () -> BlockEntityType.Builder.of(FuelGeneratorBlockEntity::new, FUEL_GENERATOR.get())
-                    .build(null));
+            "fuel_generator", () -> new BlockEntityType<>(FuelGeneratorBlockEntity::new, FUEL_GENERATOR.get()));
     public static final Supplier<MenuType<CoalGeneratorMenu>> COAL_GENERATOR_MENU =
             MENUS.register("coal_generator", () -> IMenuTypeExtension.create(CoalGeneratorMenu::new));
 
     public static final Supplier<BlockEntityType<PortBlockEntity>> ENTITY = ENTITIES.register(
             "machine_port",
-            () -> BlockEntityType.Builder.of(
-                            PortBlockEntity::new,
-                            ALL.values().stream()
-                                    .map(Supplier::get)
-                                    .filter(block -> block instanceof PortBlock)
-                                    .toArray(Block[]::new))
-                    .build(null));
+            () -> new BlockEntityType<>(
+                    PortBlockEntity::new,
+                    ALL.values().stream()
+                            .map(Supplier::get)
+                            .filter(block -> block instanceof PortBlock)
+                            .toArray(Block[]::new)));
     public static final Supplier<BlockEntityType<CoalGeneratorBlockEntity>> COAL_GENERATOR_ENTITY = ENTITIES.register(
-            "coal_generator",
-            () -> BlockEntityType.Builder.of(CoalGeneratorBlockEntity::new, COAL_GENERATOR.get())
-                    .build(null));
+            "coal_generator", () -> new BlockEntityType<>(CoalGeneratorBlockEntity::new, COAL_GENERATOR.get()));
     public static final Supplier<CreativeModeTab> TAB = TABS.register(
             "main",
             () -> CreativeModeTab.builder()
@@ -100,38 +96,35 @@ public final class MachinePorts {
 
     private MachinePorts() {}
 
-    private static <T extends Block> Supplier<T> register(String name, Supplier<T> factory) {
-        Supplier<T> block = BLOCKS.register(name, factory);
+    private static <T extends Block> Supplier<T> register(String name, Function<BlockBehaviour.Properties, T> factory) {
+        Supplier<T> block = BLOCKS.register(name, id -> factory.apply(ProcessingRegistry.blockProps(id)));
         ALL.put(name, block::get);
-        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        ITEMS.register(name, id -> new BlockItem(block.get(), ProcessingRegistry.blockItemProps(id)));
         return block;
     }
 
     private static Supplier<Block> port(String name, Kind kind) {
         return register(
                 name,
-                () -> kind == Kind.SOLAR
-                        ? new SolarPortBlock(BlockBehaviour.Properties.of().strength(3))
-                        : new PortBlock(kind, BlockBehaviour.Properties.of().strength(3)));
+                properties -> kind == Kind.SOLAR
+                        ? new SolarPortBlock(properties.strength(3))
+                        : new PortBlock(kind, properties.strength(3)));
     }
 
     private static Supplier<Block> part(String name) {
         return register(
                 name,
-                () -> name.equals("block_motor_block")
-                        ? new MotorBlock(BlockBehaviour.Properties.of().strength(3), 1f)
-                        : new MachinePartBlock(BlockBehaviour.Properties.of().strength(3)));
+                properties -> name.equals("block_motor_block")
+                        ? new MotorBlock(properties.strength(3), 1f)
+                        : new MachinePartBlock(properties.strength(3)));
     }
 
     private static Supplier<Block> motor(String name, float timeMultiplier) {
-        return register(
-                name, () -> new MotorBlock(BlockBehaviour.Properties.of().strength(3), timeMultiplier));
+        return register(name, properties -> new MotorBlock(properties.strength(3), timeMultiplier));
     }
 
     private static Supplier<CoalGeneratorBlock> coalGenerator() {
-        return register(
-                "coal_generator",
-                () -> new CoalGeneratorBlock(BlockBehaviour.Properties.of().strength(3)));
+        return register("coal_generator", properties -> new CoalGeneratorBlock(properties.strength(3)));
     }
 
     public static void register(IEventBus bus) {
@@ -144,24 +137,32 @@ public final class MachinePorts {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK, FUEL_GENERATOR_ENTITY.get(), (generator, side) -> generator.tank);
+                Capabilities.Fluid.BLOCK,
+                FUEL_GENERATOR_ENTITY.get(),
+                (generator, side) -> HandlerBridge.fluid(generator.tank));
         event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK, FUEL_GENERATOR_ENTITY.get(), (generator, side) -> generator.output);
+                Capabilities.Energy.BLOCK,
+                FUEL_GENERATOR_ENTITY.get(),
+                (generator, side) -> HandlerBridge.energy(generator.output));
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 ENTITY.get(),
-                (port, side) -> port.hasItems() ? port.automationInventory() : null);
+                (port, side) -> port.hasItems() ? HandlerBridge.item(port.automationInventory()) : null);
         event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
+                Capabilities.Fluid.BLOCK,
                 ENTITY.get(),
-                (port, side) -> port.hasFluid() ? port.automationTank() : null);
+                (port, side) -> port.hasFluid() ? HandlerBridge.fluid(port.automationTank()) : null);
         event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK,
+                Capabilities.Energy.BLOCK,
                 ENTITY.get(),
-                (port, side) -> port.hasEnergy() ? port.energyStorage : null);
+                (port, side) -> port.hasEnergy() ? HandlerBridge.energy(port.energyStorage) : null);
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK, COAL_GENERATOR_ENTITY.get(), (generator, side) -> generator.fuel);
+                Capabilities.Item.BLOCK,
+                COAL_GENERATOR_ENTITY.get(),
+                (generator, side) -> HandlerBridge.item(generator.fuel));
         event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK, COAL_GENERATOR_ENTITY.get(), (generator, side) -> generator.output);
+                Capabilities.Energy.BLOCK,
+                COAL_GENERATOR_ENTITY.get(),
+                (generator, side) -> HandlerBridge.energy(generator.output));
     }
 }

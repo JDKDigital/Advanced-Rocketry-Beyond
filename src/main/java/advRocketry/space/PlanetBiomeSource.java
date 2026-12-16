@@ -14,8 +14,8 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
@@ -167,7 +167,7 @@ public final class PlanetBiomeSource extends BiomeSource {
                                                                 "minecraft:dripstone_caves",
                                                                 "adv_rocketry:mineral_caves");
                 for (String name : names)
-                    registry.getHolder(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(name)))
+                    registry.get(ResourceKey.create(Registries.BIOME, Identifier.parse(name)))
                             .ifPresent(caves::add);
             }
             if (caves.size() == 5
@@ -175,17 +175,17 @@ public final class PlanetBiomeSource extends BiomeSource {
                     && planet.atmosphere > 25
                     && planet.temperature >= 250
                     && planet.temperature <= 450) {
-                registry.getTag(TagKey.create(Registries.BIOME, BiomeMaterials.id("planet_biomes/caves")))
+                registry.get(TagKey.create(Registries.BIOME, BiomeMaterials.id("planet_biomes/caves")))
                         .ifPresent(tag -> tag.stream()
                                 .sorted((a, b) -> a.unwrapKey()
                                         .orElseThrow()
-                                        .location()
-                                        .compareTo(b.unwrapKey().orElseThrow().location()))
+                                        .identifier()
+                                        .compareTo(b.unwrapKey().orElseThrow().identifier()))
                                 .forEach(b -> {
                                     if (!caves.contains(b)) caves.add(b);
                                 }));
             }
-            boolean water = planet.ocean.equals(ResourceLocation.withDefaultNamespace("water"));
+            boolean water = planet.ocean.equals(Identifier.withDefaultNamespace("water"));
             Optional<Holder<Biome>> river = planet.hasRivers()
                             && water
                             && !profile.equals("lunar")
@@ -196,12 +196,12 @@ public final class PlanetBiomeSource extends BiomeSource {
                             && !profile.equals("hydrocarbon")
                             && !profile.equals("arid")
                             && !profile.equals("oceanic")
-                    ? registry.getHolder(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_river")))
+                    ? registry.get(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_river")))
                             .map(b -> b)
                     : Optional.empty();
             Optional<Holder<Biome>> frozen = river.isPresent()
-                    ? registry.getHolder(ResourceKey.create(
-                                    Registries.BIOME, ResourceLocation.withDefaultNamespace("frozen_river")))
+                    ? registry.get(ResourceKey.create(
+                                    Registries.BIOME, Identifier.withDefaultNamespace("frozen_river")))
                             .map(b -> b)
                     : Optional.empty();
             List<Holder<Biome>> riparian = new ArrayList<>();
@@ -211,7 +211,7 @@ public final class PlanetBiomeSource extends BiomeSource {
                                     || b.is(BiomeMaterials.id("deepswamp"))
                                     || b.is(BiomeMaterials.id("marsh")))) {
                 for (String name : List.of("marsh", "deepswamp"))
-                    registry.getHolder(ResourceKey.create(Registries.BIOME, BiomeMaterials.id(name)))
+                    registry.get(ResourceKey.create(Registries.BIOME, BiomeMaterials.id(name)))
                             .ifPresent(riparian::add);
             }
             return new PlanetBiomeSource(
@@ -233,7 +233,7 @@ public final class PlanetBiomeSource extends BiomeSource {
                             biomes.stream()
                                     .filter(b -> !PlanetMarineHabitat.ocean(b))
                                     .findFirst()
-                                    .orElseGet(() -> registry.getHolderOrThrow(ResourceKey.create(
+                                    .orElseGet(() -> registry.getOrThrow(ResourceKey.create(
                                             Registries.BIOME,
                                             BiomeMaterials.id(
                                                     profile.equals("lunar")
@@ -251,10 +251,10 @@ public final class PlanetBiomeSource extends BiomeSource {
                 biomes,
                 weights,
                 seed,
-                Optional.of(registry.getHolderOrThrow(
-                        ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("river")))),
-                Optional.of(registry.getHolderOrThrow(
-                        ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("frozen_river")))));
+                Optional.of(registry.getOrThrow(
+                        ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("river")))),
+                Optional.of(registry.getOrThrow(
+                        ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("frozen_river")))));
     }
 
     public PlanetBiomeSource(
@@ -400,7 +400,7 @@ public final class PlanetBiomeSource extends BiomeSource {
                 boolean ocean = PlanetMarineHabitat.ocean(b);
                 if (ocean != oceanRegion || ocean && !marine.get().allows(b, sea - top, land)) continue;
             }
-            String name = b.unwrapKey().map(k -> k.location().toString()).orElse("");
+            String name = b.unwrapKey().map(k -> k.identifier().toString()).orElse("");
             double targetWet =
                     switch (name) {
                         case "adv_rocketry:deepswamp", "adv_rocketry:marsh", "adv_rocketry:stormland" -> .65;

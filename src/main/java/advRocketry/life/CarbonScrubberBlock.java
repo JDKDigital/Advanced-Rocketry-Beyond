@@ -5,10 +5,10 @@ package advRocketry.life;
 
 import advRocketry.processing.ProcessingRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -41,7 +41,7 @@ public final class CarbonScrubberBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -51,14 +51,14 @@ public final class CarbonScrubberBlock extends Block implements EntityBlock {
             BlockHitResult hit) {
         if (!stack.is(
                 ProcessingRegistry.PART_ITEMS.get("carbon_scrubber_cartridge").get()))
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CarbonScrubberBlockEntity scrubber) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CarbonScrubberBlockEntity scrubber) {
             if (scrubber.cartridge.getStackInSlot(0).isEmpty()) {
                 scrubber.cartridge.setStackInSlot(0, stack.copyWithCount(1));
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -68,16 +68,7 @@ public final class CarbonScrubberBlock extends Block implements EntityBlock {
             ItemStack removed = scrubber.cartridge.extractItem(0, 1, false);
             if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof CarbonScrubberBlockEntity scrubber)
-            popResource(level, pos, scrubber.cartridge.extractItem(0, 1, false));
-        super.onRemove(state, level, pos, next, moving);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -86,7 +77,7 @@ public final class CarbonScrubberBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof CarbonScrubberBlockEntity scrubber
                 ? scrubber.comparatorOutput()
                 : 0;

@@ -1,5 +1,6 @@
 package advRocketry.orbit.client;
 
+import advRocketry.client.Submit;
 import advRocketry.client.effects.EffectGeometry;
 import advRocketry.client.effects.EffectProfile;
 import advRocketry.client.effects.EffectRenderTypes;
@@ -10,22 +11,25 @@ import advRocketry.orbit.OrbitalBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
 /** A low singularity with a warped accretion flow that remains visible under shader packs. */
 final class BlackHoleContainment {
-    private static final ResourceLocation WHITE =
-            ResourceLocation.fromNamespaceAndPath("neoforge", "textures/white.png");
+    private static final Identifier WHITE = Identifier.fromNamespaceAndPath("neoforge", "textures/white.png");
 
     private BlackHoleContainment() {}
 
     static void render(
-            OrbitalBlockEntity entity, PoseStack pose, MultiBufferSource buffers, EffectProfile profile, double time) {
+            OrbitalBlockEntity entity,
+            SubmitNodeCollector collector,
+            PoseStack pose,
+            EffectProfile profile,
+            double time) {
         if (ShaderCompatibility.shadowPass()) return;
         var back =
                 entity.getBlockState().getValue(HorizontalOrbitalBlock.FACING).getOpposite();
@@ -33,19 +37,20 @@ final class BlackHoleContainment {
         SceneDistortion.submit(Vec3.atCenterOf(entity.getBlockPos()).add(offset), .24f);
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
-        var core = buffers.getBuffer(RenderType.entitySolid(WHITE));
         int segments = EffectGeometry.segments(profile);
-        for (int row = 0; row < 12; row++) {
-            double a = Math.PI * row / 12, b = Math.PI * (row + 1) / 12;
-            for (int i = 0; i < segments; i++) {
-                double u = i * Math.PI * 2 / segments, v = (i + 1) * Math.PI * 2 / segments;
-                sphereVertex(pose, core, a, u);
-                sphereVertex(pose, core, b, u);
-                sphereVertex(pose, core, b, v);
-                sphereVertex(pose, core, a, v);
-            }
-        }
-        var glow = buffers.getBuffer(EffectRenderTypes.GLOW);
+        Submit.draw(collector, pose, RenderTypes.entitySolid(WHITE), (local, core) -> core(local, core, segments));
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        Vec3 center = Vec3.atCenterOf(entity.getBlockPos()).add(offset);
+        Submit.draw(
+                collector,
+                pose,
+                EffectRenderTypes.GLOW,
+                (local, glow) -> glow(local, glow, profile, time, segments, camera.subtract(center)));
+        pose.popPose();
+    }
+
+    private static void glow(
+            PoseStack pose, VertexConsumer glow, EffectProfile profile, double time, int segments, Vec3 towardCamera) {
         for (int band = 0; band < 7; band++) {
             double radius = .28 + band * .065;
             for (int i = 0; i < segments; i++) {
@@ -57,11 +62,6 @@ final class BlackHoleContainment {
             }
         }
         // The vertical lensed arc exposes the lower singularity even at a shallow viewing angle.
-        Vec3 towardCamera = Minecraft.getInstance()
-                .gameRenderer
-                .getMainCamera()
-                .getPosition()
-                .subtract(Vec3.atCenterOf(entity.getBlockPos()).add(offset));
         Vec3 right = new Vec3(towardCamera.z, 0, -towardCamera.x).normalize();
         if (right.lengthSqr() < .001) right = new Vec3(1, 0, 0);
         for (int i = 0; i < segments; i++) {
@@ -85,7 +85,19 @@ final class BlackHoleContainment {
                         profile.argb(.55f));
             }
         }
-        pose.popPose();
+    }
+
+    private static void core(PoseStack pose, VertexConsumer core, int segments) {
+        for (int row = 0; row < 12; row++) {
+            double a = Math.PI * row / 12, b = Math.PI * (row + 1) / 12;
+            for (int i = 0; i < segments; i++) {
+                double u = i * Math.PI * 2 / segments, v = (i + 1) * Math.PI * 2 / segments;
+                sphereVertex(pose, core, a, u);
+                sphereVertex(pose, core, b, u);
+                sphereVertex(pose, core, b, v);
+                sphereVertex(pose, core, a, v);
+            }
+        }
     }
 
     private static Vec3 flow(double radius, double angle, int band, double time) {
@@ -107,7 +119,7 @@ final class BlackHoleContainment {
                 .setColor(0xff010207)
                 .setUv(.5f, .5f)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
+                .setLight(LightCoordsUtil.FULL_BRIGHT)
                 .setNormal(pose.last(), x, y, z);
     }
 }

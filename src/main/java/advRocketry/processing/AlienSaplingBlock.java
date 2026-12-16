@@ -12,13 +12,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /** The original lightwood sapling's two growth stages and 45% bonemeal response. */
-public final class AlienSaplingBlock extends BushBlock implements BonemealableBlock {
+public final class AlienSaplingBlock extends VegetationBlock implements BonemealableBlock {
     public static final MapCodec<AlienSaplingBlock> CODEC = simpleCodec(AlienSaplingBlock::new);
     public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 1);
 
@@ -28,7 +28,7 @@ public final class AlienSaplingBlock extends BushBlock implements BonemealableBl
     }
 
     @Override
-    protected MapCodec<? extends BushBlock> codec() {
+    protected MapCodec<? extends VegetationBlock> codec() {
         return CODEC;
     }
 

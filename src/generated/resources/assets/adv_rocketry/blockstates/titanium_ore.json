@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "model": "adv_rocketry:block/titanium_ore"
+    },
+    "assembled=true": {
       "model": "adv_rocketry:block/titanium_ore"
     }
   }

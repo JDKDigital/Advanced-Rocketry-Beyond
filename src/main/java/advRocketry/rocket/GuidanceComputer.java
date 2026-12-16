@@ -103,7 +103,7 @@ public final class GuidanceComputer {
         } else if (chip.getItem() instanceof LinkerItem) {
             GlobalPos link = LinkerItem.target(chip).position().orElse(null);
             if (link == null) return null;
-            var planet = galaxy.byDimension(link.dimension().location());
+            var planet = galaxy.byDimension(link.dimension().identifier());
             if (planet == null) return null;
             destination = planet.id;
             BlockPos pos = link.pos();

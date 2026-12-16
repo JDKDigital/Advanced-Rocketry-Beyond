@@ -10,14 +10,17 @@ import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,11 +31,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("rocket_disassembly_audit")
-@PrefixGameTestTemplate(false)
 public final class RocketDisassemblyCancellationTests {
     @GameTest(template = "empty")
     public static void placementDenialPreservesRocketAndAllowsRetry(GameTestHelper helper) {
@@ -104,7 +104,7 @@ public final class RocketDisassemblyCancellationTests {
         helper.assertTrue(builder.buildRemaining > 0, "Rocket build timer did not start");
         int buildTicks = builder.buildTotal;
         helper.assertTrue(
-                builder.saveWithFullMetadata(level.registryAccess()).getInt("build_remaining") == buildTicks,
+                builder.saveWithFullMetadata(level.registryAccess()).getIntOr("build_remaining", 0) == buildTicks,
                 "Rocket build timer was not persisted");
         for (int tick = 0; tick < buildTicks; tick++) builder.tick();
         var rockets = level.getEntitiesOfClass(RocketEntity.class, new AABB(origin).inflate(16));
@@ -133,10 +133,10 @@ public final class RocketDisassemblyCancellationTests {
         helper.assertTrue(
                 builder.energy.getEnergyStored() == 12000 - buildTicks * 100,
                 "Timed assembly did not charge 100 FE per tick");
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         rocket.discard();
-        RocketEntity restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        RocketEntity restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         level.addFreshEntity(restored);
         helper.assertTrue(
                 restored.propellant() == 6000
@@ -162,7 +162,7 @@ public final class RocketDisassemblyCancellationTests {
         helper.assertTrue(level.isEmptyBlock(origin), "Obstructed disassembly partially restored ship");
         level.setBlock(cargo, Blocks.AIR.defaultBlockState(), 2);
         var survival = helper.makeMockPlayer(GameType.SURVIVAL);
-        var beforeDenial = restored.saveWithoutId(new CompoundTag());
+        var beforeDenial = EntityTags.saveWithoutId(restored, restored.level().registryAccess());
         for (boolean automated : new boolean[] {false, true})
             for (int deniedIndex : new int[] {0, restored.structure.cells.size() - 1}) {
                 var actor = automated ? restored : survival;
@@ -199,7 +199,8 @@ public final class RocketDisassemblyCancellationTests {
                         visited[0] == deniedIndex + 1, "Placement denial did not exercise expected event order");
                 helper.assertTrue(!restored.isRemoved(), "Denied disassembly removed rocket");
                 helper.assertTrue(
-                        beforeDenial.equals(restored.saveWithoutId(new CompoundTag())),
+                        beforeDenial.equals(EntityTags.saveWithoutId(
+                                restored, restored.level().registryAccess())),
                         "Denied disassembly changed rocket NBT");
                 for (var cell : restored.structure.cells)
                     helper.assertTrue(

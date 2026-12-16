@@ -5,6 +5,7 @@
   "loader": "neoforge:obj",
   "model": "adv_rocketry:models/libvulpes/advancedmotor.obj",
   "textures": {
-    "particle": "adv_rocketry:block/motor/advancedmotor"
+    "particle": "adv_rocketry:block/motor/advancedmotor",
+    "texture": "adv_rocketry:block/motor/advancedmotor"
   }
 }

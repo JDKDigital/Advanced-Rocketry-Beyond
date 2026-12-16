@@ -17,7 +17,6 @@
       "translate": "advancement.rocketScience.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:rocket_builder"
     },
     "title": {

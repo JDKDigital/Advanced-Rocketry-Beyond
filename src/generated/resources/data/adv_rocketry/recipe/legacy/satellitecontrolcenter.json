@@ -2,24 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "c": {
-      "tag": "c:rods/copper"
-    },
-    "o": {
-      "item": "adv_rocketry:optical_sensor"
-    },
-    "p": {
-      "tag": "c:batteries"
-    },
-    "r": {
-      "item": "minecraft:repeater"
-    },
-    "s": {
-      "item": "adv_rocketry:user_interface"
-    }
+    "b": "adv_rocketry:block_structure_block",
+    "c": "#c:rods/copper",
+    "o": "adv_rocketry:optical_sensor",
+    "p": "#c:batteries",
+    "r": "minecraft:repeater",
+    "s": "adv_rocketry:user_interface"
   },
   "pattern": [
     "oso",
@@ -27,7 +15,6 @@
     "rpr"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:satellite_terminal"
   }
 }

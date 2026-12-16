@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "adv_rocketry:control_circuit_board"
-    },
-    "d": {
-      "item": "adv_rocketry:item_data_storage"
-    },
-    "t": {
-      "item": "adv_rocketry:tracking_circuit"
-    }
+    "c": "adv_rocketry:control_circuit_board",
+    "d": "adv_rocketry:item_data_storage",
+    "t": "adv_rocketry:tracking_circuit"
   },
   "pattern": [
     " t ",
@@ -18,7 +12,6 @@
     " t "
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:observatory_auto_programmer"
   }
 }

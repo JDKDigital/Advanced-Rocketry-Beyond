@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -38,13 +37,13 @@ public final class LandingPadBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == OrbitalRegistry.LANDING_PAD_ENTITY.get()
+        return !level.isClientSide() && type == OrbitalRegistry.LANDING_PAD_ENTITY.get()
                 ? (world, pos, blockState, entity) -> ((LandingPadBlockEntity) entity).tick()
                 : null;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -52,10 +51,10 @@ public final class LandingPadBlock extends Block implements EntityBlock {
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
-        if (stack.getItem() instanceof BlockItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (stack.getItem() instanceof BlockItem) return InteractionResult.PASS;
         if (!(stack.getItem() instanceof LinkerItem) && !stack.is(Items.NAME_TAG))
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof LandingPadBlockEntity pad) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof LandingPadBlockEntity pad) {
             if (stack.getItem() instanceof LinkerItem
                     && pad.linker.getStackInSlot(0).isEmpty()) {
                 pad.linker.setStackInSlot(0, stack.copyWithCount(1));
@@ -64,7 +63,7 @@ public final class LandingPadBlock extends Block implements EntityBlock {
                 pad.rename(stack.getHoverName().getString());
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -76,23 +75,12 @@ public final class LandingPadBlock extends Block implements EntityBlock {
                 ItemStack removed = pad.linker.extractItem(0, 1, false);
                 if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
             } else
-                serverPlayer.displayClientMessage(
-                        Texts.translate(
-                                "message.adv_rocketry.landing_pad_block.landing_pad",
-                                pad.name.isBlank()
-                                        ? Component.translatable("message.adv_rocketry.landing_pad.unnamed")
-                                        : Component.literal(pad.name)),
-                        true);
+                serverPlayer.sendOverlayMessage(Texts.translate(
+                        "message.adv_rocketry.landing_pad_block.landing_pad",
+                        pad.name.isBlank()
+                                ? Component.translatable("message.adv_rocketry.landing_pad.unnamed")
+                                : Component.literal(pad.name)));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof LandingPadBlockEntity pad) {
-            pad.unregister();
-            if (!level.isClientSide) popResource(level, pos, pad.linker.extractItem(0, 1, false));
-        }
-        super.onRemove(state, level, pos, next, moving);
+        return InteractionResult.SUCCESS;
     }
 }

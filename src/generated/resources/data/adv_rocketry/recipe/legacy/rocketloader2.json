@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:rocket_item_unloader"
-    }
+    "adv_rocketry:rocket_item_unloader"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:rocket_item_loader"
   }
 }

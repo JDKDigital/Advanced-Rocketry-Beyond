@@ -2,8 +2,8 @@ package advRocketry.rocket.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
 /** Bounded translucent meshes for pipelines that replace custom surface shaders. */
@@ -119,7 +119,7 @@ final class RocketCompatibilityGeometry {
                 .setColor(red, green, blue, Math.clamp(alpha, 0, 1))
                 .setUv(.5f, .5f)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
+                .setLight(LightCoordsUtil.FULL_BRIGHT)
                 .setNormal(pose.last(), 0, 0, 1);
     }
 

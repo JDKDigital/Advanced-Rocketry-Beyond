@@ -16,19 +16,20 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public final class AsteroidMiningCategory implements IRecipeCategory<AsteroidMiningCategory.Display> {
-    public static final RecipeType<Display> TYPE = RecipeType.create("adv_rocketry", "asteroid_mining", Display.class);
+    public static final IRecipeType<Display> TYPE =
+            IRecipeType.create("adv_rocketry", "asteroid_mining", Display.class);
     static final float DRILL_POWER = .02f;
     private static final int OUTPUTS_PER_ROW = 9;
     private static final int OUTPUT_ROWS = 2;
@@ -66,8 +67,7 @@ public final class AsteroidMiningCategory implements IRecipeCategory<AsteroidMin
             return new Display(asteroid, List.copyOf(yields));
         }
 
-        private static void add(
-                List<Yield> yields, ResourceLocation id, float expected, float low, float high, float share) {
+        private static void add(List<Yield> yields, Identifier id, float expected, float low, float high, float share) {
             Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
             if (item == Items.AIR) return;
             yields.add(new Yield(item, Math.max(1, Math.round(expected)), Math.round(low), Math.round(high), share));
@@ -81,7 +81,7 @@ public final class AsteroidMiningCategory implements IRecipeCategory<AsteroidMin
     }
 
     @Override
-    public RecipeType<Display> getRecipeType() {
+    public IRecipeType<Display> getRecipeType() {
         return TYPE;
     }
 
@@ -106,8 +106,8 @@ public final class AsteroidMiningCategory implements IRecipeCategory<AsteroidMin
     }
 
     @Override
-    public ResourceLocation getRegistryName(Display display) {
-        return ResourceLocation.parse(display.asteroid().id());
+    public Identifier getIdentifier(Display display) {
+        return Identifier.parse(display.asteroid().id());
     }
 
     @Override
@@ -156,11 +156,12 @@ public final class AsteroidMiningCategory implements IRecipeCategory<AsteroidMin
     }
 
     @Override
-    public void draw(Display display, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(
+            Display display, IRecipeSlotsView slots, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         UiTheme.panel(graphics, 0, 0, getWidth(), getHeight());
         var font = Minecraft.getInstance().font;
         var asteroid = display.asteroid();
-        graphics.drawString(font, name(asteroid), 6, 5, UiTheme.ACCENT, false);
+        graphics.text(font, name(asteroid), 6, 5, UiTheme.ACCENT, false);
         int y = 30 + OUTPUT_ROWS * 18 + 4;
         int width = getWidth() - 12;
         y = MissionJei.text(
@@ -195,7 +196,7 @@ public final class AsteroidMiningCategory implements IRecipeCategory<AsteroidMin
     }
 
     static Component name(AsteroidCatalog.Asteroid asteroid) {
-        ResourceLocation id = ResourceLocation.parse(asteroid.id());
+        Identifier id = Identifier.parse(asteroid.id());
         String fallback = String.join(
                 " ",
                 Arrays.stream(id.getPath().split("_"))

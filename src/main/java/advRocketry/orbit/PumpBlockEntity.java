@@ -4,7 +4,10 @@
 package advRocketry.orbit;
 
 import advRocketry.util.ClientSync;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.MachineEnergy;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -15,17 +18,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BucketPickup;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** One-thousand-FE pump, sixteen-bucket buffer and bounded upward flood search. */
-public final class PumpBlockEntity extends BlockEntity {
+public final class PumpBlockEntity extends TagBlockEntity {
     public final MachineEnergy energy = MachineEnergy.consumer(1000, this::setChanged);
     private final ClientSync clientSync = new ClientSync();
     public final FluidTank tank = new FluidTank(16000) {
@@ -45,8 +46,8 @@ public final class PumpBlockEntity extends BlockEntity {
         clientSync.update(this, energy.getEnergyStored() * 31L + tank.getFluidAmount());
         for (Direction direction : Direction.values()) {
             if (tank.isEmpty()) break;
-            IFluidHandler output = server.getCapability(
-                    Capabilities.FluidHandler.BLOCK, worldPosition.relative(direction), direction.getOpposite());
+            IFluidHandler output =
+                    HandlerBridge.fluidAt(server, worldPosition.relative(direction), direction.getOpposite());
             if (output == null) continue;
             FluidStack offered = tank.getFluid().copyWithAmount(Math.min(1000, tank.getFluidAmount()));
             int accepted = output.fill(offered, IFluidHandler.FluidAction.SIMULATE);
@@ -85,7 +86,7 @@ public final class PumpBlockEntity extends BlockEntity {
                                     .isSame(server.getFluidState(next).getType()))) return next;
         }
         BlockPos first = worldPosition.below();
-        while (first.getY() > server.getMinBuildHeight() && server.hasChunkAt(first) && server.isEmptyBlock(first))
+        while (first.getY() > server.getMinY() && server.hasChunkAt(first) && server.isEmptyBlock(first))
             first = first.below();
         if (!server.hasChunkAt(first) || server.getFluidState(first).isEmpty()) return null;
         Fluid fluid = server.getFluidState(first).getType();
@@ -148,17 +149,17 @@ public final class PumpBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("energy", energy.serializeNBT(registries));
-        tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.put("energy", TagIo.save(energy, registries));
+        tag.put("tank", TagIo.save(tank, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("energy")) energy.deserializeNBT(registries, tag.get("energy"));
-        if (tag.contains("tank")) tank.readFromNBT(registries, tag.getCompound("tank"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        if (tag.contains("energy")) TagIo.load(energy, registries, tag.get("energy"));
+        if (tag.contains("tank")) TagIo.load(tank, registries, tag.getCompoundOrEmpty("tank"));
     }
 
     @Override

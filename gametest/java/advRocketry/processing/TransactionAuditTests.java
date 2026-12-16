@@ -1,10 +1,12 @@
 package advRocketry.processing;
 
 import advRocketry.TestMultiblocks;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -18,11 +20,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("transaction_audit")
-@PrefixGameTestTemplate(false)
 public final class TransactionAuditTests {
     private static final BlockPos ANCHOR = new BlockPos(8, 6, 8);
 
@@ -69,7 +68,7 @@ public final class TransactionAuditTests {
         h.getLevel().removeBlock(pos, false);
         h.getLevel().setBlock(pos, state, 2);
         var next = (ProcessingBlockEntity) h.getLevel().getBlockEntity(pos);
-        next.loadWithComponents(tag, h.getLevel().registryAccess());
+        TagIo.load(next, tag, h.getLevel().registryAccess());
         h.assertTrue(next.scanStructure(), "Reload did not reform");
         return next;
     }
@@ -85,7 +84,7 @@ public final class TransactionAuditTests {
         power(m, 100000);
         m.tick();
         h.assertTrue(m.progressTicks() == 1 && items(in) == 1 && items(out) == 0, "Inputs consumed before completion");
-        var roll = saved(m).getCompound("processing_outputs").copy();
+        var roll = saved(m).getCompoundOrEmpty("processing_outputs").copy();
         int duration = m.durationTicks();
         for (int i = 0; i < 4; i++) out.inventory.setStackInSlot(i, new ItemStack(Items.COBBLESTONE, 64));
         long energy = m.getTotalEnergyStored(m.getEnergyInputTiles());
@@ -99,7 +98,7 @@ public final class TransactionAuditTests {
         h.assertTrue(m.progressTicks() == 1 && items(in) == 1, "Power loss changed transaction");
         m = reload(h, m);
         h.assertTrue(
-                m.progressTicks() == 1 && roll.equals(saved(m).getCompound("processing_outputs")),
+                m.progressTicks() == 1 && roll.equals(saved(m).getCompoundOrEmpty("processing_outputs")),
                 "Reload lost progress/output");
         var controller = m.getBlockPos();
         var part = m.structure().cells().stream()
@@ -181,7 +180,7 @@ public final class TransactionAuditTests {
                 ProcessingFluids.DEFINITIONS.get("enriched_lava").source.get(), 1000));
         power(m, 100000);
         m.tick();
-        var rolled = saved(m).getCompound("processing_outputs").copy();
+        var rolled = saved(m).getCompoundOrEmpty("processing_outputs").copy();
         h.assertTrue(!rolled.isEmpty(), "Chance job never selected");
         int duration = m.durationTicks();
         for (int cycle = 0; cycle < 5; cycle++) {
@@ -195,7 +194,7 @@ public final class TransactionAuditTests {
             power(m, 100000);
             steps(m, 10);
             h.assertTrue(
-                    rolled.equals(saved(m).getCompound("processing_outputs"))
+                    rolled.equals(saved(m).getCompoundOrEmpty("processing_outputs"))
                             && m.progressTicks() == 1
                             && in.myTank.getFluidAmount() == 1000,
                     "Restart rerolled outputs or consumed inputs");
@@ -205,7 +204,7 @@ public final class TransactionAuditTests {
         in.myTank.setFluid(FluidStack.EMPTY);
         steps(m, 10);
         h.assertTrue(
-                m.progressTicks() == 1 && rolled.equals(saved(m).getCompound("processing_outputs")),
+                m.progressTicks() == 1 && rolled.equals(saved(m).getCompoundOrEmpty("processing_outputs")),
                 "Temporary input removal discarded the selected chance roll");
         in.myTank.setFluid(withdrawn);
         var expected = ProcessingRecipe.Rolled.CODEC
@@ -303,7 +302,7 @@ public final class TransactionAuditTests {
                 ProcessingRecipe.Rolled.CODEC
                         .encodeStart(ops, recipe.roll(RandomSource.create(1)))
                         .getOrThrow());
-        m.loadWithComponents(tag, level.registryAccess());
+        TagIo.load(m, tag, level.registryAccess());
         power(m, 100000);
         steps(m, 10);
         h.assertTrue(

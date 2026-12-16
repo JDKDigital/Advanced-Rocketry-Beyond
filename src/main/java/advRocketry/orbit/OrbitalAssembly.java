@@ -22,7 +22,7 @@ public final class OrbitalAssembly {
 
     public static void update(OrbitalBlockEntity controller, boolean formed) {
         Level level = controller.getLevel();
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         var owners = OWNERS.computeIfAbsent(level, ignored -> new HashMap<>());
         Set<BlockPos> target = new HashSet<>();
         String id = assemblyId(controller);

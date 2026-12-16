@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "g": {
-      "tag": "c:glass_panes"
-    },
-    "p": {
-      "tag": "c:plates/iron"
-    },
-    "r": {
-      "tag": "c:rods/iron"
-    },
-    "w": {
-      "tag": "minecraft:wool"
-    }
+    "g": "#c:glass_panes",
+    "p": "#c:plates/iron",
+    "r": "#c:rods/iron",
+    "w": "#minecraft:wool"
   },
   "pattern": [
     "prp",
@@ -21,7 +13,6 @@
     "www"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:space_helmet"
   }
 }

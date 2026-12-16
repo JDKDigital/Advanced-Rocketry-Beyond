@@ -1,20 +1,27 @@
 {
   "ambient_light": 0.0,
-  "bed_works": true,
+  "attributes": {
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "always",
+      "can_sleep": "always"
+    },
+    "minecraft:gameplay/can_pillager_patrol_spawn": false,
+    "minecraft:gameplay/can_start_raid": false,
+    "minecraft:gameplay/sky_light_level": 4.0,
+    "minecraft:visual/sky_light_color": "#7a7aff",
+    "minecraft:visual/sky_light_factor": 0.24,
+    "minecraft:visual/star_brightness": 0.5
+  },
   "coordinate_scale": 1.0,
-  "effects": "adv_rocketry:space",
-  "fixed_time": 18000,
+  "default_clock": "adv_rocketry:space",
   "has_ceiling": false,
-  "has_raids": false,
+  "has_ender_dragon_fight": false,
+  "has_fixed_time": true,
   "has_skylight": true,
   "height": 384,
   "infiniburn": "#minecraft:infiniburn_overworld",
   "logical_height": 384,
   "min_y": -64,
   "monster_spawn_block_light_limit": 0,
-  "monster_spawn_light_level": 0,
-  "natural": false,
-  "piglin_safe": false,
-  "respawn_anchor_works": false,
-  "ultrawarm": false
+  "monster_spawn_light_level": 0
 }

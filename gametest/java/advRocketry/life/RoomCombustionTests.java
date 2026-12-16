@@ -5,10 +5,11 @@ import advRocketry.TestTags;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
@@ -16,11 +17,8 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class RoomCombustionTests {
     @SuppressWarnings("unchecked")
     @GameTest(template = "empty")

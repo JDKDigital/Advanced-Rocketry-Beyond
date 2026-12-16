@@ -1,37 +1,32 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class RiverTests {
     @GameTest(template = "empty")
     public static void terrainKeepsPrivatePlanetSnapshot(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        var biomes = registries.registryOrThrow(Registries.BIOME);
-        var plains = biomes.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains")));
+        var biomes = registries.lookupOrThrow(Registries.BIOME);
+        var plains = biomes.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("plains")));
         Planet planet = new Planet(9088, "Snapshot");
-        planet.biomes.add(ResourceLocation.withDefaultNamespace("plains"));
+        planet.biomes.add(Identifier.withDefaultNamespace("plains"));
         var generator = new PlanetTerrain(
                 new PlanetBiomeSource(List.of(plains), 1),
-                registries
-                        .registryOrThrow(Registries.NOISE_SETTINGS)
-                        .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD),
+                registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD),
                 planet,
                 1);
         planet.atmosphere = 0;
@@ -39,7 +34,7 @@ public final class RiverTests {
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
         var saved = (CompoundTag)
                 PlanetTerrain.CODEC.codec().encodeStart(ops, generator).getOrThrow();
-        var snapshot = Planet.load(saved.getCompound("planet"));
+        var snapshot = Planet.load(saved.getCompoundOrEmpty("planet"));
         helper.assertTrue(
                 snapshot.atmosphere == 100 && snapshot.biomes.size() == 1,
                 "Worldgen retained mutable gameplay planet state");
@@ -61,17 +56,15 @@ public final class RiverTests {
         helper.assertTrue(!planet.hasRivers(), "Very hot planets enabled natural rivers");
         planet.forceRivers = true;
         helper.assertTrue(Planet.load(planet.save()).hasRivers(), "Forced rivers did not survive saving");
-        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var plains = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains")));
-        var snowy = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("snowy_plains")));
-        var ocean = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("ocean")));
-        var river = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("river")));
-        var frozen = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("frozen_river")));
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var plains =
+                registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("plains")));
+        var snowy = registry.getOrThrow(
+                ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("snowy_plains")));
+        var ocean = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("ocean")));
+        var river = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("river")));
+        var frozen = registry.getOrThrow(
+                ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("frozen_river")));
         var source = new PlanetBiomeSource(List.of(plains), List.of(), 7L, Optional.of(river), Optional.of(frozen));
         helper.assertTrue(
                 source.getNoiseBiome(0, 0, 0, climate(.5, 0)).is(river), "Native valley did not select a river biome");

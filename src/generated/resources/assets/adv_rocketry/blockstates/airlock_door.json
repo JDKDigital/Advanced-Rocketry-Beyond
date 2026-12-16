@@ -1,32 +1,242 @@
 {
   "variants": {
-    "facing=east,half=lower": {
+    "facing=east,half=lower,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_lower"
     },
-    "facing=east,half=upper": {
+    "facing=east,half=lower,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=lower,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=lower,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=lower,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=lower,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=lower,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=lower,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower"
+    },
+    "facing=east,half=upper,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_upper"
     },
-    "facing=north,half=lower": {
+    "facing=east,half=upper,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=east,half=upper,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=east,half=upper,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=east,half=upper,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=east,half=upper,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=east,half=upper,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=east,half=upper,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper"
+    },
+    "facing=north,half=lower,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_lower",
       "y": 270
     },
-    "facing=north,half=upper": {
+    "facing=north,half=lower,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_upper",
       "y": 270
     },
-    "facing=south,half=lower": {
+    "facing=north,half=upper,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 270
+    },
+    "facing=south,half=lower,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_lower",
       "y": 90
     },
-    "facing=south,half=upper": {
+    "facing=south,half=lower,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_upper",
       "y": 90
     },
-    "facing=west,half=lower": {
+    "facing=south,half=upper,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=left,open=false,powered=false": {
       "model": "adv_rocketry:block/airlock_door_lower",
       "y": 180
     },
-    "facing=west,half=upper": {
+    "facing=west,half=lower,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,open=true,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,open=false,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,open=false,powered=true": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,open=true,powered=false": {
+      "model": "adv_rocketry:block/airlock_door_upper",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,open=true,powered=true": {
       "model": "adv_rocketry:block/airlock_door_upper",
       "y": 180
     }

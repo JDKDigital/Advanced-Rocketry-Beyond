@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/titanium_aluminide"
+      "ingredient": "#c:ingots/titanium_aluminide"
     }
   ],
   "machine": "plate_press",

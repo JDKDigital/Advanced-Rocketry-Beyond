@@ -1,16 +1,14 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("frontier_review")
-@PrefixGameTestTemplate(false)
 public final class GlacialTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void glaciersRespectGravityAndSavedProfiles(GameTestHelper h) {
@@ -93,7 +91,7 @@ public final class GlacialTests {
         h.assertTrue(!level.getBlockState(shelf.atY(57)).isSolid(), "Shelf underside filled with solid terrain");
         h.assertTrue(level.isEmptyBlock(tunnel), "Subglacial passage blocked: " + level.getBlockState(tunnel));
         String biome =
-                level.getBiome(tunnel).unwrapKey().orElseThrow().location().toString();
+                level.getBiome(tunnel).unwrapKey().orElseThrow().identifier().toString();
         h.assertTrue(biome.equals("adv_rocketry:subglacial_caves"), "Wrong subglacial habitat: " + biome);
         System.out.println("GLACIAL_SITES shelf=" + shelf + " tunnel=" + tunnel);
         h.succeed();

@@ -7,6 +7,8 @@ import advRocketry.orbit.OrbitalInventory;
 import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.orbit.SatelliteItem;
 import advRocketry.rocket.RocketPartBlock;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.transport.TransportBlockEntity;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -17,9 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,12 +31,9 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("audit_review")
-@PrefixGameTestTemplate(false)
 public final class RegistryAuditTests {
     @GameTest(template = "empty")
     public static void satelliteRemovalKeepsModulesInsideChassis(GameTestHelper h) {
@@ -124,7 +122,7 @@ public final class RegistryAuditTests {
         var level = h.getLevel();
         BlockPos pos = h.absolutePos(new BlockPos(3, 3, 3));
         var pick = new ItemStack(Items.DIAMOND_PICKAXE);
-        var door = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("adv_rocketry:airlock_door"));
+        var door = BuiltInRegistries.BLOCK.getValue(Identifier.parse("adv_rocketry:airlock_door"));
         for (var half : DoubleBlockHalf.values()) {
             var state = door.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, half);
             var drops = Block.getDrops(state, level, pos, null, null, pick);
@@ -135,11 +133,11 @@ public final class RegistryAuditTests {
                     "Door duplicates or loses drops");
         }
         for (String name : new String[] {"alien_leaves", "rootwood_leaves"}) {
-            var block = BuiltInRegistries.BLOCK.get(BiomeMaterials.id(name));
+            var block = BuiltInRegistries.BLOCK.getValue(BiomeMaterials.id(name));
             var drops = Block.getDrops(block.defaultBlockState(), level, pos, null, null, new ItemStack(Items.SHEARS));
             h.assertTrue(drops.size() == 1 && drops.getFirst().is(block.asItem()), "Shears lost leaves");
         }
-        var tankBlock = BuiltInRegistries.BLOCK.get(BiomeMaterials.id("liquid_tank"));
+        var tankBlock = BuiltInRegistries.BLOCK.getValue(BiomeMaterials.id("liquid_tank"));
         level.setBlock(pos, tankBlock.defaultBlockState(), 2);
         var tank = (FluidTankBlockEntity) level.getBlockEntity(pos);
         tank.tank.setFluid(new FluidStack(Fluids.WATER, 1234));
@@ -180,7 +178,9 @@ public final class RegistryAuditTests {
             entry.addProperty("class", block.getClass().getName());
             entry.addProperty(
                     "item", BuiltInRegistries.ITEM.getKey(block.asItem()).toString());
-            entry.addProperty("loot", block.getLootTable().location().toString());
+            entry.addProperty(
+                    "loot",
+                    block.getLootTable().map(key -> key.identifier().toString()).orElse("minecraft:empty"));
             entry.addProperty("correct_tool_required", state.requiresCorrectToolForDrops());
             entry.addProperty("hardness", state.getDestroySpeed(level, pos));
             var tools = new JsonObject();

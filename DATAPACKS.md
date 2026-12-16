@@ -23,7 +23,7 @@ condition.
 |---|---|
 | `machine` | Machine id, e.g. `lathe`, `centrifuge`, `plate_press` |
 | `ticks`, `energy` | Duration and FE per tick |
-| `inputs` | NeoForge sized ingredients, used up |
+| `inputs` | NeoForge sized ingredients such as `{ "ingredient": "#c:plates/gold", "count": 1 }`, used up |
 | `catalysts` | Sized ingredients that must be present but are not used up |
 | `fluid_inputs` | Sized fluid ingredients |
 | `outputs` | `id` or `tag`, with optional `count`, `components` and per-item `chance` |
@@ -54,7 +54,7 @@ Rocket propellant defaults use `#c:hydrogen` and `#c:rocket_fuel`
 through the `adv_rocketry:rocket_propellant` fluid data map. The Fuel Generator's
 rocket-fuel recipe also accepts `#c:rocket_fuel`.
 
-Fluid recipe inputs use `{ "tag": "c:oxygen", "amount": 10 }`. Fluid outputs
+Fluid recipe inputs use `{ "ingredient": "#c:oxygen", "amount": 10 }`. Fluid outputs
 use a concrete registry ID, for example `{ "id": "othermod:oxygen", "amount": 100 }`.
 To choose another mod's electrolyzer outputs, override
 `data/adv_rocketry/recipe/processing/hydrogenoxygen.json` in your datapack:
@@ -65,7 +65,7 @@ To choose another mod's electrolyzer outputs, override
   "machine": "electrolyzer",
   "ticks": 100,
   "energy": 20,
-  "fluid_inputs": [{ "tag": "c:water", "amount": 10 }],
+  "fluid_inputs": [{ "ingredient": "#c:water", "amount": 10 }],
   "fluid_outputs": [
     { "id": "othermod:hydrogen", "amount": 100 },
     { "id": "othermod:oxygen", "amount": 100 }
@@ -117,14 +117,14 @@ full. JEI shows all loaded fuel recipes and their total energy.
 ```json
 {
   "type": "adv_rocketry:liquid_fuel",
-  "fuel": { "fluid": "adv_rocketry:rocket_fuel", "amount": 1000 },
+  "fuel": { "ingredient": "adv_rocketry:rocket_fuel", "amount": 1000 },
   "ticks": 1200,
   "fe_per_tick": 360
 }
 ```
 
-`fuel` is a NeoForge sized fluid ingredient; use `"tag": "yourpack:generator_fuels"`
-instead of `"fluid"` to match a fluid tag. Amount must be 1 to 16,000 mB, duration
+`fuel` is a NeoForge sized fluid ingredient; use `"ingredient": "#yourpack:generator_fuels"`
+to match a fluid tag. Amount must be 1 to 16,000 mB, duration
 1 to 1,000,000 ticks, and output 1 to 1,000,000 FE/t. Each batch produces
 `ticks * fe_per_tick` FE regardless of how much fluid it consumes. Keep the
 amount within the tank capacity.

@@ -17,7 +17,6 @@
       "translate": "advancement.highOctane.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:rocket_fuel_bucket"
     },
     "title": {

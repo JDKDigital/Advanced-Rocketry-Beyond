@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "model": "adv_rocketry:block/quartz_crucible"
+    },
+    "assembled=true": {
       "model": "adv_rocketry:block/quartz_crucible"
     }
   }

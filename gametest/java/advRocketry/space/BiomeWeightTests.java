@@ -1,27 +1,25 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class BiomeWeightTests {
     @GameTest(template = "empty")
     public static void weightedRegionsPersistAndOldSourcesStillDecode(GameTestHelper helper) {
-        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var plains = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains")));
-        var desert = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("desert")));
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var plains =
+                registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("plains")));
+        var desert =
+                registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("desert")));
         var weighted = new PlanetBiomeSource(List.of(plains, desert), List.of(9, 1), 573L);
         var ops = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
         CompoundTag encoded = (CompoundTag)

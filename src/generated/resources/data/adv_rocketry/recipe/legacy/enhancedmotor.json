@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "tag": "c:coils/aluminum"
-    },
-    "p": {
-      "tag": "c:plates/titanium"
-    },
-    "r": {
-      "tag": "c:rods/titanium"
-    }
+    "c": "#c:coils/aluminum",
+    "p": "#c:plates/titanium",
+    "r": "#c:rods/titanium"
   },
   "pattern": [
     " cp",
@@ -18,7 +12,6 @@
     " cp"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:enhanced_motor"
   }
 }

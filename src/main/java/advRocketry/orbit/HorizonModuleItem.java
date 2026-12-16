@@ -1,11 +1,12 @@
 package advRocketry.orbit;
 
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 public final class HorizonModuleItem extends Item {
     public HorizonModuleItem(Properties properties) {
@@ -13,10 +14,15 @@ public final class HorizonModuleItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.adv_rocketry.horizon.bonus", OrbitalRegistry.horizonBonus(stack))
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
+        tooltip.accept(Component.translatable("tooltip.adv_rocketry.horizon.bonus", OrbitalRegistry.horizonBonus(stack))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.add(Component.translatable("tooltip.adv_rocketry.horizon.orbit"));
-        tooltip.add(Component.translatable("tooltip.adv_rocketry.horizon.no_power"));
+        tooltip.accept(Component.translatable("tooltip.adv_rocketry.horizon.orbit"));
+        tooltip.accept(Component.translatable("tooltip.adv_rocketry.horizon.no_power"));
     }
 }

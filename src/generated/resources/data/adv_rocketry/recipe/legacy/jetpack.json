@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "tag": "c:pressure_tanks"
-    },
-    "f": {
-      "item": "minecraft:fire_charge"
-    },
-    "l": {
-      "item": "minecraft:lever"
-    },
-    "p": {
-      "tag": "c:plates/steel"
-    },
-    "s": {
-      "item": "minecraft:string"
-    }
+    "c": "#c:pressure_tanks",
+    "f": "minecraft:fire_charge",
+    "l": "minecraft:lever",
+    "p": "#c:plates/steel",
+    "s": "minecraft:string"
   },
   "pattern": [
     "cpc",
@@ -24,7 +14,6 @@
     "f f"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:jetpack"
   }
 }

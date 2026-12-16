@@ -1,10 +1,12 @@
 package advRocketry.processing;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
@@ -12,11 +14,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class FluidHatchTests {
     @GameTest(template = "empty")
     public static void pagedMenuPreservesPortOrderingAndTransfers(GameTestHelper helper) {
@@ -110,7 +109,7 @@ public final class FluidHatchTests {
         var state = port.getBlockState();
         level.removeBlockEntity(pos);
         PortBlockEntity restored = new PortBlockEntity(pos, state);
-        restored.loadWithComponents(saved, level.registryAccess());
+        TagIo.load(restored, saved, level.registryAccess());
         level.setBlockEntity(restored);
         restored.tick();
         helper.assertTrue(

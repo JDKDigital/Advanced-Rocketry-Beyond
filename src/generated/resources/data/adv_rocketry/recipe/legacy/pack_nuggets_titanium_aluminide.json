@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "tag": "c:nuggets/titanium_aluminide"
-    }
+    "x": "#c:nuggets/titanium_aluminide"
   },
   "pattern": [
     "xxx",
@@ -12,7 +10,6 @@
     "xxx"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:titanium_aluminide_ingot"
   }
 }

@@ -1,23 +1,21 @@
 package advRocketry.space;
 
 import advRocketry.ModTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.SurfaceRules;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("compat_review")
-@PrefixGameTestTemplate(false)
 public final class BiomeCompatTests {
     @GameTest(template = "empty")
     public static void nautecClimateTagsGuideAutomaticSelection(GameTestHelper h) {
@@ -29,14 +27,13 @@ public final class BiomeCompatTests {
         for (int seed = 0; seed < 400; seed++) {
             var warm = PlanetBiomeCatalog.select(hot, new Random(seed));
             var cool = PlanetBiomeCatalog.select(cold, new Random(seed));
+            h.assertTrue(!warm.contains(Identifier.parse("nautec:abyssal_trench")), "Cold trench entered hot palette");
             h.assertTrue(
-                    !warm.contains(ResourceLocation.parse("nautec:abyssal_trench")), "Cold trench entered hot palette");
-            h.assertTrue(
-                    !cool.contains(ResourceLocation.parse("nautec:prismarine_reef"))
-                            && !cool.contains(ResourceLocation.parse("nautec:hydrothermal_vents")),
+                    !cool.contains(Identifier.parse("nautec:prismarine_reef"))
+                            && !cool.contains(Identifier.parse("nautec:hydrothermal_vents")),
                     "Hot ocean entered cold palette");
-            reef |= warm.contains(ResourceLocation.parse("nautec:prismarine_reef"));
-            trench |= cool.contains(ResourceLocation.parse("nautec:abyssal_trench"));
+            reef |= warm.contains(Identifier.parse("nautec:prismarine_reef"));
+            trench |= cool.contains(Identifier.parse("nautec:abyssal_trench"));
         }
         h.assertTrue(reef && trench, "Nautec climates never selected");
         h.succeed();
@@ -44,11 +41,11 @@ public final class BiomeCompatTests {
 
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void nautecOceanBiomesGenerateOnPlanets(GameTestHelper h) {
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         int index = 0, totalNautecBlocks = 0;
         for (String name : List.of("abyssal_trench", "bioluminescent_grove", "hydrothermal_vents", "prismarine_reef")) {
-            var id = ResourceLocation.fromNamespaceAndPath("nautec", name);
-            var holder = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, id));
+            var id = Identifier.fromNamespaceAndPath("nautec", name);
+            var holder = registry.getOrThrow(ResourceKey.create(Registries.BIOME, id));
             h.assertTrue(PlanetMarineHabitat.ocean(holder), "Nautec biome lacks ocean classification: " + name);
             Planet p = new Planet(9870 + index++, "Nautec " + name);
             p.biomes.add(id);
@@ -99,19 +96,19 @@ public final class BiomeCompatTests {
 
     @GameTest(template = "empty")
     public static void installedFeatureModifiersReachPlanetBiomes(GameTestHelper h) {
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var ocean = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("oceanspires")));
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var ocean = registry.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("oceanspires")));
         boolean nautec = ocean.value().getGenerationSettings().features().stream()
                 .flatMap(set -> set.stream())
                 .anyMatch(feature -> feature.unwrapKey()
-                        .map(key -> key.location().getNamespace().equals("nautec"))
+                        .map(key -> key.identifier().getNamespace().equals("nautec"))
                         .orElse(false));
         h.assertTrue(nautec, "Nautec ocean modifier did not reach AR ocean biome");
-        boolean geophilic = registry.holders()
+        boolean geophilic = registry.listElements()
                 .anyMatch(biome -> biome.value().getGenerationSettings().features().stream()
                         .flatMap(set -> set.stream())
                         .anyMatch(feature -> feature.unwrapKey()
-                                .map(key -> key.location().getNamespace().equals("geophilic"))
+                                .map(key -> key.identifier().getNamespace().equals("geophilic"))
                                 .orElse(false)));
         h.assertTrue(geophilic, "No loaded biome retained Geophilic features");
         h.succeed();
@@ -119,14 +116,14 @@ public final class BiomeCompatTests {
 
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void installedBiomesStayInTheirPlanetHabitats(GameTestHelper h) {
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         for (String id : List.of(
                 "incendium:volcanic_deltas",
                 "nullscape:void_barrens",
                 "biomesoplenty:glowing_grotto",
                 "terralith:cave/fungal_caves"))
             h.assertTrue(
-                    registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)))
+                    registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id)))
                             .is(ModTags.EXCLUDED_PLANET_BIOMES),
                     "Imported habitat entered ordinary surface pool: " + id);
         Planet normal = new Planet(9840, "Compat temperate");
@@ -149,8 +146,7 @@ public final class BiomeCompatTests {
         h.assertTrue(incendium && bop, "Missing installed hot biomes");
         normal.atmosphere = 0;
         h.assertTrue(
-                PlanetBiomeCatalog.select(normal, new Random(1))
-                        .contains(ResourceLocation.parse("nullscape:void_barrens")),
+                PlanetBiomeCatalog.select(normal, new Random(1)).contains(Identifier.parse("nullscape:void_barrens")),
                 "Missing Nullscape airless biomes");
         h.succeed();
     }
@@ -158,14 +154,14 @@ public final class BiomeCompatTests {
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void importedSurfacesAndFeaturesGenerateWithoutBedrockRoofs(GameTestHelper h) {
         var registries = h.getLevel().registryAccess();
-        var registry = registries.registryOrThrow(Registries.BIOME);
+        var registry = registries.lookupOrThrow(Registries.BIOME);
         int n = 0;
         for (String id : List.of(
                 "terralith:sakura_grove",
                 "biomesoplenty:orchard",
                 "incendium:volcanic_deltas",
                 "nullscape:void_barrens")) {
-            var holder = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)));
+            var holder = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
             var rules = PlanetBiomeSurfaces.rules(registries, List.of(holder));
             h.assertTrue(!rules.isEmpty(), "No imported surface rule: " + id);
             String encoded = SurfaceRules.RuleSource.CODEC
@@ -179,12 +175,12 @@ public final class BiomeCompatTests {
                         + encoded.substring(Math.max(0, at - 100), Math.min(encoded.length(), at + 100)));
             h.assertTrue(!encoded.contains("\"Name\":\"minecraft:bedrock\""), "Imported bedrock roof: " + id);
             Planet p = new Planet(9843 + n++, "Compat " + id);
-            p.biomes.add(ResourceLocation.parse(id));
+            p.biomes.add(Identifier.parse(id));
             p.structures = false;
             if (id.startsWith("incendium")) {
                 p.temperature = 600;
                 p.terrain = TerrainType.VOLCANIC;
-                p.ocean = ResourceLocation.withDefaultNamespace("lava");
+                p.ocean = Identifier.withDefaultNamespace("lava");
             }
             if (id.startsWith("nullscape")) {
                 p.atmosphere = 0;

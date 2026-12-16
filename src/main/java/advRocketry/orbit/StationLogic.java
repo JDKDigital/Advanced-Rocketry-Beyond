@@ -8,6 +8,7 @@ import advRocketry.rocket.RocketStructure;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.util.TagIo;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,7 @@ public final class StationLogic {
 
     public static boolean inSpace(GalaxyData galaxy, Level level) {
         Planet space = galaxy.planets.get(GalaxyData.SPACE_ID);
-        return space != null && level.dimension().location().equals(space.dimension);
+        return space != null && level.dimension().identifier().equals(space.dimension);
     }
 
     public static Station at(Level level, BlockPos pos) {
@@ -102,7 +103,7 @@ public final class StationLogic {
         space.setBlock(pos, state, 2);
         BlockEntity entity = space.getBlockEntity(pos);
         if (entity != null) {
-            entity.loadWithComponents(data, space.registryAccess());
+            TagIo.load(entity, data, space.registryAccess());
             entity.setChanged();
         }
     }

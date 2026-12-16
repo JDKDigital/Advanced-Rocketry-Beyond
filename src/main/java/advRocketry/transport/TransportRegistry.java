@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -44,20 +45,29 @@ public final class TransportRegistry {
         for (Kind kind : Kind.values()) {
             var block = BLOCKS.register(
                     kind.id,
-                    () -> new TransportBlock(
-                            kind, BlockBehaviour.Properties.of().strength(1.5f).noOcclusion()));
+                    id -> new TransportBlock(
+                            kind,
+                            BlockBehaviour.Properties.of()
+                                    .setId(ResourceKey.create(Registries.BLOCK, id))
+                                    .strength(1.5f)
+                                    .noOcclusion()));
             ALL.put(kind, block);
-            ITEMS.register(kind.id, () -> new BlockItem(block.get(), new Item.Properties()));
+            ITEMS.register(
+                    kind.id,
+                    id -> new BlockItem(
+                            block.get(),
+                            new Item.Properties()
+                                    .setId(ResourceKey.create(Registries.ITEM, id))
+                                    .useBlockDescriptionPrefix()));
             MachinePorts.ALL.put(kind.id, block::get);
         }
     }
 
     public static final Supplier<BlockEntityType<TransportBlockEntity>> ENTITY = ENTITIES.register(
             "transport",
-            () -> BlockEntityType.Builder.of(
-                            TransportBlockEntity::new,
-                            ALL.values().stream().map(Supplier::get).toArray(Block[]::new))
-                    .build(null));
+            () -> new BlockEntityType<>(
+                    TransportBlockEntity::new,
+                    ALL.values().stream().map(Supplier::get).toArray(Block[]::new)));
     public static final Supplier<MenuType<TransportMenu>> MENU =
             MENUS.register("transport", () -> IMenuTypeExtension.create(TransportMenu::new));
 

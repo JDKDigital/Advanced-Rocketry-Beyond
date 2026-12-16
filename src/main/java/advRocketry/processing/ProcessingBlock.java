@@ -65,7 +65,7 @@ public final class ProcessingBlock extends Block implements EntityBlock {
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof ProcessingBlockEntity machine) open(machine, serverPlayer);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     public static void open(ProcessingBlockEntity machine, ServerPlayer player) {
@@ -75,18 +75,9 @@ public final class ProcessingBlock extends Block implements EntityBlock {
                     buffer -> MachineMenu.writeOpeningData(
                             buffer, machine.getBlockPos(), machine.menuPorts(), machine.getLevel()));
         else
-            player.displayClientMessage(
-                    Texts.translate(
-                            "message.adv_rocketry.processing_block.incomplete",
-                            machine.getBlockState().getBlock().getName()),
-                    true);
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
-        if (state.getBlock() != replacement.getBlock()
-                && level.getBlockEntity(pos) instanceof ProcessingBlockEntity machine) machine.unform();
-        super.onRemove(state, level, pos, replacement, moved);
+            player.sendOverlayMessage(Texts.translate(
+                    "message.adv_rocketry.processing_block.incomplete",
+                    machine.getBlockState().getBlock().getName()));
     }
 
     @Override

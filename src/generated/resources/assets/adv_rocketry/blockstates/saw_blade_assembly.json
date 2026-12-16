@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "model": "adv_rocketry:block/saw_blade_assembly"
+    },
+    "assembled=true": {
       "model": "adv_rocketry:block/saw_blade_assembly"
     }
   }

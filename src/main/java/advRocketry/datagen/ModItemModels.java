@@ -1,21 +1,23 @@
 package advRocketry.datagen;
 
 import advRocketry.space.BiomeMaterials;
-import net.minecraft.data.PackOutput;
+import java.util.function.BiConsumer;
+import net.minecraft.client.data.models.ItemModelOutput;
+import net.minecraft.client.data.models.model.ModelInstance;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.loaders.ObjModelBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 final class ModItemModels extends ModItemModelHelpers {
 
-    ModItemModels(PackOutput output, ExistingFileHelper files) {
-        super(output, files);
+    ModItemModels(ItemModelOutput itemOutput, BiConsumer<Identifier, ModelInstance> modelOutput) {
+        super(itemOutput, modelOutput);
     }
 
     @Override
-    protected void registerModels() {
+    void registerModels() {
+        for (String name : new String[] {"basic_laser_gun", "energy_cable", "fluid_pipe", "item_conduit"})
+            existing(name);
         for (String name : BiomeMaterials.ALL.keySet())
             if (BiomeMaterials.PLANTS.containsKey(name) || name.endsWith("sapling"))
                 model("item/" + name, "minecraft:item/generated", null, true, "layer0", "block/" + name);
@@ -370,10 +372,14 @@ final class ModItemModels extends ModItemModelHelpers {
     }
 
     private void hovercraft() {
-        ItemModelBuilder builder = getBuilder("item/hovercraft")
-                .parent(new ModelFile.UncheckedModelFile(location("minecraft:block/block")))
-                .texture("particle", location("legacy/advancedrocketry/models/hovercraft"))
-                .renderType("minecraft:cutout");
+        ModelJson builder = getBuilder("item/hovercraft")
+                .parent("minecraft:block/block")
+                .texture("particle", ModBlockStateHelpers.textureLocation("legacy/advancedrocketry/models/hovercraft"))
+                .texture("texture", ModBlockStateHelpers.textureLocation("legacy/advancedrocketry/models/hovercraft"))
+                .loader(new ObjModelBuilder()
+                        .modelLocation(location("multiblock/legacy/hovercraft.obj"))
+                        .flipV(true)
+                        .automaticCulling(false));
         display(builder, ItemDisplayContext.GUI, 30, 135, 0, -1.883f, 2.524f, 0.552f, 0.2357f);
         display(builder, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0, 45, 0, -0.468f, 2.965f, -0.799f, 0.1f);
         display(builder, ItemDisplayContext.FIRST_PERSON_LEFT_HAND, 0, 45, 0, -1.599f, 2.965f, 0.332f, 0.1f);
@@ -382,14 +388,11 @@ final class ModItemModels extends ModItemModelHelpers {
         display(builder, ItemDisplayContext.GROUND, 0, 0, 0, 0.96f, 4.454f, -0.396f, 0.12f);
         display(builder, ItemDisplayContext.FIXED, 0, 90, 0, -0.824f, 2.612f, -2f, 0.25f);
         display(builder, ItemDisplayContext.HEAD, 0, 180, 0, -2f, 2.612f, 0.824f, 0.25f);
-        builder.customLoader(ObjModelBuilder::begin)
-                .modelLocation(location("multiblock/legacy/hovercraft.obj"))
-                .flipV(true)
-                .automaticCulling(false);
+        existing("hovercraft");
     }
 
     private static void display(
-            ItemModelBuilder builder,
+            ModelJson builder,
             ItemDisplayContext context,
             float rx,
             float ry,
@@ -398,11 +401,6 @@ final class ModItemModels extends ModItemModelHelpers {
             float ty,
             float tz,
             float scale) {
-        builder.transforms()
-                .transform(context)
-                .rotation(rx, ry, rz)
-                .translation(tx, ty, tz)
-                .scale(scale)
-                .end();
+        builder.display(context.getSerializedName(), new float[] {rx, ry, rz}, new float[] {tx, ty, tz}, scale);
     }
 }

@@ -12,7 +12,7 @@ public final class ClientSync {
 
     public void update(BlockEntity entity, long value) {
         Level level = entity.getLevel();
-        if (level == null || level.isClientSide || value == synced) return;
+        if (level == null || level.isClientSide() || value == synced) return;
         long now = level.getGameTime();
         if (now < next) return;
         synced = value;

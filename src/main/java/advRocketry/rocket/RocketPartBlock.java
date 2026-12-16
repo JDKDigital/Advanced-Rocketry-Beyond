@@ -8,16 +8,18 @@ import advRocketry.util.Texts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -99,7 +101,7 @@ public final class RocketPartBlock extends Block implements EntityBlock {
         return kind == Kind.TANK ? tankState(state, context.getLevel(), context.getClickedPos()) : state;
     }
 
-    private BlockState tankState(BlockState state, LevelAccessor level, BlockPos pos) {
+    private BlockState tankState(BlockState state, LevelReader level, BlockPos pos) {
         boolean above = level.getBlockState(pos.above()).is(this),
                 below = level.getBlockState(pos.below()).is(this);
         return state.setValue(
@@ -109,14 +111,16 @@ public final class RocketPartBlock extends Block implements EntityBlock {
     @Override
     protected BlockState updateShape(
             BlockState state,
-            Direction direction,
-            BlockState neighbor,
-            LevelAccessor level,
+            LevelReader level,
+            ScheduledTickAccess ticks,
             BlockPos pos,
-            BlockPos neighborPos) {
+            Direction direction,
+            BlockPos neighborPos,
+            BlockState neighbor,
+            RandomSource random) {
         return kind == Kind.TANK
                 ? tankState(state, level, pos)
-                : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+                : super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
     }
 
     @Override
@@ -133,7 +137,7 @@ public final class RocketPartBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide
+        return !level.isClientSide()
                         && (kind == Kind.BUILDER || kind == Kind.DEPLOYABLE_BUILDER)
                         && type == RocketRegistry.BLOCK_ENTITY.get()
                 ? (world, pos, blockState, entity) -> ((RocketBlockEntity) entity).tick()
@@ -141,19 +145,7 @@ public final class RocketPartBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
-        if ((kind == Kind.STATION_BUILDER || kind == Kind.GUIDANCE)
-                && state.getBlock() != replacement.getBlock()
-                && level.getBlockEntity(pos) instanceof RocketBlockEntity entity) {
-            var contents = kind == Kind.GUIDANCE ? entity.guidanceInventory : entity.stationInventory;
-            for (int slot = 0; slot < contents.getSlots(); slot++)
-                popResource(level, pos, contents.getStackInSlot(slot));
-        }
-        super.onRemove(state, level, pos, replacement, moved);
-    }
-
-    @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -164,19 +156,20 @@ public final class RocketPartBlock extends Block implements EntityBlock {
         if (kind == Kind.TANK
                 && AdvancedRocketryConfig.canBeFueledByHand()
                 && FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
-            return ItemInteractionResult.SUCCESS;
-        if (stack.getItem() instanceof BlockItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.SUCCESS;
+        if (stack.getItem() instanceof BlockItem) return InteractionResult.PASS;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
     protected InteractionResult useWithoutItem(
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (kind == Kind.SEAT) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 var mounts = level.getEntitiesOfClass(SeatEntity.class, new AABB(pos));
-                SeatEntity mount =
-                        mounts.isEmpty() ? RocketRegistry.SEAT_MOUNT.get().create(level) : mounts.getFirst();
+                SeatEntity mount = mounts.isEmpty()
+                        ? RocketRegistry.SEAT_MOUNT.get().create(level, EntitySpawnReason.TRIGGERED)
+                        : mounts.getFirst();
                 if (mount != null && mount.getPassengers().isEmpty()) {
                     if (mount.isRemoved() || mounts.isEmpty()) {
                         mount.setPos(pos.getX() + .5, pos.getY() + .2, pos.getZ() + .5);
@@ -185,21 +178,21 @@ public final class RocketPartBlock extends Block implements EntityBlock {
                     player.startRiding(mount);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         if (kind == Kind.ENGINE && player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 Direction current = state.getValue(BlockStateProperties.FACING);
                 Direction next = Direction.values()[(current.ordinal() + 1) % Direction.values().length];
                 level.setBlock(pos, state.setValue(BlockStateProperties.FACING, next), 3);
-                player.displayClientMessage(
-                        Texts.translate("message.adv_rocketry.rocket_part_block.engine_facing", next.getName()), true);
+                player.sendOverlayMessage(
+                        Texts.translate("message.adv_rocketry.rocket_part_block.engine_facing", next.getName()));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         if (!(level.getBlockEntity(pos) instanceof RocketBlockEntity entity)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer)
             serverPlayer.openMenu(entity, buffer -> RocketMenu.writeOpeningData(buffer, entity));
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

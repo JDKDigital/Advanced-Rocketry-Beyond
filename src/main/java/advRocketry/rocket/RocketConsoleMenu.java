@@ -22,7 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.items.SlotItemHandler;
@@ -187,7 +187,7 @@ public final class RocketConsoleMenu extends ModMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().isClientSide || accessible(player, rocket);
+        return player.level().isClientSide() || accessible(player, rocket);
     }
 
     private void refresh() {
@@ -208,7 +208,7 @@ public final class RocketConsoleMenu extends ModMenu {
     }
 
     @Override
-    public void clicked(int slot, int button, ClickType type, Player player) {
+    public void clicked(int slot, int button, ContainerInput type, Player player) {
         if (!stillValid(player)) return;
         refresh();
         super.clicked(slot, button, type, player);

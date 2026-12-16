@@ -9,7 +9,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Original X-key toggle and sneak+X hover-mode selection for the equipped jetpack. */
 public record JetpackToggle(boolean mode) implements CustomPacketPayload {
     public static final Type<JetpackToggle> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "jetpack_toggle"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "jetpack_toggle"));
     public static final StreamCodec<RegistryFriendlyByteBuf, JetpackToggle> CODEC = StreamCodec.of(
             (buffer, payload) -> buffer.writeBoolean(payload.mode()),
             buffer -> new JetpackToggle(buffer.readBoolean()));
@@ -50,14 +50,10 @@ public record JetpackToggle(boolean mode) implements CustomPacketPayload {
                 module.getOrDefault(ModComponents.JETPACK, JetpackSettings.OFF).toggled(mode);
         module.set(ModComponents.JETPACK, settings);
         suit.replaceModule(chest, JetpackControl::jetpack, module);
-        player.displayClientMessage(
+        player.sendOverlayMessage(Component.translatable(
+                mode ? "message.adv_rocketry.jetpack.hover" : "message.adv_rocketry.jetpack.thrust",
                 Component.translatable(
-                        mode ? "message.adv_rocketry.jetpack.hover" : "message.adv_rocketry.jetpack.thrust",
-                        Component.translatable(
-                                settings.get(mode)
-                                        ? "message.adv_rocketry.jetpack.on"
-                                        : "message.adv_rocketry.jetpack.off")),
-                true);
+                        settings.get(mode) ? "message.adv_rocketry.jetpack.on" : "message.adv_rocketry.jetpack.off")));
         return true;
     }
 }

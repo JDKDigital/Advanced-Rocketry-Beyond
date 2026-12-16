@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:sand"
+      "ingredient": "minecraft:sand"
     }
   ],
   "machine": "electric_arc_furnace",

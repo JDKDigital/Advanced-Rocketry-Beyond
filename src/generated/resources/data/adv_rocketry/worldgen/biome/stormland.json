@@ -1,16 +1,16 @@
 {
-  "carvers": {
-    "air": "minecraft:cave"
+  "attributes": {
+    "minecraft:visual/fog_color": "#202020",
+    "minecraft:visual/sky_color": "#202020",
+    "minecraft:visual/water_fog_color": "#050533"
   },
+  "carvers": "minecraft:cave",
   "creature_spawn_probability": 0.0,
   "downfall": 0.9,
   "effects": {
-    "fog_color": 2105376,
-    "foliage_color": 2105376,
-    "grass_color": 2105376,
-    "sky_color": 2105376,
-    "water_color": 4159204,
-    "water_fog_color": 329011
+    "foliage_color": "#202020",
+    "grass_color": "#202020",
+    "water_color": "#3f76e4"
   },
   "features": [
     [],

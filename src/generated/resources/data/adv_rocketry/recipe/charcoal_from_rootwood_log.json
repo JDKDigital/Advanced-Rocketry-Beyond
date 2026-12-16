@@ -3,11 +3,8 @@
   "category": "misc",
   "cookingtime": 200,
   "experience": 0.15,
-  "ingredient": {
-    "item": "adv_rocketry:rootwood_log"
-  },
+  "ingredient": "adv_rocketry:rootwood_log",
   "result": {
-    "count": 1,
     "id": "minecraft:charcoal"
   }
 }

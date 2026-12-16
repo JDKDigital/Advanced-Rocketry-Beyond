@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:storage_blocks/iron"
+      "ingredient": "#c:storage_blocks/iron"
     }
   ],
   "machine": "plate_press",

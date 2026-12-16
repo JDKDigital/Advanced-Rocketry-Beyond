@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "adv_rocketry:control_circuit_board"
-    },
-    "r": {
-      "tag": "c:rods/titanium"
-    },
-    "s": {
-      "tag": "c:sheets/aluminum"
-    }
+    "c": "adv_rocketry:control_circuit_board",
+    "r": "#c:rods/titanium",
+    "s": "#c:sheets/aluminum"
   },
   "pattern": [
     "sss",
@@ -18,7 +12,6 @@
     "sss"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:satellite"
   }
 }

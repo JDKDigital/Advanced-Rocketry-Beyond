@@ -4,23 +4,25 @@
 package advRocketry.client.ui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Flat native button retaining keyboard focus, narration, tooltips and menu actions. */
 public class UiButton extends Button {
     private boolean selected;
-    private ResourceLocation icon;
+    private Identifier icon;
 
-    public UiButton icon(ResourceLocation texture) {
+    public UiButton icon(Identifier texture) {
         icon = texture;
         return this;
     }
 
     private boolean automaticTooltip;
+    private boolean tooltipSet;
 
     protected UiButton(Builder builder) {
         super(builder);
@@ -35,6 +37,12 @@ public class UiButton extends Button {
     }
 
     @Override
+    public void setTooltip(Tooltip tooltip) {
+        super.setTooltip(tooltip);
+        tooltipSet = tooltip != null;
+    }
+
+    @Override
     public void setMessage(Component message) {
         super.setMessage(message);
         if (automaticTooltip) {
@@ -44,7 +52,7 @@ public class UiButton extends Button {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         var font = Minecraft.getInstance().font;
         boolean highlighted = isHoveredOrFocused();
         int background =
@@ -53,13 +61,15 @@ public class UiButton extends Button {
         UiTheme.outline(
                 graphics, getX(), getY(), width, height, isFocused() || selected ? UiTheme.ACCENT : UiTheme.BORDER);
         int inset = icon == null ? 0 : 18;
-        if (icon != null) graphics.blit(icon, getX() + 3, getY() + (height - 16) / 2, 0, 0, 16, 16, 16, 16);
+        if (icon != null)
+            graphics.blit(
+                    RenderPipelines.GUI_TEXTURED, icon, getX() + 3, getY() + (height - 16) / 2, 0, 0, 16, 16, 16, 16);
         String label = UiTheme.fit(font, getMessage(), width - 8 - inset);
-        if (font.width(getMessage()) > width - 8 - inset && getTooltip() == null) {
+        if (font.width(getMessage()) > width - 8 - inset && !tooltipSet) {
             setTooltip(Tooltip.create(getMessage()));
             automaticTooltip = true;
         }
-        graphics.drawString(
+        graphics.text(
                 font,
                 label,
                 getX() + inset + (width - inset - font.width(label)) / 2,

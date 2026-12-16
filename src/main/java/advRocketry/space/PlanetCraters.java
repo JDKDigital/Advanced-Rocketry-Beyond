@@ -44,8 +44,8 @@ public final class PlanetCraters {
             double baseChance) {
         int chance = Math.max(1, (int) Math.min(Integer.MAX_VALUE, baseChance * planet.craterFrequency));
         PlanetSeeds.Scatter scatter = PlanetSeeds.Scatter.of(seed);
-        for (int x = chunk.getPos().x - range; x <= chunk.getPos().x + range; x++)
-            for (int z = chunk.getPos().z - range; z <= chunk.getPos().z + range; z++) {
+        for (int x = chunk.getPos().x() - range; x <= chunk.getPos().x() + range; x++)
+            for (int z = chunk.getPos().z() - range; z <= chunk.getPos().z() + range; z++) {
                 long originSeed = scatter.origin(x, z);
                 Random random = new Random(originSeed);
                 if (!PlanetSeeds.hit(random, chance, x, z, kind == 2)
@@ -62,7 +62,7 @@ public final class PlanetCraters {
     private static boolean allowed(Planet planet, Holder<Biome> biome, Random random) {
         if (planet.craterBiomeWeights.isEmpty()) return true;
         int frequency = biome.unwrapKey()
-                .map(key -> planet.craterBiomeWeights.getOrDefault(key.location(), 0))
+                .map(key -> planet.craterBiomeWeights.getOrDefault(key.identifier(), 0))
                 .orElse(0);
         return frequency > random.nextInt(99);
     }
@@ -107,9 +107,9 @@ public final class PlanetCraters {
                 int inverse = kind == 0 ? depth : radius - distance;
                 int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
                 BlockState fluid = Blocks.AIR.defaultBlockState();
-                int fluidTop = chunk.getMinBuildHeight() - 1;
+                int fluidTop = chunk.getMinY() - 1;
                 BlockState surface = chunk.getBlockState(new BlockPos(x, top, z));
-                while (top > chunk.getMinBuildHeight() && ignored(surface)) {
+                while (top > chunk.getMinY() && ignored(surface)) {
                     if (!surface.getFluidState().isEmpty() && top > fluidTop) {
                         fluid = surface.getFluidState().createLegacyBlock();
                         fluidTop = top;
@@ -121,7 +121,7 @@ public final class PlanetCraters {
                 Random random = new Random(PlanetSeeds.column(seed, x, z));
                 int maxDepth = kind == 0 ? Integer.MAX_VALUE : kind == 2 ? 28 : baseRadius > 32 ? 16 : 12;
                 int bowl = Math.min(maxDepth, depth);
-                for (int y = top; y > top - bowl && y > chunk.getMinBuildHeight() + 2; y--)
+                for (int y = top; y > top - bowl && y > chunk.getMinY() + 2; y--)
                     PlanetDecorations.set(chunk, x, y, z, y <= fluidTop ? fluid : Blocks.AIR.defaultBlockState(), 3);
 
                 if ((kind != 0 || baseRadius > 6) && inverse <= radius / 4 && inverse > -(kind == 1 ? 2 : 3) * radius) {

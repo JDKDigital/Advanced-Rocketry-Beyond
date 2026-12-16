@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 4,
-      "item": "adv_rocketry:cave_blossom"
+      "ingredient": "adv_rocketry:cave_blossom"
     }
   ],
   "machine": "centrifuge",

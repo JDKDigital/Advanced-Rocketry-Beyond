@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:aquatic_frond"
-    }
+    "adv_rocketry:aquatic_frond"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:cyan_dye"
   }
 }

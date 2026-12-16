@@ -17,7 +17,6 @@
       "translate": "advancement.holographic.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:item_holoprojector"
     },
     "title": {

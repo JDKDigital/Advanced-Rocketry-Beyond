@@ -5,20 +5,18 @@ import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.orbit.SolarArrayLogic;
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class SolarPanelTests {
     @GameTest(template = "empty")
     public static void thinPanelsHoldWaterAndGenerateUnderWater(GameTestHelper helper) {
@@ -90,31 +88,31 @@ public final class SolarPanelTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void solarUsesPlanetClock(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);
         var planet = galaxy.planets.get(1);
-        long rotation = planet.rotationPeriod, offset = planet.dayTimeOffset;
-        long time = server.overworld().getDayTime();
-        try {
-            planet.rotationPeriod = 48000;
-            planet.dayTimeOffset = 0;
-            var level = PlanetRuntime.create(server, planet);
-            server.overworld().setDayTime(12000);
-            helper.assertTrue(SolarPower.daylight(level, BlockPos.ZERO), "48,000-tick planet should be at noon");
-            server.overworld().setDayTime(36000);
-            helper.assertTrue(!SolarPower.daylight(level, BlockPos.ZERO), "48,000-tick planet should be at midnight");
-            planet.rotationPeriod = 12000;
-            server.overworld().setDayTime(3000);
-            helper.assertTrue(SolarPower.daylight(level, BlockPos.ZERO), "12,000-tick planet should be at noon");
-            server.overworld().setDayTime(9000);
-            helper.assertTrue(!SolarPower.daylight(level, BlockPos.ZERO), "12,000-tick planet should be at midnight");
-        } finally {
-            planet.rotationPeriod = rotation;
-            planet.dayTimeOffset = offset;
-            server.overworld().setDayTime(time);
-        }
-        helper.succeed();
+        var level = PlanetRuntime.create(server, planet);
+        var clocks = server.clockManager();
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        helper.startSequence()
+                .thenExecute(() -> clocks.setTotalTicks(clock, 6000))
+                .thenExecuteAfter(
+                        2,
+                        () -> helper.assertTrue(
+                                SolarPower.daylight(level, BlockPos.ZERO), "Planet should be at noon on its own clock"))
+                .thenExecute(() -> clocks.setTotalTicks(clock, 18000))
+                .thenExecuteAfter(
+                        2,
+                        () -> helper.assertTrue(
+                                !SolarPower.daylight(level, BlockPos.ZERO),
+                                "Planet should be at midnight on its own clock"))
+                .thenExecute(() -> clocks.setTotalTicks(clock, 30000))
+                .thenExecuteAfter(
+                        2,
+                        () -> helper.assertTrue(
+                                SolarPower.daylight(level, BlockPos.ZERO), "Planet clock should wrap around to noon"))
+                .thenSucceed();
     }
 }

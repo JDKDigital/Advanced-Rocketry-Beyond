@@ -21,8 +21,8 @@ public final class ZeroGravityClient {
                 || player.isFallFlying()
                 || player.isInWater()
                 || player.isSpectator()) return;
-        boolean up = player.input.jumping;
-        boolean down = player.input.shiftKeyDown;
+        boolean up = player.input.keyPresses.jump();
+        boolean down = player.input.keyPresses.shift();
         if (player.onGround() && !up) return;
         var motion = player.getDeltaMovement();
         double thrust = (up ? THRUST : 0) - (down ? THRUST : 0);

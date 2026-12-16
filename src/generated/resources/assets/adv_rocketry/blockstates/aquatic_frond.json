@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/aquatic_frond"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/aquatic_frond"
     }
   }

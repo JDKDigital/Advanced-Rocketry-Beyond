@@ -8,9 +8,15 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -62,8 +68,26 @@ public final class RisingGasFluid extends BaseFlowingFluid {
         if (!level.hasChunkAt(to) || level.isOutsideBuildHeight(to)) return false;
         FluidState existing = level.getFluidState(to);
         if (isSame(existing.getType())) return !existing.isSource() && connected(level, from, side);
-        return canSpreadTo(
-                level, from, level.getBlockState(from), side, to, level.getBlockState(to), existing, getSource());
+        BlockState target = level.getBlockState(to);
+        return existing.canBeReplacedWith(level, to, getSource(), side)
+                && connected(level, from, side)
+                && canHold(level, to, target);
+    }
+
+    private boolean canHold(Level level, BlockPos pos, BlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof LiquidBlockContainer container)
+            return container.canPlaceLiquid(null, level, pos, state, getSource());
+        return !state.blocksMotion()
+                && !(block instanceof DoorBlock)
+                && !state.is(BlockTags.SIGNS)
+                && !state.is(Blocks.LADDER)
+                && !state.is(Blocks.SUGAR_CANE)
+                && !state.is(Blocks.BUBBLE_COLUMN)
+                && !state.is(Blocks.NETHER_PORTAL)
+                && !state.is(Blocks.END_PORTAL)
+                && !state.is(Blocks.END_GATEWAY)
+                && !state.is(Blocks.STRUCTURE_VOID);
     }
 
     private FluidState suppliedState(Level level, BlockPos pos) {
@@ -110,7 +134,7 @@ public final class RisingGasFluid extends BaseFlowingFluid {
     }
 
     @Override
-    public void tick(Level level, BlockPos pos, FluidState state) {
+    public void tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState state) {
         if (!state.isSource()) {
             FluidState supplied = suppliedState(level, pos);
             if (supplied == null) {

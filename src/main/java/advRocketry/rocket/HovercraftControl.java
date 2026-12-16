@@ -7,13 +7,13 @@ import advRocketry.Main;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Steering input is accepted only from the hovercraft's current rider. */
 public record HovercraftControl(float forward, float turn, boolean up, boolean down) implements CustomPacketPayload {
     public static final Type<HovercraftControl> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "hovercraft_control"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "hovercraft_control"));
     public static final StreamCodec<RegistryFriendlyByteBuf, HovercraftControl> CODEC = StreamCodec.of(
             (buffer, input) -> {
                 buffer.writeFloat(input.forward());

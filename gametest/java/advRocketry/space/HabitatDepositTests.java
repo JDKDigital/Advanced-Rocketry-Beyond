@@ -1,40 +1,44 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("plant_review")
-@PrefixGameTestTemplate(false)
 public final class HabitatDepositTests {
     @GameTest(template = "empty")
     public static void depositTagsRequireBothBiomeAndHost(GameTestHelper h) {
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         for (int scenario = 0; scenario < 3; scenario++) {
-            var biome = registry.getHolderOrThrow(ResourceKey.create(
-                    Registries.BIOME, ResourceLocation.withDefaultNamespace(scenario == 1 ? "plains" : "desert")));
+            var biome = registry.getOrThrow(ResourceKey.create(
+                    Registries.BIOME, Identifier.withDefaultNamespace(scenario == 1 ? "plains" : "desert")));
             var host = (scenario == 2 ? Blocks.DIRT : Blocks.GRAVEL).defaultBlockState();
             int deposits = 0;
             for (int seed = 0; seed < 16; seed++) {
-                var chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, h.getLevel(), registry, null);
+                var chunk = new ProtoChunk(
+                        new ChunkPos(0, 0),
+                        UpgradeData.EMPTY,
+                        h.getLevel(),
+                        PalettedContainerFactory.create(h.getLevel().registryAccess()),
+                        null);
                 chunk.fillBiomesFromNoise((x, y, z, sampler) -> biome, null);
                 chunk.setPersistedStatus(ChunkStatus.BIOMES);
                 for (int x = 0; x < 16; x++)
-                    for (int z = 0; z < 16; z++) chunk.setBlockState(new BlockPos(x, 60, z), host, false);
+                    for (int z = 0; z < 16; z++) chunk.setBlockState(new BlockPos(x, 60, z), host, 3);
                 PlanetHabitatDeposits.generate(chunk, new Planet(9990, "Tagged deposits"), seed);
                 for (int x = 0; x < 16; x++)
                     for (int z = 0; z < 16; z++)
@@ -67,26 +71,30 @@ public final class HabitatDepositTests {
 
     @GameTest(template = "empty")
     public static void depositsRespectDepthSubstrateVersionAndBounds(GameTestHelper h) {
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var plains = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.parse("minecraft:plains")));
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var plains = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse("minecraft:plains")));
         for (String[] spec : List.of(
                 new String[] {"alien_river", "alluvial_silt", "clay"},
                 new String[] {"mineral_caves", "mineral_crust", "calcite"},
                 new String[] {"stormland", "strike_glass", "glass"},
                 new String[] {"volcanic", "cooling_crust", "magma_block"})) {
-            var biome = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id(spec[0])));
+            var biome = registry.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id(spec[0])));
             int total = 0;
             for (int seed = 0; seed < 16; seed++) {
-                var chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, h.getLevel(), registry, null);
+                var chunk = new ProtoChunk(
+                        new ChunkPos(0, 0),
+                        UpgradeData.EMPTY,
+                        h.getLevel(),
+                        PalettedContainerFactory.create(h.getLevel().registryAccess()),
+                        null);
                 chunk.fillBiomesFromNoise((x, y, z, sampler) -> y < 10 ? biome : plains, null);
                 chunk.setPersistedStatus(ChunkStatus.BIOMES);
                 var host = BiomeMaterials.block(spec[1]).defaultBlockState();
                 for (int x = 0; x < 16; x++)
                     for (int z = 0; z < 16; z++) {
-                        chunk.setBlockState(new BlockPos(x, 20, z), host, false);
-                        chunk.setBlockState(new BlockPos(x, 80, z), host, false);
-                        chunk.setBlockState(new BlockPos(x, 19, z), Blocks.DIAMOND_ORE.defaultBlockState(), false);
+                        chunk.setBlockState(new BlockPos(x, 20, z), host, 3);
+                        chunk.setBlockState(new BlockPos(x, 80, z), host, 3);
+                        chunk.setBlockState(new BlockPos(x, 19, z), Blocks.DIAMOND_ORE.defaultBlockState(), 3);
                     }
                 Planet p = new Planet(9980, "Deposits");
                 p.generationVersion = 8;
@@ -106,8 +114,8 @@ public final class HabitatDepositTests {
                             h.assertTrue(x > 0 && x < 15 && z > 0 && z < 15, "Pocket crossed margin");
                             h.assertTrue(
                                     chunk.getBlockState(new BlockPos(x, 20, z))
-                                            .is(BuiltInRegistries.BLOCK.get(
-                                                    ResourceLocation.withDefaultNamespace(spec[2]))),
+                                            .is(BuiltInRegistries.BLOCK.getValue(
+                                                    Identifier.withDefaultNamespace(spec[2]))),
                                     "Wrong reward");
                             changed++;
                         }

@@ -17,16 +17,15 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class FormedCoverBlock extends BaseEntityBlock {
-    public static final MapCodec<FormedCoverBlock> CODEC = simpleCodec(properties -> new FormedCoverBlock());
+    public static final MapCodec<FormedCoverBlock> CODEC = simpleCodec(FormedCoverBlock::new);
 
-    FormedCoverBlock() {
-        super(BlockBehaviour.Properties.of().strength(5, 6).noOcclusion().dynamicShape());
+    FormedCoverBlock(BlockBehaviour.Properties properties) {
+        super(properties.strength(5, 6).noOcclusion().dynamicShape());
     }
 
     public static BlockState visibleState(BlockGetter level, BlockPos pos) {
@@ -96,10 +95,10 @@ public final class FormedCoverBlock extends BaseEntityBlock {
 
     @Override
     public ItemStack getCloneItemStack(
-            BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+            LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         BlockState original = original(level, pos);
         return original == null || original.isAir()
                 ? ItemStack.EMPTY
-                : original.getCloneItemStack(target, level, pos, player);
+                : original.getCloneItemStack(pos, level, includeData, player);
     }
 }

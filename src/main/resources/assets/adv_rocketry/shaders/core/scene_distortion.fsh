@@ -1,25 +1,22 @@
-#version 150
+#version 330
+
 uniform sampler2D SceneSampler;
 uniform sampler2D DepthSampler;
-uniform vec2 ScreenSize;
-uniform vec4 Lens0;
-uniform vec4 Lens1;
-uniform vec4 Lens2;
-uniform vec4 Lens3;
-uniform float HeatTime;
-uniform float HeatStrength;
-uniform vec4 HeatStart0;
-uniform vec4 HeatEnd0;
-uniform vec4 HeatStart1;
-uniform vec4 HeatEnd1;
-uniform vec4 HeatStart2;
-uniform vec4 HeatEnd2;
-uniform vec4 HeatStart3;
-uniform vec4 HeatEnd3;
+
+layout(std140) uniform DistortionData {
+    vec4 LensData[4];
+    vec4 HeatStartData[4];
+    vec4 HeatEndData[4];
+    vec4 Misc;
+};
+
 in vec2 texCoord;
 out vec4 fragColor;
 void main() {
-    vec4 lenses[4] = vec4[4](Lens0, Lens1, Lens2, Lens3);
+    vec2 ScreenSize = Misc.xy;
+    float HeatTime = Misc.z;
+    float HeatStrength = Misc.w;
+    vec4 lenses[4] = LensData;
     vec2 pixel = texCoord * ScreenSize;
     float depth = texture(DepthSampler, texCoord).r;
     vec2 offset = vec2(0.0);
@@ -38,8 +35,8 @@ void main() {
         float ring = exp(-pow((r - sqrt(1.8) * rs) / (rs * 0.16), 2.0));
         glow += vec3(1.0, 0.72, 0.38) * ring * 0.4 * reach;
     }
-    vec4 starts[4] = vec4[4](HeatStart0, HeatStart1, HeatStart2, HeatStart3);
-    vec4 ends[4] = vec4[4](HeatEnd0, HeatEnd1, HeatEnd2, HeatEnd3);
+    vec4 starts[4] = HeatStartData;
+    vec4 ends[4] = HeatEndData;
     vec2 shimmer = vec2(0.0);
     for (int i = 0; i < 4; i++) {
         vec4 a = starts[i], b = ends[i];

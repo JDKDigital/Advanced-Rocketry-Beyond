@@ -2,12 +2,14 @@ package advRocketry.transport;
 
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -15,17 +17,13 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class TransportTerminalTests {
     @GameTest(template = "empty")
     public static void terminalUsesFreshStockAndReturnsCraftingIngredients(GameTestHelper h) {
@@ -52,7 +50,7 @@ public final class TransportTerminalTests {
         player.getAbilities().mayBuild = true;
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         player.connection = new ServerGamePacketListenerImpl(
                 level.getServer(),
                 connection,
@@ -62,19 +60,19 @@ public final class TransportTerminalTests {
         menu.broadcastChanges();
         h.assertTrue(menu.getSlot(0).getItem().is(Items.OAK_PLANKS), "Stock listing missing");
         source.inventory.setStackInSlot(0, ItemStack.EMPTY);
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         h.assertTrue(menu.getCarried().isEmpty(), "Stale listing created stock");
         source.inventory.setStackInSlot(0, new ItemStack(Items.OAK_PLANKS, 8));
-        menu.clicked(0, 1, ClickType.PICKUP, player);
+        menu.clicked(0, 1, ContainerInput.PICKUP, player);
         h.assertTrue(
                 menu.getCarried().getCount() == 1
                         && source.inventory.getStackInSlot(0).getCount() == 7,
                 "Withdrawal not conserved");
-        menu.clicked(37, 0, ClickType.PICKUP, player);
+        menu.clicked(37, 0, ContainerInput.PICKUP, player);
         menu.setCarried(new ItemStack(Items.OAK_PLANKS));
-        menu.clicked(40, 0, ClickType.PICKUP, player);
+        menu.clicked(40, 0, ContainerInput.PICKUP, player);
         h.assertTrue(menu.getSlot(36).getItem().is(Items.STICK), "Server crafting lookup missing");
-        menu.clicked(36, 0, ClickType.PICKUP, player);
+        menu.clicked(36, 0, ContainerInput.PICKUP, player);
         h.assertTrue(menu.getCarried().is(Items.STICK) && menu.getCarried().getCount() == 4, "Craft result incorrect");
         h.assertTrue(
                 menu.getSlot(37).getItem().isEmpty()
@@ -85,7 +83,7 @@ public final class TransportTerminalTests {
                 menu.getCarried().isEmpty() && sink.inventory.getStackInSlot(0).getCount() == 4,
                 "Deposit not conserved");
         menu.setCarried(new ItemStack(Items.DIAMOND));
-        menu.clicked(37, 0, ClickType.PICKUP, player);
+        menu.clicked(37, 0, ContainerInput.PICKUP, player);
         menu.removed(player);
         h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "Closing lost crafting ingredient");
         channel.finishAndReleaseAll();

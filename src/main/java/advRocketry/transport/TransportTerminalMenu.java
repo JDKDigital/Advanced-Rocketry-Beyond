@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -283,9 +283,9 @@ public final class TransportTerminalMenu extends ModMenu {
     }
 
     @Override
-    public void clicked(int index, int button, ClickType type, Player player) {
+    public void clicked(int index, int button, ContainerInput type, Player player) {
         if (index >= 0 && index < PAGE_SIZE) {
-            if (editable(player) && type == ClickType.PICKUP) {
+            if (editable(player) && type == ContainerInput.PICKUP) {
                 var wanted = display.getStackInSlot(index).copy();
                 if (!getCarried().isEmpty()) setCarried(deposit(getCarried()));
                 else if (!wanted.isEmpty()) setCarried(take(wanted, button == 1 ? 1 : wanted.getMaxStackSize()));
@@ -301,18 +301,15 @@ public final class TransportTerminalMenu extends ModMenu {
 
     @Override
     public void slotsChanged(Container container) {
-        if (owner == null || owner.level().isClientSide) return;
-        var recipe = owner.level()
-                .getRecipeManager()
-                .getRecipeFor(RecipeType.CRAFTING, crafting.asCraftInput(), owner.level());
+        if (owner == null || owner.level().isClientSide()) return;
+        if (!(owner instanceof ServerPlayer server)) return;
+        var level = server.level();
+        var recipe =
+                level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, crafting.asCraftInput(), level);
         ItemStack output = ItemStack.EMPTY;
-        if (recipe.isPresent()
-                && owner instanceof ServerPlayer server
-                && result.setRecipeUsed(owner.level(), server, recipe.get())) {
-            output = recipe.get()
-                    .value()
-                    .assemble(crafting.asCraftInput(), owner.level().registryAccess());
-            if (!output.isItemEnabled(owner.level().enabledFeatures())) output = ItemStack.EMPTY;
+        if (recipe.isPresent() && result.setRecipeUsed(server, recipe.get())) {
+            output = recipe.get().value().assemble(crafting.asCraftInput());
+            if (!output.isItemEnabled(level.enabledFeatures())) output = ItemStack.EMPTY;
         }
         result.setItem(0, output);
         broadcastChanges();
@@ -321,7 +318,7 @@ public final class TransportTerminalMenu extends ModMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (!player.level().isClientSide) clearContainer(player, crafting);
+        if (!player.level().isClientSide()) clearContainer(player, crafting);
     }
 
     @Override

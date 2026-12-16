@@ -15,8 +15,8 @@ import java.util.Set;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -24,45 +24,43 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /** Original climate and biome-list rules applied to every biome in the loaded server registry. */
 public final class PlanetBiomeCatalog {
-    public record Entry(ResourceLocation id, float temperature, boolean ocean, boolean hot, boolean cold) {}
+    public record Entry(Identifier id, float temperature, boolean ocean, boolean hot, boolean cold) {}
 
     public record Policy(
-            Set<ResourceLocation> blacklist,
+            Set<Identifier> blacklist,
             boolean vanilla,
-            List<ResourceLocation> pressure,
-            List<ResourceLocation> single,
-            List<ResourceLocation> airless,
-            List<ResourceLocation> scorched,
+            List<Identifier> pressure,
+            List<Identifier> single,
+            List<Identifier> airless,
+            List<Identifier> scorched,
             int limit) {}
 
     private static volatile List<Entry> entries = List.of();
-    private static volatile Set<ResourceLocation> excluded = Set.of();
-    private static volatile List<ResourceLocation> highPressure = List.of();
-    private static volatile List<ResourceLocation> single = List.of();
-    private static volatile List<ResourceLocation> airless = List.of();
-    private static volatile List<ResourceLocation> scorched = List.of();
+    private static volatile Set<Identifier> excluded = Set.of();
+    private static volatile List<Identifier> highPressure = List.of();
+    private static volatile List<Identifier> single = List.of();
+    private static volatile List<Identifier> airless = List.of();
+    private static volatile List<Identifier> scorched = List.of();
 
     private PlanetBiomeCatalog() {}
 
     public static void starting(ServerAboutToStartEvent event) {
-        var registry = event.getServer().registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = event.getServer().registryAccess().lookupOrThrow(Registries.BIOME);
         excluded = Set.copyOf(tagged(registry, ModTags.EXCLUDED_PLANET_BIOMES));
         highPressure = tagged(registry, ModTags.HIGH_PRESSURE_BIOMES);
         single = tagged(registry, ModTags.SINGLE_BIOMES);
         airless = tagged(registry, ModTags.AIRLESS_BIOMES);
         scorched = tagged(registry, ModTags.SCORCHED_BIOMES);
-        entries = registry.holders()
+        entries = registry.listElements()
                 .map(holder -> new Entry(
-                        holder.key().location(),
+                        holder.key().identifier(),
                         holder.value().getBaseTemperature(),
                         PlanetMarineHabitat.ocean(holder),
-                        holder.is(TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_hot")))
-                                || holder.is(
-                                        TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_hot/overworld")))
+                        holder.is(TagKey.create(Registries.BIOME, Identifier.parse("c:is_hot")))
+                                || holder.is(TagKey.create(Registries.BIOME, Identifier.parse("c:is_hot/overworld")))
                                 || holder.value().getBaseTemperature() > 1,
-                        holder.is(TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_cold")))
-                                || holder.is(
-                                        TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_cold/overworld")))
+                        holder.is(TagKey.create(Registries.BIOME, Identifier.parse("c:is_cold")))
+                                || holder.is(TagKey.create(Registries.BIOME, Identifier.parse("c:is_cold/overworld")))
                                 || holder.value().getBaseTemperature() < .2f))
                 .sorted((left, right) -> left.id().compareTo(right.id()))
                 .toList();
@@ -77,17 +75,17 @@ public final class PlanetBiomeCatalog {
         scorched = List.of();
     }
 
-    private static List<ResourceLocation> tagged(Registry<Biome> registry, TagKey<Biome> tag) {
-        return registry.getTag(tag).stream()
+    private static List<Identifier> tagged(Registry<Biome> registry, TagKey<Biome> tag) {
+        return registry.get(tag).stream()
                 .flatMap(HolderSet.ListBacked::stream)
                 .flatMap(holder -> holder.unwrapKey().stream())
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .sorted()
                 .distinct()
                 .toList();
     }
 
-    public static List<ResourceLocation> select(Planet planet, Random random) {
+    public static List<Identifier> select(Planet planet, Random random) {
         return select(
                 planet,
                 random,
@@ -102,11 +100,10 @@ public final class PlanetBiomeCatalog {
                         AdvancedRocketryConfig.maxBiomesPerPlanet()));
     }
 
-    public static List<ResourceLocation> select(
-            Planet planet, Random random, Collection<Entry> catalog, Policy policy) {
+    public static List<Identifier> select(Planet planet, Random random, Collection<Entry> catalog, Policy policy) {
         if (catalog.isEmpty()) throw new IllegalStateException("Planet biome registry is not loaded");
         if (planet.atmosphere <= 25) return policy.airless();
-        Set<ResourceLocation> excluded = new LinkedHashSet<>(policy.blacklist());
+        Set<Identifier> excluded = new LinkedHashSet<>(policy.blacklist());
         excluded.addAll(policy.pressure());
         if (policy.vanilla())
             for (Entry entry : catalog) if (entry.id().getNamespace().equals("minecraft")) excluded.add(entry.id());
@@ -120,7 +117,7 @@ public final class PlanetBiomeCatalog {
             if (!single.isEmpty())
                 return List.of(single.get(random.nextInt(single.size())).id());
         }
-        List<ResourceLocation> candidates = new ArrayList<>();
+        List<Identifier> candidates = new ArrayList<>();
         if (planet.temperature > 450) candidates.addAll(policy.scorched());
         else
             for (Entry entry : catalog) {
@@ -136,7 +133,7 @@ public final class PlanetBiomeCatalog {
         Collections.shuffle(candidates, random);
         // A zero limit cannot produce a valid native biome source, so retain one candidate.
         int count = policy.limit() < 0 ? candidates.size() : Math.min(Math.max(1, policy.limit()), candidates.size());
-        Set<ResourceLocation> result = new LinkedHashSet<>(candidates.subList(0, count));
+        Set<Identifier> result = new LinkedHashSet<>(candidates.subList(0, count));
         if (planet.atmosphere > 200 && planet.temperature > 275 && planet.temperature <= 450)
             for (Entry entry : catalog)
                 if (policy.pressure().contains(entry.id())

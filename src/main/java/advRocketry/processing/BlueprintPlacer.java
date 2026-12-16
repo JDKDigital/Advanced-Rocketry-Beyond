@@ -75,8 +75,10 @@ public final class BlueprintPlacer {
     private static Optional<BlockState> first(ProjectorBlueprint.Cell cell, Predicate<BlockState> preferred) {
         return Stream.concat(
                         BuiltInRegistries.BLOCK.entrySet().stream()
-                                .filter(entry ->
-                                        entry.getKey().location().getNamespace().equals(Main.MODID))
+                                .filter(entry -> entry.getKey()
+                                        .identifier()
+                                        .getNamespace()
+                                        .equals(Main.MODID))
                                 .map(Map.Entry::getValue),
                         BuiltInRegistries.BLOCK.stream())
                 .map(Block::defaultBlockState)

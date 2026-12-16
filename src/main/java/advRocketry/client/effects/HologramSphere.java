@@ -2,7 +2,6 @@ package advRocketry.client.effects;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 
 /** Cached half-unit spheres with smooth normals and continuous latitude/longitude UVs. */
 public final class HologramSphere {
@@ -12,12 +11,13 @@ public final class HologramSphere {
 
     public static void render(PoseStack pose, VertexConsumer vertices, int detail, int color) {
         float[] mesh = MESHES[Math.clamp(detail, 0, 2)];
+        int motion = HologramShader.motionCode();
         for (int i = 0; i < mesh.length; i += 5) {
             float x = mesh[i], y = mesh[i + 1], z = mesh[i + 2];
             vertices.addVertex(pose.last(), x, y, z)
                     .setColor(color)
                     .setUv(mesh[i + 3], mesh[i + 4])
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setUv1(motion, 0)
                     .setLight(0xf000f0)
                     .setNormal(pose.last(), x * 2, y * 2, z * 2);
         }

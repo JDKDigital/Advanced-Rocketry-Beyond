@@ -6,6 +6,8 @@ package advRocketry.rocket;
 import advRocketry.processing.FluidContainers;
 import advRocketry.util.ClientSync;
 import advRocketry.util.MachineEnergy;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -13,27 +15,26 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Original powered fueling station with explicit ground infrastructure association. */
-public final class FuelingStationBlockEntity extends BlockEntity implements MenuProvider, RocketInfrastructure {
+public final class FuelingStationBlockEntity extends TagBlockEntity implements MenuProvider, RocketInfrastructure {
     private final RocketInfrastructureLink link = new RocketInfrastructureLink(this, 10);
     private InfrastructureRedstone.Mode outputMode = InfrastructureRedstone.Mode.ON;
-    private ResourceLocation lastFuel;
+    private Identifier lastFuel;
     public final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -42,7 +43,7 @@ public final class FuelingStationBlockEntity extends BlockEntity implements Menu
     };
 
     public boolean acceptsContainer(ItemStack stack) {
-        var handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        var handler = FluidUtil.getFluidHandler(stack).orElse(null);
         return handler != null && handler.getTanks() > 0 && validFuel(handler.getFluidInTank(0));
     }
 
@@ -143,7 +144,7 @@ public final class FuelingStationBlockEntity extends BlockEntity implements Menu
         boolean full = false;
         if (rocket != null && lastFuel != null) {
             FluidStack available = tank.isEmpty()
-                    ? new FluidStack(BuiltInRegistries.FLUID.get(lastFuel), 1)
+                    ? new FluidStack(BuiltInRegistries.FLUID.getValue(lastFuel), 1)
                     : tank.getFluid().copyWithAmount(Math.min(10, tank.getFluidAmount()));
             int space = rocket.fluids.fill(available, IFluidHandler.FluidAction.SIMULATE);
             if (space > 0 && tank.getFluidAmount() >= 10 && energy.getEnergyStored() >= 30) {
@@ -175,24 +176,24 @@ public final class FuelingStationBlockEntity extends BlockEntity implements Menu
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("fluid", tank.writeToNBT(registries, new CompoundTag()));
-        tag.put("energy", energy.serializeNBT(registries));
-        tag.put("inventory", inventory.serializeNBT(registries));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.put("fluid", TagIo.save(tank, registries));
+        tag.put("energy", TagIo.save(energy, registries));
+        tag.put("inventory", TagIo.save(inventory, registries));
         tag.putInt("output_mode", outputMode.ordinal());
         if (lastFuel != null) tag.putString("last_fuel", lastFuel.toString());
         link.save(tag);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        tank.readFromNBT(registries, tag.getCompound("fluid"));
-        if (tag.contains("energy")) energy.deserializeNBT(registries, tag.get("energy"));
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        outputMode = InfrastructureRedstone.Mode.values()[Math.clamp(tag.getInt("output_mode"), 0, 2)];
-        lastFuel = tag.contains("last_fuel") ? ResourceLocation.tryParse(tag.getString("last_fuel")) : null;
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        TagIo.load(tank, registries, tag.getCompoundOrEmpty("fluid"));
+        if (tag.contains("energy")) TagIo.load(energy, registries, tag.get("energy"));
+        TagIo.load(inventory, registries, tag.getCompoundOrEmpty("inventory"));
+        outputMode = InfrastructureRedstone.Mode.values()[Math.clamp(tag.getIntOr("output_mode", 0), 0, 2)];
+        lastFuel = tag.contains("last_fuel") ? Identifier.tryParse(tag.getStringOr("last_fuel", "")) : null;
         link.load(tag);
     }
 
@@ -204,5 +205,11 @@ public final class FuelingStationBlockEntity extends BlockEntity implements Menu
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        RocketInfrastructureBlock.dropContents(this, pos, state);
     }
 }

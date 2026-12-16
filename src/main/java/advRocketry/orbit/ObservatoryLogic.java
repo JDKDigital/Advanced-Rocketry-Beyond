@@ -78,7 +78,7 @@ public final class ObservatoryLogic {
     public static boolean clearSky(OrbitalBlockEntity controller) {
         if (!(controller.getLevel() instanceof ServerLevel level)) return false;
         return StationLogic.inSpace(GalaxyData.get(level.getServer()), level)
-                || !level.isDay()
+                || !level.isBrightOutside()
                         && !level.isRaining()
                         && level.canSeeSky(ObservatoryStructure.skyPosition(controller));
     }

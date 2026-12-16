@@ -1,10 +1,9 @@
 package advRocketry;
 
 import advRocketry.client.effects.EffectGeometry;
+import advRocketry.client.effects.EffectPipelines;
 import advRocketry.client.effects.EffectProfiles;
-import advRocketry.client.effects.HologramShader;
 import advRocketry.client.effects.SceneDistortion;
-import advRocketry.client.effects.WarpRingShader;
 import advRocketry.client.model.ConnectedModelLoader;
 import advRocketry.client.model.RootedLoamModel;
 import advRocketry.compat.guideme.RocketryGuide;
@@ -40,19 +39,17 @@ import advRocketry.processing.client.StructurePreview;
 import advRocketry.rocket.client.HovercraftClient;
 import advRocketry.rocket.client.HovercraftRenderer;
 import advRocketry.rocket.client.RocketClient;
-import advRocketry.rocket.client.RocketEffectShader;
 import advRocketry.rocket.client.RocketExhaust;
 import advRocketry.rocket.client.RocketSmoke;
-import advRocketry.space.client.PlanetClouds;
 import advRocketry.space.client.PlanetEffects;
 import advRocketry.space.client.PlanetSky;
-import advRocketry.space.client.SkyLayerShader;
 import advRocketry.space.client.WarpHud;
 import advRocketry.transport.TransportRegistry;
 import advRocketry.transport.client.TransportRenderer;
 import advRocketry.transport.client.TransportScreen;
 import advRocketry.transport.client.TransportTerminalScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -60,10 +57,10 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = Main.MODID, dist = Dist.CLIENT)
@@ -77,14 +74,10 @@ public final class MainClient {
         bus.addListener(MainClient::screens);
         bus.addListener(MainClient::renderers);
         bus.addListener(MainClient::reloadListeners);
-        bus.addListener(SceneDistortion::register);
-        bus.addListener(HologramShader::register);
-        bus.addListener(WarpRingShader::register);
-        bus.addListener(RocketEffectShader::register);
-        bus.addListener(PlanetClouds::register);
-        bus.addListener(SkyLayerShader::register);
+        bus.addListener(EffectPipelines::register);
         bus.addListener(JetpackLayer::register);
-        bus.addListener(ConnectedModelLoader::register);
+        bus.addListener(ConnectedModelLoader::registerLoader);
+        bus.addListener(ConnectedModelLoader::registerBlockStates);
         bus.addListener(RootedLoamModel::registerModels);
         bus.addListener(RootedLoamModel::wrapModel);
         bus.<EntityRenderersEvent.RegisterLayerDefinitions>addListener(SpaceHelmetLayer::definitions);
@@ -97,7 +90,6 @@ public final class MainClient {
         bus.addListener(HovercraftClient::renderers);
         bus.addListener(HovercraftClient::keys);
         bus.addListener(JetpackClient::registerKeys);
-        bus.addListener(PlanetEffects::register);
         bus.addListener(ProcessingClient::registerRenderers);
         bus.addListener(ProcessingClient::registerItemColors);
         bus.addListener(ProcessingClient::registerBlockColors);
@@ -110,7 +102,8 @@ public final class MainClient {
         NeoForge.EVENT_BUS.addListener(RocketClient::controls);
         NeoForge.EVENT_BUS.addListener(RocketClient::tick);
         NeoForge.EVENT_BUS.addListener(RocketExhaust::tick);
-        NeoForge.EVENT_BUS.addListener(RocketSmoke::render);
+        NeoForge.EVENT_BUS.addListener(RocketSmoke::renderCompatible);
+        NeoForge.EVENT_BUS.addListener(RocketSmoke::renderShaded);
         NeoForge.EVENT_BUS.addListener(FlightInstruments::tick);
         NeoForge.EVENT_BUS.addListener(LaserNodeSounds::tick);
         NeoForge.EVENT_BUS.addListener(HovercraftClient::controls);
@@ -118,23 +111,22 @@ public final class MainClient {
         NeoForge.EVENT_BUS.addListener(JetpackClient::tick);
         NeoForge.EVENT_BUS.addListener(ZeroGravityClient::tick);
         NeoForge.EVENT_BUS.addListener(PlanetEffects::fog);
+        NeoForge.EVENT_BUS.addListener(PlanetEffects::extract);
         NeoForge.EVENT_BUS.addListener(PlanetEffects::afterSky);
+        NeoForge.EVENT_BUS.addListener(PlanetEffects::fogColor);
         NeoForge.EVENT_BUS.addListener(PlanetEffects::disconnected);
         NeoForge.EVENT_BUS.addListener(StructurePreview::render);
         NeoForge.EVENT_BUS.addListener(MainClient::formedPartHighlight);
-        NeoForge.EVENT_BUS.addListener(OrbitalRenderer::renderWarpEffects);
         NeoForge.EVENT_BUS.addListener(StructurePreview::scroll);
         NeoForge.EVENT_BUS.addListener(StructurePreview::loggingOut);
     }
 
-    private static void formedPartHighlight(RenderHighlightEvent.Block event) {
+    private static void formedPartHighlight(ExtractBlockOutlineRenderStateEvent event) {
         var client = Minecraft.getInstance();
         if (client.level != null
                 && client.player != null
                 && !client.player.isShiftKeyDown()
-                && FormedMachineParts.controllerAt(
-                                client.level, event.getTarget().getBlockPos())
-                        != null) event.setCanceled(true);
+                && FormedMachineParts.controllerAt(client.level, event.getBlockPos()) != null) event.setCanceled(true);
     }
 
     private static void screens(RegisterMenuScreensEvent event) {
@@ -160,14 +152,15 @@ public final class MainClient {
         event.registerEntityRenderer(OrbitalRegistry.RAILGUN_CARGO.get(), RailgunCargoRenderer::new);
     }
 
-    private static void reloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(new EffectProfiles());
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-            PlanetSky.clear();
-            OrbitalRenderer.clearModels();
-            ElevatorCapsuleRenderer.clearModel();
-            HovercraftRenderer.clearModel();
-            JetpackLayer.clearModel();
-        });
+    private static void reloadListeners(AddClientReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(Main.MODID, "effect_profiles"), new EffectProfiles());
+        event.addListener(Identifier.fromNamespaceAndPath(Main.MODID, "client_caches"), (ResourceManagerReloadListener)
+                manager -> {
+                    PlanetSky.clear();
+                    OrbitalRenderer.clearModels();
+                    ElevatorCapsuleRenderer.clearModel();
+                    HovercraftRenderer.clearModel();
+                    JetpackLayer.clearModel();
+                });
     }
 }

@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:luminous_moss"
-    }
+    "adv_rocketry:luminous_moss"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:green_dye"
   }
 }

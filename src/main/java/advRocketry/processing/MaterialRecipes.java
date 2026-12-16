@@ -4,11 +4,13 @@
 package advRocketry.processing;
 
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
@@ -19,8 +21,8 @@ public final class MaterialRecipes {
 
     public static ProcessingRecipe candidate(MachineType machine, ItemStack input) {
         if (input.isEmpty() || machine != MachineType.ROLLING_MACHINE && machine != MachineType.LATHE) return null;
-        for (TagKey<Item> tag : input.getTags().toList()) {
-            ResourceLocation id = tag.location();
+        for (TagKey<Item> tag : input.typeHolder().tags().toList()) {
+            Identifier id = tag.location();
             if (!id.getNamespace().equals("c") || !id.getPath().startsWith("ingots/")) continue;
             String material = id.getPath().substring("ingots/".length());
             if (material.isEmpty() || material.contains("/")) continue;
@@ -32,7 +34,7 @@ public final class MaterialRecipes {
                     machine,
                     300,
                     20,
-                    List.of(SizedIngredient.of(tag, 1)),
+                    List.of(new SizedIngredient(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(tag)), 1)),
                     machine == MachineType.ROLLING_MACHINE
                             ? List.of(SizedFluidIngredient.of(Fluids.WATER, 100))
                             : List.of(),
@@ -42,8 +44,8 @@ public final class MaterialRecipes {
     }
 
     public static String material(ItemStack input) {
-        for (TagKey<Item> tag : input.getTags().toList()) {
-            ResourceLocation id = tag.location();
+        for (TagKey<Item> tag : input.typeHolder().tags().toList()) {
+            Identifier id = tag.location();
             if (!id.getNamespace().equals("c") || !id.getPath().startsWith("ingots/")) continue;
             String material = id.getPath().substring("ingots/".length());
             if (!material.isEmpty() && !material.contains("/")) return material;
@@ -52,7 +54,7 @@ public final class MaterialRecipes {
     }
 
     private static Item first(String path) {
-        TagKey<Item> tag = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", path));
+        TagKey<Item> tag = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", path));
         ItemStack first = TagItems.representative(tag);
         return first.isEmpty() ? null : first.getItem();
     }

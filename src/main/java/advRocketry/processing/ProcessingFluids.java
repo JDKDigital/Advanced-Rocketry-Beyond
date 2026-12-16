@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BucketItem;
@@ -16,7 +16,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -63,9 +62,9 @@ public final class ProcessingFluids {
             flowing = FLUIDS.register(
                     "flowing_" + name,
                     () -> gas ? new RisingGasFluid(properties(), false) : new BaseFlowingFluid.Flowing(properties()));
-            block = BLOCKS.register(name, () -> {
-                var properties = BlockBehaviour.Properties.of()
-                        .noCollission()
+            block = BLOCKS.register(name, id -> {
+                var properties = ProcessingRegistry.blockProps(id)
+                        .noCollision()
                         .strength(100)
                         .noLootTable()
                         .replaceable()
@@ -75,8 +74,9 @@ public final class ProcessingFluids {
             });
             bucket = ITEMS.register(
                     name + "_bucket",
-                    () -> new BucketItem(
-                            source.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+                    id -> new BucketItem(
+                            source.get(),
+                            ProcessingRegistry.itemProps(id).stacksTo(1).craftRemainder(Items.BUCKET)));
         }
 
         private BaseFlowingFluid.Properties properties() {
@@ -106,7 +106,7 @@ public final class ProcessingFluids {
     public static final TagKey<Fluid> ROCKET_FUEL = commonTag("rocket_fuel");
 
     public static TagKey<Fluid> commonTag(String name) {
-        return TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", name));
+        return TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", name));
     }
 
     private ProcessingFluids() {}
@@ -128,7 +128,8 @@ public final class ProcessingFluids {
 
     public static void lavaContact(EntityTickEvent.Post event) {
         Entity entity = event.getEntity();
-        if (entity.level().isClientSide || entity.isInLava() || !isInLava(entity)) return;
+        if (entity.level().isClientSide() || entity.isInLava() || !isInLava(entity)) return;
+        entity.lavaIgnite();
         entity.lavaHurt();
         entity.fallDistance *= entity.getFluidFallDistanceModifier(
                 DEFINITIONS.get("enriched_lava").type.get());

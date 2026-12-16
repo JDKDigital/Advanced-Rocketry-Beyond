@@ -22,7 +22,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -40,9 +40,9 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /** Original XMLOreLoader rules and CustomizableOreGen, using native ore features. */
 public final class PlanetOres {
-    public record Entry(ResourceLocation block, int minHeight, int maxHeight, int size, int count) {
+    public record Entry(Identifier block, int minHeight, int maxHeight, int size, int count) {
         private static final Codec<Entry> UNCHECKED = RecordCodecBuilder.create(instance -> instance.group(
-                        ResourceLocation.CODEC.fieldOf("block").forGetter(Entry::block),
+                        Identifier.CODEC.fieldOf("block").forGetter(Entry::block),
                         Codec.INT.fieldOf("min_height").forGetter(Entry::minHeight),
                         Codec.INT.fieldOf("max_height").forGetter(Entry::maxHeight),
                         Codec.intRange(1, MAX_CLUMP).fieldOf("size").forGetter(Entry::size),
@@ -130,17 +130,17 @@ public final class PlanetOres {
     }
 
     public static List<Rule> rules(RegistryAccess registries) {
-        Map<ResourceLocation, Profile> profiles = new LinkedHashMap<>();
+        Map<Identifier, Profile> profiles = new LinkedHashMap<>();
         registries
-                .registry(DataRegistries.ORE_PROFILE)
+                .lookup(DataRegistries.ORE_PROFILE)
                 .ifPresent(registry -> registry.entrySet()
-                        .forEach(entry -> profiles.put(entry.getKey().location(), entry.getValue())));
+                        .forEach(entry -> profiles.put(entry.getKey().identifier(), entry.getValue())));
         return rules(profiles);
     }
 
-    public static List<Rule> rules(Map<ResourceLocation, Profile> profiles) {
+    public static List<Rule> rules(Map<Identifier, Profile> profiles) {
         return profiles.entrySet().stream()
-                .sorted(Comparator.<Map.Entry<ResourceLocation, Profile>>comparingInt(
+                .sorted(Comparator.<Map.Entry<Identifier, Profile>>comparingInt(
                                 entry -> entry.getValue().specificity())
                         .thenComparing(Map.Entry::getKey))
                 .map(entry -> entry.getValue().rule())
@@ -196,13 +196,13 @@ public final class PlanetOres {
     public static List<Entry> load(ListTag list) {
         List<Entry> entries = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
+            CompoundTag tag = list.getCompoundOrEmpty(i);
             entries.add(new Entry(
-                    ResourceLocation.parse(tag.getString("block")),
-                    tag.getInt("min"),
-                    tag.getInt("max"),
-                    tag.getInt("size"),
-                    tag.getInt("count")));
+                    Identifier.parse(tag.getStringOr("block", "")),
+                    tag.getIntOr("min", 0),
+                    tag.getIntOr("max", 0),
+                    tag.getIntOr("size", 0),
+                    tag.getIntOr("count", 0)));
         }
         return List.copyOf(entries);
     }
@@ -213,13 +213,12 @@ public final class PlanetOres {
             BiomeGenerationSettings original = key.value().getGenerationSettings();
             if (planet.generationVersion < 2
                     && key.unwrapKey()
-                            .map(k -> k.location().getNamespace().equals("adv_rocketry"))
+                            .map(k -> k.identifier().getNamespace().equals("adv_rocketry"))
                             .orElse(false)) {
                 var legacy = new BiomeGenerationSettings.PlainBuilder();
-                for (var stage : original.getCarvingStages())
-                    original.getCarvers(stage).forEach(carver -> {
-                        if (!carver.is(ResourceLocation.withDefaultNamespace("cave"))) legacy.addCarver(stage, carver);
-                    });
+                original.getCarvers().forEach(carver -> {
+                    if (!carver.is(Identifier.withDefaultNamespace("cave"))) legacy.addCarver(carver);
+                });
                 for (int step = 0; step < original.features().size(); step++)
                     for (var feature : original.features().get(step))
                         if (!feature.is(BiomeMaterials.id("planet_ecosystem"))) legacy.addFeature(step, feature);
@@ -231,13 +230,12 @@ public final class PlanetOres {
 
     public static BiomeGenerationSettings withoutOres(BiomeGenerationSettings original) {
         var result = new BiomeGenerationSettings.PlainBuilder();
-        for (var stage : original.getCarvingStages())
-            original.getCarvers(stage).forEach(carver -> result.addCarver(stage, carver));
+        original.getCarvers().forEach(result::addCarver);
         for (int step = 0; step < original.features().size(); step++)
             for (var feature : original.features().get(step)) {
                 boolean ore = feature.value()
                         .getFeatures()
-                        .anyMatch(configured -> configured.config() instanceof OreConfiguration config
+                        .anyMatch(configured -> configured.value().config() instanceof OreConfiguration config
                                 && config.targetStates.stream()
                                         .anyMatch(target -> BuiltInRegistries.BLOCK
                                                 .getKey(target.state.getBlock())
@@ -252,13 +250,13 @@ public final class PlanetOres {
             WorldGenLevel level, ChunkAccess chunk, ChunkGenerator generator, Planet planet, long seed) {
         List<Entry> entries = select(planet);
         if (entries.isEmpty()) return false;
-        RandomSource random =
-                RandomSource.create(PlanetSeeds.column(seed ^ 0x51a7L, chunk.getPos().x, chunk.getPos().z));
+        RandomSource random = RandomSource.create(PlanetSeeds.column(
+                seed ^ 0x51a7L, chunk.getPos().x(), chunk.getPos().z()));
         for (Entry entry : entries) {
-            int min = Math.max(level.getMinBuildHeight(), entry.minHeight);
-            int max = Math.min(level.getMaxBuildHeight(), entry.maxHeight);
+            int min = Math.max(level.getMinY(), entry.minHeight);
+            int max = Math.min(level.getMaxY() + 1, entry.maxHeight);
             if (min >= max || !BuiltInRegistries.BLOCK.containsKey(entry.block)) continue;
-            var state = BuiltInRegistries.BLOCK.get(entry.block).defaultBlockState();
+            var state = BuiltInRegistries.BLOCK.getValue(entry.block).defaultBlockState();
             var config = new OreConfiguration(
                     List.of(
                             OreConfiguration.target(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), state),

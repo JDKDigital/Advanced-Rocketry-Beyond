@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 3,
-      "item": "adv_rocketry:hanging_roots"
+      "ingredient": "adv_rocketry:hanging_roots"
     }
   ],
   "machine": "cutting_machine",

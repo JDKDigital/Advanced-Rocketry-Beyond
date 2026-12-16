@@ -1,20 +1,19 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class PlanetTeleportTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void tpCreatesAnUnvisitedPlanetAndMovesThePlayer(GameTestHelper helper) {
@@ -33,10 +32,12 @@ public final class PlanetTeleportTests {
         var player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         try {
-            var source = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+            var source = player.createCommandSourceStack()
+                    .withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                    .withSuppressedOutput();
             server.getCommands().performPrefixedCommand(source, "advancedrocketry tp adv_rocketry:no_such_planet");
             helper.assertTrue(player.level() == helper.getLevel(), "An unknown planet id moved the player");
             server.getCommands().performPrefixedCommand(source, "advancedrocketry tp " + target.dimension);

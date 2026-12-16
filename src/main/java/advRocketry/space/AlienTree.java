@@ -19,8 +19,7 @@ public final class AlienTree {
 
     public static boolean grow(LevelAccessor level, BlockPos base, RandomSource random) {
         int height = 20 + random.nextInt(10);
-        if (base.getY() < level.getMinBuildHeight() + 1 || base.getY() + height + 5 >= level.getMaxBuildHeight())
-            return false;
+        if (base.getY() < level.getMinY() + 1 || base.getY() + height + 5 > level.getMaxY()) return false;
         BlockState soil = level.getBlockState(base.below());
         if (!soil.is(Blocks.DIRT)
                 && !soil.is(Blocks.GRASS_BLOCK)

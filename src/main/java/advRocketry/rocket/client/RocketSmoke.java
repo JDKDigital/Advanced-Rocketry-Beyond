@@ -46,13 +46,13 @@ public final class RocketSmoke {
         if (level == null) return;
         int limit = 32 << AdvancedRocketryConfig.effectDetail();
         while (PUFFS.size() >= limit) PUFFS.removeFirst();
-        double angle = level.random.nextDouble() * Math.PI * 2;
+        double angle = level.getRandom().nextDouble() * Math.PI * 2;
         double speed = ground ? .12 : .035;
         PUFFS.add(new Puff(
                 origin,
                 new Vec3(Math.cos(angle) * speed, ground ? .05 : -.035, Math.sin(angle) * speed),
                 level.getGameTime(),
-                level.random.nextFloat()));
+                level.getRandom().nextFloat()));
     }
 
     public static void quad(
@@ -64,17 +64,44 @@ public final class RocketSmoke {
         vertices.addVertex(matrix, -halfWidth, bottom, 0).setUv(0, 1).setColor(color);
     }
 
-    public static void render(RenderLevelStageEvent event) {
-        boolean compatible = RocketEffectShader.needsCompatibilityGeometry();
-        var stage =
-                compatible ? RenderLevelStageEvent.Stage.AFTER_ENTITIES : RenderLevelStageEvent.Stage.AFTER_PARTICLES;
-        if (event.getStage() != stage) return;
+    public static void plumeQuad(
+            PoseStack pose, VertexConsumer vertices, float halfWidth, float top, float bottom, int color, int plume) {
+        var matrix = pose.last().pose();
+        float r = ((plume >> 16) & 255) / 255f, g = ((plume >> 8) & 255) / 255f, b = (plume & 255) / 255f;
+        vertices.addVertex(matrix, -halfWidth, top, 0)
+                .setUv(0, 0)
+                .setColor(color)
+                .setNormal(r, g, b);
+        vertices.addVertex(matrix, halfWidth, top, 0)
+                .setUv(1, 0)
+                .setColor(color)
+                .setNormal(r, g, b);
+        vertices.addVertex(matrix, halfWidth, bottom, 0)
+                .setUv(1, 1)
+                .setColor(color)
+                .setNormal(r, g, b);
+        vertices.addVertex(matrix, -halfWidth, bottom, 0)
+                .setUv(0, 1)
+                .setColor(color)
+                .setNormal(r, g, b);
+    }
+
+    public static void renderCompatible(RenderLevelStageEvent.AfterTranslucentFeatures event) {
+        if (RocketEffectShader.needsCompatibilityGeometry()) render(event, true);
+    }
+
+    public static void renderShaded(RenderLevelStageEvent.AfterTranslucentParticles event) {
+        if (!RocketEffectShader.needsCompatibilityGeometry()) render(event, false);
+    }
+
+    private static void render(RenderLevelStageEvent event, boolean compatible) {
         if (ShaderCompatibility.shadowPass()) return;
         var client = Minecraft.getInstance();
         if (client.level != level || level == null || AdvancedRocketryConfig.reducedMotion()) return;
         var profile = EffectProfiles.get("rocket");
-        var camera = event.getCamera().getPosition();
-        double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        var cameraState = event.getLevelRenderState().cameraRenderState;
+        var camera = cameraState.pos;
+        double now = level.getGameTime() + client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         PUFFS.sort(Comparator.comparingDouble(
                         (Puff p) -> p.position(now - p.born()).distanceToSqr(camera))
                 .reversed());
@@ -94,7 +121,7 @@ public final class RocketSmoke {
             pose.pushPose();
             var relative = position.subtract(camera);
             pose.translate(relative.x, relative.y, relative.z);
-            pose.mulPose(event.getCamera().rotation());
+            pose.mulPose(cameraState.orientation);
             if (compatible) RocketCompatibilityGeometry.smoke(pose, vertices, radius, color, puff.seed());
             else quad(pose, vertices, radius, radius, -radius, color);
             pose.popPose();

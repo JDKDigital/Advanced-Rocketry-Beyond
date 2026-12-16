@@ -1,7 +1,9 @@
 {
   "parent": "minecraft:block/cube_all",
-  "render_type": "minecraft:translucent",
   "textures": {
-    "all": "adv_rocketry:legacy/advancedrocketry/blocks/forcefield"
+    "all": {
+      "force_translucent": true,
+      "sprite": "adv_rocketry:legacy/advancedrocketry/blocks/forcefield"
+    }
   }
 }

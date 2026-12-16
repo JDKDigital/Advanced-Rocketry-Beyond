@@ -12,6 +12,8 @@ import advRocketry.space.GalaxyData;
 import advRocketry.util.ClientSync;
 import advRocketry.util.ComponentText;
 import advRocketry.util.MachineEnergy;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -27,14 +29,14 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-public final class RocketBlockEntity extends BlockEntity implements MenuProvider {
+public final class RocketBlockEntity extends TagBlockEntity implements MenuProvider {
     public int destination = 1;
     public long stationId;
     public CompoundTag stationLandingPads = new CompoundTag();
@@ -200,16 +202,26 @@ public final class RocketBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level == null || !(state.getBlock() instanceof RocketPartBlock part)) return;
+        if (part.kind != RocketPartBlock.Kind.STATION_BUILDER && part.kind != RocketPartBlock.Kind.GUIDANCE) return;
+        var contents = part.kind == RocketPartBlock.Kind.GUIDANCE ? guidanceInventory : stationInventory;
+        for (int slot = 0; slot < contents.getSlots(); slot++)
+            Block.popResource(level, pos, contents.getStackInSlot(slot));
+    }
+
+    @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return new RocketMenu(id, inventory, this);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putInt("destination", destination);
         tag.putLong("station_id", stationId);
-        tag.putString("status", Component.Serializer.toJson(status, registries));
+        tag.putString("status", ComponentText.write(status, registries));
         tag.putBoolean("ready", ready);
         tag.putInt("mass", mass);
         tag.putInt("thrust", thrust);
@@ -217,34 +229,34 @@ public final class RocketBlockEntity extends BlockEntity implements MenuProvider
         tag.putInt("scanned_volume", scannedVolume);
         tag.putInt("build_remaining", buildRemaining);
         tag.putInt("build_total", buildTotal);
-        if (assemblyOwner != null) tag.putUUID("assembly_owner", assemblyOwner);
+        if (assemblyOwner != null) TagIo.putUuid(tag, "assembly_owner", assemblyOwner);
         tag.putInt("energy", energy.getEnergyStored());
-        tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
-        tag.put("station_inventory", stationInventory.serializeNBT(registries));
+        tag.put("tank", TagIo.save(tank, registries));
+        tag.put("station_inventory", TagIo.save(stationInventory, registries));
         tag.put("station_landing_pads", stationLandingPads.copy());
-        tag.put("guidance_inventory", guidanceInventory.serializeNBT(registries));
+        tag.put("guidance_inventory", TagIo.save(guidanceInventory, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        destination = tag.contains("destination") ? tag.getInt("destination") : 1;
-        stationId = tag.getLong("station_id");
-        status = ComponentText.read(tag.getString("status"), registries);
-        ready = tag.getBoolean("ready");
-        mass = tag.getInt("mass");
-        thrust = tag.getInt("thrust");
-        fuel = tag.getInt("fuel");
-        scannedVolume = tag.getInt("scanned_volume");
-        buildRemaining = Math.max(0, tag.getInt("build_remaining"));
-        buildTotal = Math.max(buildRemaining, tag.getInt("build_total"));
-        assemblyOwner = tag.hasUUID("assembly_owner") ? tag.getUUID("assembly_owner") : null;
-        energy.setEnergy(tag.getInt("energy"));
-        tank.readFromNBT(registries, tag.getCompound("tank"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        destination = tag.contains("destination") ? tag.getIntOr("destination", 0) : 1;
+        stationId = tag.getLongOr("station_id", 0L);
+        status = ComponentText.read(tag.getStringOr("status", ""), registries);
+        ready = tag.getBooleanOr("ready", false);
+        mass = tag.getIntOr("mass", 0);
+        thrust = tag.getIntOr("thrust", 0);
+        fuel = tag.getIntOr("fuel", 0);
+        scannedVolume = tag.getIntOr("scanned_volume", 0);
+        buildRemaining = Math.max(0, tag.getIntOr("build_remaining", 0));
+        buildTotal = Math.max(buildRemaining, tag.getIntOr("build_total", 0));
+        assemblyOwner = TagIo.hasUuid(tag, "assembly_owner") ? TagIo.uuid(tag, "assembly_owner") : null;
+        energy.setEnergy(tag.getIntOr("energy", 0));
+        TagIo.load(tank, registries, tag.getCompoundOrEmpty("tank"));
         if (tag.contains("station_inventory"))
-            stationInventory.deserializeNBT(registries, tag.getCompound("station_inventory"));
-        stationLandingPads = tag.getCompound("station_landing_pads").copy();
+            TagIo.load(stationInventory, registries, tag.getCompoundOrEmpty("station_inventory"));
+        stationLandingPads = tag.getCompoundOrEmpty("station_landing_pads").copy();
         if (tag.contains("guidance_inventory"))
-            guidanceInventory.deserializeNBT(registries, tag.getCompound("guidance_inventory"));
+            TagIo.load(guidanceInventory, registries, tag.getCompoundOrEmpty("guidance_inventory"));
     }
 }

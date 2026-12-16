@@ -1,5 +1,7 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -7,34 +9,30 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class BiomeRevampTests {
     private static Holder<Biome> biome(GameTestHelper h, String id) {
         return h.getLevel()
                 .registryAccess()
-                .registryOrThrow(Registries.BIOME)
-                .getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)));
+                .lookupOrThrow(Registries.BIOME)
+                .getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void verticalHabitatsRetainLushCavesAndSurviveCodec(GameTestHelper h) {
         Planet p = new Planet(9981, "Habitats");
         p.generationVersion = 2;
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         var source = PlanetBiomeSource.forPlanet(
                 List.of(biome(h, "adv_rocketry:alien_forest")), List.of(), 78123, p, registry);
         var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
@@ -47,7 +45,7 @@ public final class BiomeRevampTests {
                 int top = (int) PlanetLandforms.height(78123, "temperate", 63, true, x, z);
                 for (int y : new int[] {top, top - 40, -44}) {
                     var b = source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null);
-                    found.add(b.unwrapKey().orElseThrow().location().toString());
+                    found.add(b.unwrapKey().orElseThrow().identifier().toString());
                     h.assertTrue(
                             b.equals(restored.getNoiseBiome(x >> 2, y >> 2, z >> 2, null)),
                             "Habitat changed on codec round trip");
@@ -77,11 +75,10 @@ public final class BiomeRevampTests {
         Planet p = new Planet(9982, "Moon");
         p.atmosphere = 0;
         p.terrain = TerrainType.MOON;
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         var source = PlanetBiomeSource.forPlanet(List.of(biome(h, "adv_rocketry:moon")), List.of(), 5, p, registry);
         h.assertTrue(
-                source.possibleBiomes().stream()
-                        .noneMatch(b -> b.is(ResourceLocation.withDefaultNamespace("lush_caves"))),
+                source.possibleBiomes().stream().noneMatch(b -> b.is(Identifier.withDefaultNamespace("lush_caves"))),
                 "Lush cave on airless moon");
         p.caves = false;
         source = PlanetBiomeSource.forPlanet(List.of(biome(h, "adv_rocketry:moon")), List.of(), 5, p, registry);
@@ -165,7 +162,7 @@ public final class BiomeRevampTests {
             if (i == 2 || i == 3) p.atmosphere = 0;
             if (i == 1) {
                 p.temperature = 600;
-                p.ocean = ResourceLocation.withDefaultNamespace("lava");
+                p.ocean = Identifier.withDefaultNamespace("lava");
             }
             var level = PlanetRuntime.create(h.getLevel().getServer(), p);
             long start = System.nanoTime();

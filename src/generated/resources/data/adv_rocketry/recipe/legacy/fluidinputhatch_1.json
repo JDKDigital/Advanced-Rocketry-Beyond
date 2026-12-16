@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:block_fluid_output_block"
-    }
+    "adv_rocketry:block_fluid_output_block"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:block_fluid_input_block"
   }
 }

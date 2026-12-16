@@ -1,12 +1,13 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
@@ -15,11 +16,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("watershed_review")
-@PrefixGameTestTemplate(false)
 public final class WatershedTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void woodlandTreesHaveConnectedWoodAndRespectObstacles(GameTestHelper h) {
@@ -131,8 +129,8 @@ public final class WatershedTests {
     public static void watershedCodecAndWetlandCaveHabitats(GameTestHelper h) {
         Planet p = new Planet(9830, "Watershed");
         p.gravity = 2.25f;
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var forest = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_forest")));
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var forest = registry.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_forest")));
         var source = PlanetBiomeSource.forPlanet(List.of(forest), List.of(), 78123, p, registry);
         var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         var restored = PlanetBiomeSource.CODEC
@@ -154,7 +152,7 @@ public final class WatershedTests {
                 int top = (int) PlanetWatershed.height(78123, 63, 2.25, x, z);
                 for (int y : new int[] {top, top - 35, 40, -40}) {
                     var biome = source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null);
-                    found.add(biome.unwrapKey().orElseThrow().location().toString());
+                    found.add(biome.unwrapKey().orElseThrow().identifier().toString());
                     h.assertTrue(
                             biome.equals(restored.getNoiseBiome(x >> 2, y >> 2, z >> 2, null)),
                             "Saved biome source changed");

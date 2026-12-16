@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
-  "render_type": "minecraft:cutout",
   "textures": {
-    "all": "adv_rocketry:item/sawbladeassembly"
+    "all": "adv_rocketry:block/saw_blade_assembly"
   }
 }

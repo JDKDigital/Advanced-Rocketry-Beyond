@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "model": "adv_rocketry:block/gas_intake"
+    },
+    "assembled=true": {
       "model": "adv_rocketry:block/gas_intake"
     }
   }

@@ -8,7 +8,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
@@ -21,7 +21,7 @@ public final class PlanetReservoirs {
     private PlanetReservoirs() {}
 
     public record Entry(
-            ResourceLocation block,
+            Identifier block,
             float chance,
             int spacing,
             int minRadius,
@@ -31,7 +31,7 @@ public final class PlanetReservoirs {
             int minTop,
             int maxTop) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.<Entry>create(instance -> instance.group(
-                                ResourceLocation.CODEC.fieldOf("block").forGetter(Entry::block),
+                                Identifier.CODEC.fieldOf("block").forGetter(Entry::block),
                                 Codec.floatRange(0, 1)
                                         .optionalFieldOf("chance", .5f)
                                         .forGetter(Entry::chance),
@@ -78,10 +78,10 @@ public final class PlanetReservoirs {
 
     static void generate(ChunkAccess chunk, Planet planet, long seed) {
         if (planet.reservoirs.isEmpty() || planet.terrain == TerrainType.SPACE) return;
-        BlockState shell = BuiltInRegistries.BLOCK.get(planet.filler).defaultBlockState();
+        BlockState shell = BuiltInRegistries.BLOCK.getValue(planet.filler).defaultBlockState();
         for (int index = 0; index < planet.reservoirs.size(); index++) {
             Entry entry = planet.reservoirs.get(index);
-            BlockState fluid = BuiltInRegistries.BLOCK.get(entry.block()).defaultBlockState();
+            BlockState fluid = BuiltInRegistries.BLOCK.getValue(entry.block()).defaultBlockState();
             if (fluid.isAir()) continue;
             for (Pocket pocket : pockets(chunk, entry, seed ^ SALT * (index + 1))) fill(chunk, pocket, fluid, shell);
         }
@@ -116,17 +116,17 @@ public final class PlanetReservoirs {
         int startZ = Math.max(chunk.getPos().getMinBlockZ(), pocket.z() - pocket.radiusZ() - 1);
         int endZ = Math.min(chunk.getPos().getMaxBlockZ(), pocket.z() + pocket.radiusZ() + 1);
         if (startX > endX || startZ > endZ) return;
-        int bottom = Math.max(chunk.getMinBuildHeight() + 1, pocket.top() - pocket.depth() - 1);
-        int roof = Math.min(chunk.getMaxBuildHeight() - 1, pocket.top() + 1);
+        int bottom = Math.max(chunk.getMinY() + 1, pocket.top() - pocket.depth() - 1);
+        int roof = Math.min(chunk.getMaxY(), pocket.top() + 1);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = startX; x <= endX; x++)
             for (int z = startZ; z <= endZ; z++)
                 for (int y = bottom; y <= roof; y++) {
                     pos.set(x, y, z);
                     if (pocket.contains(x, y, z)) {
-                        chunk.setBlockState(pos, fluid, false);
+                        chunk.setBlockState(pos, fluid, 3);
                     } else if (borders(pocket, x, y, z) && open(chunk.getBlockState(pos))) {
-                        chunk.setBlockState(pos, shell, false);
+                        chunk.setBlockState(pos, shell, 3);
                     }
                 }
     }

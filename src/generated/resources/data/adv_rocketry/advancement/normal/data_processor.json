@@ -17,7 +17,6 @@
       "translate": "advancement.numberCruncher.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:astrobody_data_processor"
     },
     "title": {

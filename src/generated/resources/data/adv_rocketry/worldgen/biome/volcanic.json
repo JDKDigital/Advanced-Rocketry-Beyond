@@ -1,25 +1,29 @@
 {
-  "carvers": {
-    "air": "minecraft:cave"
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": "minecraft:ambient.basalt_deltas.additions",
+        "tick_chance": 0.001
+      }
+    },
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:ash"
+        },
+        "probability": 0.006
+      }
+    ],
+    "minecraft:visual/fog_color": "#443322",
+    "minecraft:visual/sky_color": "#443322",
+    "minecraft:visual/water_fog_color": "#050533"
   },
+  "carvers": "minecraft:cave",
   "downfall": 0.0,
   "effects": {
-    "additions_sound": {
-      "sound": "minecraft:ambient.basalt_deltas.additions",
-      "tick_chance": 0.001
-    },
-    "fog_color": 4469538,
-    "foliage_color": 6110765,
-    "grass_color": 7820346,
-    "particle": {
-      "options": {
-        "type": "minecraft:ash"
-      },
-      "probability": 0.006
-    },
-    "sky_color": 4469538,
-    "water_color": 4159204,
-    "water_fog_color": 329011
+    "foliage_color": "#5d3e2d",
+    "grass_color": "#77543a",
+    "water_color": "#3f76e4"
   },
   "features": [
     [],

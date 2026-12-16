@@ -6,10 +6,12 @@ import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.transport.TransportRegistry;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
@@ -21,11 +23,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class LifeSupportTests {
     @GameTest(template = "empty")
     public static void atmosphereImmunityUsesEntityTag(GameTestHelper helper) {
@@ -232,8 +231,8 @@ public final class LifeSupportTests {
         FluidStack oxygen =
                 new FluidStack(ProcessingFluids.DEFINITIONS.get("oxygen").source.get(), 1500);
         helper.assertTrue(suit.transferOxygen(chest, oxygen, true) == 1500, "Suit could not accept oxygen");
-        ItemStack restored = ItemStack.parseOptional(helper.getLevel().registryAccess(), (CompoundTag)
-                chest.save(helper.getLevel().registryAccess()));
+        ItemStack restored = TagIo.item(helper.getLevel().registryAccess(), (CompoundTag)
+                TagIo.save(chest, helper.getLevel().registryAccess()));
         helper.assertTrue(suit.oxygen(restored) == 1500, "Oxygen did not survive native item serialization");
         helper.assertTrue(
                 suit.transferOxygen(restored, oxygen.copyWithAmount(1), false) == 1 && suit.oxygen(restored) == 1499,
@@ -357,7 +356,7 @@ public final class LifeSupportTests {
                 "Powered oxygen vent did not pressurize the room");
         helper.assertTrue(
                 vent.getUpdatePacket() != null
-                        && vent.getUpdateTag(level.registryAccess()).getBoolean("active"),
+                        && vent.getUpdateTag(level.registryAccess()).getBooleanOr("active", false),
                 "Vent activity was not synchronized for client effects");
         BlockPos firstScrubber = ventPos.west();
         BlockPos secondScrubber = ventPos.north();
@@ -391,7 +390,7 @@ public final class LifeSupportTests {
         vent.energy.setEnergy(0);
         vent.tick();
         helper.assertTrue(
-                !vent.active && !vent.getUpdateTag(level.registryAccess()).getBoolean("active"),
+                !vent.active && !vent.getUpdateTag(level.registryAccess()).getBooleanOr("active", false),
                 "An unpowered vent continued supplying oxygen or its client effect");
         helper.succeed();
     }
@@ -405,9 +404,9 @@ public final class LifeSupportTests {
         helper.assertTrue(
                 helmetModules.isItemValid(0, analyzer), "Helmet rejected the original atmosphere analyzer component");
         helmetModules.setStackInSlot(0, analyzer);
-        ItemStack restored = ItemStack.parse(
+        ItemStack restored = TagIo.parseItem(
                         helper.getLevel().registryAccess(),
-                        helmet.save(helper.getLevel().registryAccess()))
+                        TagIo.save(helmet, helper.getLevel().registryAccess()))
                 .orElseThrow();
         helper.assertTrue(
                 LifeSupportRegistry.HELMET.get().countModule(restored, "atm_analyzer") == 1,
@@ -449,9 +448,9 @@ public final class LifeSupportTests {
                         && LifeSupportRegistry.CHEST.get().oxygenCapacity(chest)
                                 == tank.handler(oxygen).getTankCapacity(0) * 2,
                 "Oxygen gauge counted hydrogen or omitted an empty oxygen tank");
-        restored = ItemStack.parse(
+        restored = TagIo.parseItem(
                         helper.getLevel().registryAccess(),
-                        chest.save(helper.getLevel().registryAccess()))
+                        TagIo.save(chest, helper.getLevel().registryAccess()))
                 .orElseThrow();
         helper.assertTrue(
                 LifeSupportRegistry.CHEST.get().oxygen(restored) == 500

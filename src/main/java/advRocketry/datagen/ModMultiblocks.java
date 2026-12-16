@@ -13,8 +13,8 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -668,9 +668,8 @@ final class ModMultiblocks {
             List<Holder<Block>> direct = new ArrayList<>();
             for (String entry : entries) {
                 if (entry.startsWith("#"))
-                    sets.add(blocks.getOrThrow(
-                            TagKey.create(Registries.BLOCK, ResourceLocation.parse(entry.substring(1)))));
-                else direct.add(blocks.getOrThrow(ResourceKey.create(Registries.BLOCK, ResourceLocation.parse(entry))));
+                    sets.add(blocks.getOrThrow(TagKey.create(Registries.BLOCK, Identifier.parse(entry.substring(1)))));
+                else direct.add(blocks.getOrThrow(ResourceKey.create(Registries.BLOCK, Identifier.parse(entry))));
             }
             if (!direct.isEmpty()) sets.addFirst(HolderSet.direct(direct));
             keys.put(symbol, new Multiblock.Key(sets, air));
@@ -678,11 +677,10 @@ final class ModMultiblocks {
         }
 
         private void register() {
-            Block controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Main.MODID, id));
+            Block controller = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Main.MODID, id));
             if (controller == Blocks.AIR) throw new IllegalStateException("Unknown controller " + id);
             context.register(
-                    ResourceKey.create(
-                            DataRegistries.MULTIBLOCK, ResourceLocation.fromNamespaceAndPath(Main.MODID, id)),
+                    ResourceKey.create(DataRegistries.MULTIBLOCK, Identifier.fromNamespaceAndPath(Main.MODID, id)),
                     new Multiblock(controller, rotates, order, layers, keys));
         }
     }

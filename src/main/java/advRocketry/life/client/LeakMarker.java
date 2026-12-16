@@ -15,11 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 public final class LeakMarker {
-    private static final DustParticleOptions GAP = new DustParticleOptions(new Vector3f(1f, .2f, .2f), 1.4f);
-    private static final DustParticleOptions TRAIL = new DustParticleOptions(new Vector3f(1f, .55f, .25f), .8f);
+    private static final DustParticleOptions GAP = new DustParticleOptions(0xff3333, 1.4f);
+    private static final DustParticleOptions TRAIL = new DustParticleOptions(0xff8c40, .8f);
     private static final double RANGE = 48;
     private static final int TRAIL_LIMIT = 64;
 

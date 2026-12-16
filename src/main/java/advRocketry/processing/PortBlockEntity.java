@@ -6,6 +6,8 @@ package advRocketry.processing;
 import advRocketry.space.SolarPower;
 import advRocketry.util.ClientSync;
 import advRocketry.util.MachineEnergy;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -19,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Native hatch storage corresponding to the original LibVulpes item, fluid and RF ports. */
-public final class PortBlockEntity extends BlockEntity implements MenuProvider {
+public final class PortBlockEntity extends TagBlockEntity implements MenuProvider {
     public static final int FLUID_CAPACITY = 16000;
     public final ItemStackHandler inventory = new ItemStackHandler(4) {
         @Override
@@ -180,7 +181,7 @@ public final class PortBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public void tick() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (hasFluid()) FluidContainers.process(inventory, myTank);
         if (kind() == MachinePorts.Kind.SOLAR
                 && level instanceof ServerLevel serverLevel
@@ -214,6 +215,12 @@ public final class PortBlockEntity extends BlockEntity implements MenuProvider {
         return new MachineMenu(id, inventory, worldPosition, menuPorts());
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
+    }
+
     public void dropContents() {
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             ItemStack stack = inventory.getStackInSlot(slot).copy();
@@ -223,19 +230,19 @@ public final class PortBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
-        tag.put("fluid", myTank.writeToNBT(registries, new CompoundTag()));
-        tag.put("energy", energyStorage.serializeNBT(registries));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.put("inventory", TagIo.save(inventory, registries));
+        tag.put("fluid", TagIo.save(myTank, registries));
+        tag.put("energy", TagIo.save(energyStorage, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        myTank.readFromNBT(registries, tag.getCompound("fluid"));
-        if (tag.contains("energy")) energyStorage.deserializeNBT(registries, tag.get("energy"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        TagIo.load(inventory, registries, tag.getCompoundOrEmpty("inventory"));
+        TagIo.load(myTank, registries, tag.getCompoundOrEmpty("fluid"));
+        if (tag.contains("energy")) TagIo.load(energyStorage, registries, tag.get("energy"));
     }
 
     @Override

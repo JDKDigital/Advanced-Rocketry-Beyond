@@ -3,7 +3,7 @@
   "fe_per_tick": 160,
   "fuel": {
     "amount": 1000,
-    "fluid": "minecraft:lava"
+    "ingredient": "minecraft:lava"
   },
   "ticks": 1000
 }

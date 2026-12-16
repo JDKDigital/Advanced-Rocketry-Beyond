@@ -1,16 +1,24 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
+
+layout(std140) uniform PlanetLighting {
+    vec4 LightData;
+    vec4 MoonData;
+};
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
-uniform vec4 ColorModulator;
-uniform vec3 LightDirection;
-uniform vec2 ObserverMoon; // Distance from the planet centre and radius, both in planet radii.
-uniform float DiscScale;
-uniform float Atmosphere;
+
+in vec4 vertexColor;
 in vec2 texCoord;
 out vec4 fragColor;
 
 void main() {
+    vec3 LightDirection = LightData.xyz;
+    float DiscScale = LightData.w;
+    vec2 ObserverMoon = MoonData.xy;
+    float Atmosphere = MoonData.z;
     float surface = texture(Sampler0, texCoord).a;
     if (surface == 0.0) discard;
 

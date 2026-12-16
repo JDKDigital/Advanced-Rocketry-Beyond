@@ -7,21 +7,24 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'me.modmuss50.mod-publish-plugin' version '1.1.0'
-    id 'net.neoforged.moddev' version '1.0.21'
+    id 'net.neoforged.moddev' version '2.0.141'
     id 'com.diffplug.spotless' version '8.10.3'
 }
 
 version = mod_version
 group = 'com.saymayhem.advancedrocketry'
 base { archivesName = "advancedrocketry-${minecraft_version}" }
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 java.withSourcesJar()
 
 repositories {
-    maven { url = 'https://cursemaven.com' }
+    mavenCentral()
     maven {
         url = 'https://maven.blamejared.com/'
-        content { includeGroup 'mezz.jei' }
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
     }
     maven {
         url = 'https://api.modrinth.com/maven'
@@ -35,13 +38,14 @@ configurations {
 }
 
 dependencies {
-    compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.27.0.340'
-    devRuntime 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
-    compileOnly 'curse.maven:guideme-1173950:8897145'
-    compileOnly 'maven.modrinth:jade:15.10.6+neoforge'
-    devRuntime 'maven.modrinth:jade:15.10.6+neoforge'
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    devRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly "org.appliedenergistics:guideme:${guideme_version}"
+    compileOnly "maven.modrinth:jade:${jade_version}+neoforge"
+    devRuntime "maven.modrinth:jade:${jade_version}+neoforge"
     if (providers.gradleProperty('withGuideMe').isPresent()) {
-        runtimeOnly 'curse.maven:guideme-1173950:8897145'
+        runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
     }
 }
 
@@ -56,10 +60,6 @@ sourceSets {
 
 neoForge {
     version = neo_version
-    parchment {
-        minecraftVersion = minecraft_version
-        mappingsVersion = '2024.11.17'
-    }
     runs {
         client { client() }
         server {
@@ -72,7 +72,7 @@ neoForge {
                 'adv_rocketry,audit_review,coastal_review,frontier_review,geology_review,marine_review,plant_review,rocket_audit,rocket_cancel_audit,rocket_disassembly_audit,transaction_audit,watershed_review')
         }
         data {
-            data()
+            clientData()
             programArguments.addAll '--mod', 'adv_rocketry', '--all',
                 '--output', file('src/generated/resources').absolutePath,
                 '--existing', file('src/main/resources').absolutePath
@@ -89,18 +89,20 @@ testedMod.sourceSet sourceSets.main
 testedMod.sourceSet sourceSets.gameTest
 neoForge.runs.configureEach {
     if (name == 'gameTestServer') {
-        mods.set([testedMod])
+        loadedMods.set([testedMod])
         sourceSet = sourceSets.gameTest
         gameDirectory = file(providers.gradleProperty('biomeCompatMods').isPresent() ? 'build/compat-gametest' : 'build/run-gametest')
     } else {
-        mods.set([neoForge.mods.adv_rocketry])
+        loadedMods.set([neoForge.mods.adv_rocketry])
     }
 }
 def gameTestDirectory = neoForge.runs.gameTestServer.gameDirectory
+def gameTestPacks = gameTestDirectory.dir('gametest-packs')
 def gameTestFixtures = tasks.register('installGameTestFixtures', Copy) {
     from 'gametest/datapack'
-    into gameTestDirectory.dir('world/datapacks/ar_test_fixtures')
+    into gameTestPacks.map { it.dir('ar_test_fixtures') }
 }
+neoForge.runs.gameTestServer.programArguments.addAll(gameTestPacks.map { ['--packs', it.asFile.absolutePath] })
 if (providers.gradleProperty('biomeCompatMods').isPresent()) {
     dependencies.add('gameTestRuntimeOnly', fileTree(providers.gradleProperty('biomeCompatMods').get()) { include '*.jar' })
 }

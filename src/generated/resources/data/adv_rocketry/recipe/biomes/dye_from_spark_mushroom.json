@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:spark_mushroom"
-    }
+    "adv_rocketry:spark_mushroom"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:light_blue_dye"
   }
 }

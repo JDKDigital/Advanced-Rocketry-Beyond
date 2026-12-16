@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/titanium_iridium"
+      "ingredient": "#c:ingots/titanium_iridium"
     }
   ],
   "machine": "lathe",

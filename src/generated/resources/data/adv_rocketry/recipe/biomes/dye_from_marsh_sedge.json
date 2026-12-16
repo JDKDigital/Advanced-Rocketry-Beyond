@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:marsh_sedge"
-    }
+    "adv_rocketry:marsh_sedge"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:green_dye"
   }
 }

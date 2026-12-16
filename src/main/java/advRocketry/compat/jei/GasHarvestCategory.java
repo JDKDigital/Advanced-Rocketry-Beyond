@@ -18,34 +18,35 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 public final class GasHarvestCategory implements IRecipeCategory<GasHarvestCategory.Display> {
-    public static final RecipeType<Display> TYPE = RecipeType.create("adv_rocketry", "gas_harvest", Display.class);
+    public static final IRecipeType<Display> TYPE = IRecipeType.create("adv_rocketry", "gas_harvest", Display.class);
     private static final int INTAKE_POWER = 10;
 
-    public record Display(ResourceLocation id, Fluid fluid, DataMaps.GasGiantGas gas) {}
+    public record Display(Identifier id, Fluid fluid, DataMaps.GasGiantGas gas) {}
 
     public static List<Display> collect() {
-        Map<ResourceLocation, Display> displays = new LinkedHashMap<>();
+        Map<Identifier, Display> displays = new LinkedHashMap<>();
         BuiltInRegistries.FLUID.getDataMap(DataMaps.GAS_GIANT_GAS).entrySet().stream()
-                .sorted(Map.Entry.comparingByKey(Comparator.comparing(key -> key.location())))
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(key -> key.identifier())))
                 .forEach(entry -> {
-                    ResourceLocation id = entry.getKey().location();
-                    Fluid fluid = BuiltInRegistries.FLUID.get(id);
+                    Identifier id = entry.getKey().identifier();
+                    Fluid fluid = BuiltInRegistries.FLUID.getValue(id);
                     if (entry.getValue().chance() > 0) displays.put(id, new Display(id, fluid, entry.getValue()));
                 });
         for (var holder : BuiltInRegistries.FLUID.getTagOrEmpty(ModTags.HARVESTABLE_GASES))
             holder.unwrapKey()
-                    .ifPresent(key -> displays.put(key.location(), new Display(key.location(), holder.value(), null)));
+                    .ifPresent(
+                            key -> displays.put(key.identifier(), new Display(key.identifier(), holder.value(), null)));
         List<Display> result = new ArrayList<>();
         for (Display display : displays.values())
             if (display.fluid().isSource(display.fluid().defaultFluidState())) result.add(display);
@@ -59,7 +60,7 @@ public final class GasHarvestCategory implements IRecipeCategory<GasHarvestCateg
     }
 
     @Override
-    public RecipeType<Display> getRecipeType() {
+    public IRecipeType<Display> getRecipeType() {
         return TYPE;
     }
 
@@ -84,7 +85,7 @@ public final class GasHarvestCategory implements IRecipeCategory<GasHarvestCateg
     }
 
     @Override
-    public ResourceLocation getRegistryName(Display display) {
+    public Identifier getIdentifier(Display display) {
         return display.id();
     }
 
@@ -107,10 +108,11 @@ public final class GasHarvestCategory implements IRecipeCategory<GasHarvestCateg
     }
 
     @Override
-    public void draw(Display display, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(
+            Display display, IRecipeSlotsView slots, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         UiTheme.panel(graphics, 0, 0, getWidth(), getHeight());
         var font = Minecraft.getInstance().font;
-        graphics.drawString(font, "→", 84, 10, UiTheme.MUTED, false);
+        graphics.text(font, "→", 84, 10, UiTheme.MUTED, false);
         var gas = display.gas();
         Component where = gas == null
                 ? Component.translatable("gui.adv_rocketry.jei.gas_harvest.every_giant")

@@ -1,6 +1,75 @@
 {
   "variants": {
-    "": {
+    "facing=down,tankstates=bottom": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=down,tankstates=middle": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=down,tankstates=top": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=east,tankstates=bottom": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=east,tankstates=middle": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=east,tankstates=top": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=north,tankstates=bottom": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=north,tankstates=middle": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=north,tankstates=top": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=south,tankstates=bottom": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=south,tankstates=middle": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=south,tankstates=top": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=up,tankstates=bottom": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=up,tankstates=middle": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=up,tankstates=top": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=west,tankstates=bottom": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=west,tankstates=middle": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/launch_pad"
+    },
+    "facing=west,tankstates=top": {
+      "type": "adv_rocketry:connected",
       "model": "adv_rocketry:block/launch_pad"
     }
   }

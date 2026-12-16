@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 4,
-      "item": "adv_rocketry:mineral_bloom"
+      "ingredient": "adv_rocketry:mineral_bloom"
     }
   ],
   "machine": "centrifuge",

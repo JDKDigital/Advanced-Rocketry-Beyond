@@ -15,15 +15,15 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.Milestone;
 import advRocketry.space.Planet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -37,9 +37,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** Original suit checks and vacuum cadence with a native, reversible gravity modifier. */
 public final class PlanetEnvironment {
-    private static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(Main.MODID, "planet_gravity");
-    private static final ResourceLocation BIONIC_LEGS =
-            ResourceLocation.fromNamespaceAndPath(Main.MODID, "bionic_legs");
+    private static final Identifier GRAVITY = Identifier.fromNamespaceAndPath(Main.MODID, "planet_gravity");
+    private static final Identifier BIONIC_LEGS = Identifier.fromNamespaceAndPath(Main.MODID, "bionic_legs");
     private static final EquipmentSlot[] ARMOR = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -47,13 +46,13 @@ public final class PlanetEnvironment {
     private PlanetEnvironment() {}
 
     static boolean atmosphereBypass(EntityType<?> type) {
-        return type.is(ModTags.ATMOSPHERE_IMMUNE);
+        return type.builtInRegistryHolder().is(ModTags.ATMOSPHERE_IMMUNE);
     }
 
     public static void checkSpawn(MobSpawnEvent.PositionCheck event) {
         if (!AdvancedRocketryConfig.enableOxygen()
-                || event.getSpawnType() != MobSpawnType.NATURAL
-                        && event.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;
+                || event.getSpawnType() != EntitySpawnReason.NATURAL
+                        && event.getSpawnType() != EntitySpawnReason.CHUNK_GENERATION) return;
         var level = event.getLevel().getLevel();
         var mob = event.getEntity();
         var planet = GalaxyData.get(level.getServer()).planet(level);
@@ -119,17 +118,17 @@ public final class PlanetEnvironment {
                 : !planet.oxygen || lowOxygen ? 1 : superheated ? 4 : hot || superHighPressure ? 1 : 0;
         if (damage > 0) {
             if (living instanceof ServerPlayer player) AtmosphereSync.warn(player);
-            living.hurt(living.damageSources().drown(), damage);
+            living.hurtServer(level, living.damageSources().drown(), damage);
         }
         if (hot && !planet.oxygen && level.getGameTime() % 20 == 0)
-            living.hurt(living.damageSources().onFire(), superheated ? 4 : 1);
+            living.hurtServer(level, living.damageSources().onFire(), superheated ? 4 : 1);
         if (hot && planet.oxygen) living.setRemainingFireTicks(20);
         int slowdown = vacuum || !planet.oxygen ? 4 : hot || superHighPressure ? 3 : 2;
-        living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, slowdown));
-        if (!hot || !planet.oxygen) living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 40, slowdown));
+        living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, slowdown));
+        if (!hot || !planet.oxygen) living.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 40, slowdown));
         if ((vacuum || !planet.oxygen) && AdvancedRocketryConfig.atmosphericNausea())
-            living.addEffect(new MobEffectInstance(
-                    MobEffects.CONFUSION, 400, !planet.oxygen && planet.atmosphere > 200 ? 2 : 1));
+            living.addEffect(
+                    new MobEffectInstance(MobEffects.NAUSEA, 400, !planet.oxygen && planet.atmosphere > 200 ? 2 : 1));
     }
 
     public static void breatheUnderwater(LivingBreatheEvent event) {
@@ -153,8 +152,8 @@ public final class PlanetEnvironment {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !AdvancedRocketryConfig.enableOxygen()
                 || isExempt(player)) return;
-        var level = player.serverLevel();
-        var planet = GalaxyData.get(player.server).planet(level);
+        var level = player.level();
+        var planet = GalaxyData.get(player.level().getServer()).planet(level);
         if (planet.oxygen || planet.atmosphere <= 800 || SealedRooms.breathable(level, player.blockPosition())) return;
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
         boolean hasAir = chest.getItem() instanceof SpaceSuitItem suit && suit.oxygen(chest) > 0
@@ -169,7 +168,7 @@ public final class PlanetEnvironment {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         AtmosphereSync.tick(player);
         JetpackControl.tick(player);
-        var galaxy = GalaxyData.get(player.server);
+        var galaxy = GalaxyData.get(player.level().getServer());
         var planet = galaxy.planet(player.level());
         if (GalaxyData.LUNA.equals(planet.location)
                 && player.level().getGameTime() % 20 == 0
@@ -212,6 +211,6 @@ public final class PlanetEnvironment {
                 && (!AdvancedRocketryConfig.lowGravityBoots() || planet.gravity < 1)) player.fallDistance = 0;
         if (AdvancedRocketryConfig.enableOxygen()
                 && player.level().getGameTime() % cadence(planet) == 0
-                && !isExempt(player)) applyAtmosphere(player, player.serverLevel(), planet);
+                && !isExempt(player)) applyAtmosphere(player, player.level(), planet);
     }
 }

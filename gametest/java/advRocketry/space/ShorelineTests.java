@@ -1,23 +1,21 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("plant_review")
-@PrefixGameTestTemplate(false)
 public final class ShorelineTests {
     @GameTest(template = "empty")
     public static void litterTracksWaterAndProtectsOccupiedBlocks(GameTestHelper h) {
         var level = h.getLevel();
-        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
-        var river = biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_river")));
+        var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        var river = biomes.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_river")));
         var chunk = level.getChunk(100, 100);
         chunk.fillBiomesFromNoise((x, y, z, sampler) -> river, null);
         BlockPos origin = new BlockPos(1608, 200, 1608);

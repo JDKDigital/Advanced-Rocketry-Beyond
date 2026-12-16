@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:magma_cream"
-    },
-    {
-      "item": "minecraft:bricks"
-    }
+    "minecraft:magma_cream",
+    "minecraft:bricks"
   ],
   "result": {
     "count": 16,

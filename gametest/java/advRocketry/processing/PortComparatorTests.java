@@ -1,8 +1,10 @@
 package advRocketry.processing;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.world.item.ItemStack;
@@ -13,11 +15,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class PortComparatorTests {
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void nativeComparatorsTrackOriginalHatchAndEnergyFullness(GameTestHelper helper) {
@@ -48,11 +47,11 @@ public final class PortComparatorTests {
         }
         item.inventory.setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
         helper.assertTrue(
-                level.getBlockState(itemPos).getAnalogOutputSignal(level, itemPos) == 1,
+                level.getBlockState(itemPos).getAnalogOutputSignal(level, itemPos, Direction.NORTH) == 1,
                 "Single item should produce signal one");
         item.inventory.setStackInSlot(0, new ItemStack(Items.IRON_PICKAXE));
         helper.assertTrue(
-                level.getBlockState(itemPos).getAnalogOutputSignal(level, itemPos) == 4,
+                level.getBlockState(itemPos).getAnalogOutputSignal(level, itemPos, Direction.NORTH) == 4,
                 "Unstackable item fullness ignored its stack limit");
         for (int slot = 0; slot < 4; slot++) item.inventory.setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 32));
         fluid.myTank.fill(new FluidStack(Fluids.WATER, 8000), IFluidHandler.FluidAction.EXECUTE);
@@ -78,7 +77,7 @@ public final class PortComparatorTests {
                 level.setBlock(
                         energyPos, MachinePorts.CREATIVE_ENERGY_INPUT.get().defaultBlockState(), 3);
                 helper.assertTrue(
-                        level.getBlockState(energyPos).getAnalogOutputSignal(level, energyPos) == 15,
+                        level.getBlockState(energyPos).getAnalogOutputSignal(level, energyPos, Direction.NORTH) == 15,
                         "Creative energy overflowed comparator arithmetic");
                 level.setBlock(
                         energyPos, MachinePorts.BLOCK_ENERGY_OUTPUT_BLOCK.get().defaultBlockState(), 3);
@@ -88,9 +87,9 @@ public final class PortComparatorTests {
                                 && output.energyStorage.canExtract()
                                 && !output.energyStorage.canReceive(),
                         "Output lost the original tier-one capacity or advertised direction");
-                output.energyStorage.deserializeNBT(level.registryAccess(), IntTag.valueOf(100000));
+                TagIo.load(output.energyStorage, level.registryAccess(), IntTag.valueOf(100000));
                 helper.assertTrue(
-                        level.getBlockState(energyPos).getAnalogOutputSignal(level, energyPos) == 15,
+                        level.getBlockState(energyPos).getAnalogOutputSignal(level, energyPos, Direction.NORTH) == 15,
                         "Full energy output did not produce fifteen");
                 var solar = new PortBlockEntity(
                         energyPos.above(), MachinePorts.SOLAR_PANEL.get().defaultBlockState());

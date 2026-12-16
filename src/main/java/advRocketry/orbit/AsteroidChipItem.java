@@ -4,11 +4,12 @@
 package advRocketry.orbit;
 
 import advRocketry.ModComponents;
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 /** Original asteroid ID and three research-data channels, stored in native item components. */
 public final class AsteroidChipItem extends Item {
@@ -50,13 +51,18 @@ public final class AsteroidChipItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
         AsteroidTarget target = target(stack);
-        tooltip.add(
+        tooltip.accept(
                 programmed(stack)
                         ? Component.literal(target.type() + " #" + target.seed())
                         : Component.translatable("message.adv_rocketry.asteroid_chip.unprogrammed_asteroid_chip"));
         for (ResearchType type : ResearchType.ASTEROID_TYPES)
-            tooltip.add(type.displayName().copy().append(": " + data(stack, type) + " / " + MAX_DATA));
+            tooltip.accept(type.displayName().copy().append(": " + data(stack, type) + " / " + MAX_DATA));
     }
 }

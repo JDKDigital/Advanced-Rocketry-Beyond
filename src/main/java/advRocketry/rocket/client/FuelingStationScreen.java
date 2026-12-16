@@ -9,7 +9,7 @@ import advRocketry.client.ui.UiTheme;
 import advRocketry.rocket.FuelingStationMenu;
 import advRocketry.rocket.InfrastructureRedstone;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,8 +18,7 @@ public final class FuelingStationScreen extends ModContainerScreen<FuelingStatio
     private Button output;
 
     public FuelingStationScreen(FuelingStationMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageHeight = 174;
+        super(menu, inventory, title, 176, 174);
         inventoryLabelY = 80;
     }
 
@@ -46,12 +45,12 @@ public final class FuelingStationScreen extends ModContainerScreen<FuelingStatio
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         drawText(
                 graphics,

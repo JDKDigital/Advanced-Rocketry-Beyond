@@ -4,7 +4,6 @@
 package advRocketry.processing;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -25,7 +24,7 @@ public final class FluidContainers {
 
     private static void process(ItemStackHandler inventory, FluidTank tank, boolean allowFilling) {
         ItemStack input = inventory.getStackInSlot(0);
-        var container = input.getCapability(Capabilities.FluidHandler.ITEM);
+        var container = FluidUtil.getFluidHandler(input).orElse(null);
         if (container == null || container.getTanks() == 0) return;
         FluidStack contents = container.getFluidInTank(0);
         if (!allowFilling && contents.isEmpty()) return;
@@ -63,7 +62,7 @@ public final class FluidContainers {
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return slot == 0 && stack.getCapability(Capabilities.FluidHandler.ITEM) != null;
+                return slot == 0 && FluidUtil.getFluidHandler(stack).isPresent();
             }
 
             @Override

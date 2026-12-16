@@ -13,17 +13,17 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 
 /** Original gas-giant fluid choices, gravity bounds and independent spawn chances. */
 public final class GasGiantGases {
     private GasGiantGases() {}
 
-    public static List<ResourceLocation> select(float gravity, Random random) {
-        List<ResourceLocation> selected = new ArrayList<>();
+    public static List<Identifier> select(float gravity, Random random) {
+        List<Identifier> selected = new ArrayList<>();
         var gases = BuiltInRegistries.FLUID.getDataMap(DataMaps.GAS_GIANT_GAS).entrySet().stream()
-                .sorted(Map.Entry.comparingByKey(Comparator.comparing(ResourceKey::location)))
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(ResourceKey::identifier)))
                 .toList();
         for (var entry : gases) {
             DataMaps.GasGiantGas gas = entry.getValue();
@@ -31,15 +31,15 @@ public final class GasGiantGases {
                     && gravity <= gas.maxGravity()
                     && gas.chance() > 0
                     && random.nextDouble() < gas.chance())
-                selected.add(entry.getKey().location());
+                selected.add(entry.getKey().identifier());
         }
         return selected;
     }
 
-    public static List<ResourceLocation> harvestable(Planet giant) {
-        Set<ResourceLocation> available = new LinkedHashSet<>(giant.gases);
+    public static List<Identifier> harvestable(Planet giant) {
+        Set<Identifier> available = new LinkedHashSet<>(giant.gases);
         for (var fluid : BuiltInRegistries.FLUID.getTagOrEmpty(ModTags.HARVESTABLE_GASES))
-            fluid.unwrapKey().ifPresent(key -> available.add(key.location()));
+            fluid.unwrapKey().ifPresent(key -> available.add(key.identifier()));
         return List.copyOf(available);
     }
 }

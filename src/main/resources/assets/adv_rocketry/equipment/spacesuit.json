@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "adv_rocketry:spacesuit"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "adv_rocketry:spacesuit"
+      }
+    ]
+  }
+}

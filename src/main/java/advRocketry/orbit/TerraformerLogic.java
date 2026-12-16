@@ -69,7 +69,7 @@ public final class TerraformerLogic {
             return;
         }
         GalaxyData galaxy = GalaxyData.get(level.getServer());
-        Planet planet = galaxy.byDimension(level.dimension().location());
+        Planet planet = galaxy.byDimension(level.dimension().identifier());
         if (planet == null && AdvancedRocketryConfig.allowTerraformNonAR()) {
             planet = galaxy.ensureExternalPlanet(level);
             for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) GalaxySync.send(player);

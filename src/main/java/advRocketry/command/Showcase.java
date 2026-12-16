@@ -3,7 +3,6 @@ package advRocketry.command;
 import advRocketry.Main;
 import advRocketry.multiblock.Multiblocks;
 import advRocketry.processing.BlueprintPlacer;
-import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProjectorBlueprint;
 import advRocketry.rocket.RocketRegistry;
 import advRocketry.util.Texts;
@@ -17,8 +16,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -40,9 +40,9 @@ public final class Showcase {
     private static final int GAP = 3;
 
     private static final TagKey<Block> CONNECTED =
-            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Main.MODID, "connected_textures"));
+            TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Main.MODID, "connected_textures"));
 
-    private record Plan(ResourceLocation id, BlockPos origin, List<ProjectorBlueprint.Cell> cells) {}
+    private record Plan(Identifier id, BlockPos origin, List<ProjectorBlueprint.Cell> cells) {}
 
     private Showcase() {}
 
@@ -50,19 +50,21 @@ public final class Showcase {
         ServerLevel level = source.getLevel();
         BlockPos start = BlockPos.containing(source.getPosition()).south(3);
         List<Block> blocks = BuiltInRegistries.BLOCK.entrySet().stream()
-                .filter(entry -> entry.getKey().location().getNamespace().equals(Main.MODID))
-                .sorted(Comparator.comparing(entry -> entry.getKey().location().getPath()))
+                .filter(entry -> entry.getKey().identifier().getNamespace().equals(Main.MODID))
+                .sorted(Comparator.comparing(
+                        entry -> entry.getKey().identifier().getPath()))
                 .map(Map.Entry::getValue)
                 .filter(block -> block.asItem() != Items.AIR)
                 .toList();
         List<Item> items = BuiltInRegistries.ITEM.entrySet().stream()
-                .filter(entry -> entry.getKey().location().getNamespace().equals(Main.MODID))
-                .sorted(Comparator.comparing(entry -> entry.getKey().location().getPath()))
+                .filter(entry -> entry.getKey().identifier().getNamespace().equals(Main.MODID))
+                .sorted(Comparator.comparing(
+                        entry -> entry.getKey().identifier().getPath()))
                 .map(Map.Entry::getValue)
                 .toList();
         int blockDepth = (blocks.size() + BLOCK_COLUMNS - 1) / BLOCK_COLUMNS * 2;
         List<Block> connected = BuiltInRegistries.BLOCK
-                .getTag(CONNECTED)
+                .get(CONNECTED)
                 .map(tag -> tag.stream().map(holder -> holder.value()).toList())
                 .orElse(List.of());
         int swatchZ = blockDepth + GAP;
@@ -70,7 +72,7 @@ public final class Showcase {
         int cursorX = 0, cursorZ = swatchZ + (connected.isEmpty() ? 0 : 1 + GAP), rowDepth = 0;
         int tallest = 4;
         var registries = level.registryAccess();
-        for (ResourceLocation id : Multiblocks.ids(registries)) {
+        for (Identifier id : Multiblocks.ids(registries)) {
             var probe = ProjectorBlueprint.cells(registries, id, BlockPos.ZERO, Direction.NORTH);
             int minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
             for (var cell : probe) {
@@ -142,9 +144,10 @@ public final class Showcase {
                     1.6f);
         }
         BlockPos wall = start.offset(0, 0, wallZ);
+        BlockState backing = RocketRegistry.PARTS.get("launch_pad").get().defaultBlockState();
         for (int i = 0; i < items.size(); i++) {
             BlockPos back = wall.offset(i % ITEM_COLUMNS, itemRows - 1 - i / ITEM_COLUMNS, 0);
-            level.setBlock(back, MachinePorts.BLOCK_STRUCTURE.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(back, backing, Block.UPDATE_ALL);
             ItemFrame frame = new ItemFrame(level, back.north(), Direction.NORTH);
             frame.setItem(new ItemStack(items.get(i)), false);
             frame.setInvulnerable(true);
@@ -178,11 +181,11 @@ public final class Showcase {
     }
 
     private static void label(CommandSourceStack source, Vec3 at, String text, float scale) {
-        String escaped = text.replace("\\", "\\\\").replace("\"", "\\\"").replace("'", "\\'");
+        String escaped = text.replace("\\", "\\\\").replace("\"", "\\\"");
         String command = String.format(
                 Locale.ROOT,
                 "summon minecraft:text_display %.3f %.3f %.3f"
-                        + " {billboard:\"center\",alignment:\"center\",text:'\"%s\"',"
+                        + " {billboard:\"center\",alignment:\"center\",text:\"%s\","
                         + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
                         + "translation:[0f,0f,0f],scale:[%.2ff,%.2ff,%.2ff]}}",
                 at.x,
@@ -194,7 +197,8 @@ public final class Showcase {
                 scale);
         source.getServer()
                 .getCommands()
-                .performPrefixedCommand(source.withSuppressedOutput().withPermission(4), command);
+                .performPrefixedCommand(
+                        source.withSuppressedOutput().withPermission(LevelBasedPermissionSet.OWNER), command);
     }
 
     private static void placeBlock(ServerLevel level, BlockPos pos, Block block) {

@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/luminous_seed_cluster"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/luminous_seed_cluster"
     }
   }

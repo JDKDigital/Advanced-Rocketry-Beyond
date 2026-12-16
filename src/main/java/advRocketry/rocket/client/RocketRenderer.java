@@ -4,23 +4,44 @@
 package advRocketry.rocket.client;
 
 import advRocketry.rocket.RocketEntity;
+import advRocketry.rocket.RocketStructure;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.BlockModelResolver;
+import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 
-public final class RocketRenderer extends EntityRenderer<RocketEntity> {
-    private final BlockRenderDispatcher blocks;
+public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRenderer.State> {
+    private final BlockModelResolver blocks;
+    private final Map<BlockState, BlockModelRenderState> models = new HashMap<>();
+
+    public static final class State extends EntityRenderState {
+        RocketEntity rocket;
+        RocketStructure structure;
+        float yaw;
+        float partialTick;
+        boolean tipped;
+    }
 
     public RocketRenderer(EntityRendererProvider.Context context) {
         super(context);
-        blocks = context.getBlockRenderDispatcher();
+        blocks = context.getBlockModelResolver();
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
@@ -28,18 +49,27 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity> {
         if (super.shouldRender(rocket, frustum, x, y, z)) return true;
         return rocket.enginesActive()
                 && rocket.shouldRender(x, y, z)
-                && frustum.isVisible(rocket.getBoundingBoxForCulling()
+                && frustum.isVisible(getBoundingBoxForCulling(rocket)
                         .expandTowards(0, -10, 0)
                         .inflate(2.5));
     }
 
     @Override
-    public void render(
-            RocketEntity rocket, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        var structure = rocket.structure();
+    public void extractRenderState(RocketEntity rocket, State state, float partialTick) {
+        super.extractRenderState(rocket, state, partialTick);
+        state.rocket = rocket;
+        state.structure = rocket.structure();
+        state.partialTick = partialTick;
+        state.yaw = Mth.rotLerp(partialTick, rocket.yRotO, rocket.getYRot());
+        state.tipped = rocket.flight() == 3 || rocket.asteroidRcs();
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        var structure = state.structure;
         pose.pushPose();
-        if (rocket.flight() == 3 || rocket.asteroidRcs()) {
-            pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        if (state.tipped) {
+            pose.mulPose(Axis.YP.rotationDegrees(-state.yaw));
             pose.mulPose(Axis.XP.rotationDegrees(90));
         }
         pose.translate(-structure.width / 2d, 0, -structure.depth / 2d);
@@ -49,16 +79,16 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity> {
                     cell.position().getX(),
                     cell.position().getY(),
                     cell.position().getZ());
-            blocks.renderSingleBlock(cell.state(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            models.computeIfAbsent(cell.state(), block -> {
+                        BlockModelRenderState model = new BlockModelRenderState();
+                        blocks.update(model, block, BlockDisplayContext.create());
+                        return model;
+                    })
+                    .submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
             pose.popPose();
         }
-        RocketExhaust.render(rocket, partialTick, pose, buffers);
+        RocketExhaust.render(state.rocket, state.partialTick, collector, pose);
         pose.popPose();
-        super.render(rocket, yaw, partialTick, pose, buffers, light);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(RocketEntity rocket) {
-        return InventoryMenu.BLOCK_ATLAS;
+        super.submit(state, pose, collector, camera);
     }
 }

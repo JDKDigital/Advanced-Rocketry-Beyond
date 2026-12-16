@@ -4,6 +4,7 @@
 package advRocketry.rocket;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -29,7 +30,7 @@ public final class RocketMonitoringBlock extends RocketInfrastructureBlock {
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof RocketMonitoringBlockEntity monitor)
             serverPlayer.openMenu(monitor, buffer -> buffer.writeBlockPos(pos));
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -38,7 +39,7 @@ public final class RocketMonitoringBlock extends RocketInfrastructureBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof RocketMonitoringBlockEntity monitor
                 ? monitor.comparatorSignal()
                 : 0;

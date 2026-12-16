@@ -11,10 +11,10 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.joml.Matrix4f;
 
 /** Original FxLaser, FxLaserHeat and FxLaserSpark effects using native world rendering. */
@@ -40,7 +40,7 @@ public final class LaserBeamRenderer {
 
     public static void receive(LaserBeamSync.Payload payload) {
         checkLevel(Minecraft.getInstance().level);
-        if (level == null || !level.dimension().location().equals(payload.dimension())) return;
+        if (level == null || !level.dimension().identifier().equals(payload.dimension())) return;
         Entity shooter = level.getEntity(payload.shooter());
         if (shooter == null) return;
         long now = level.getGameTime();
@@ -50,14 +50,13 @@ public final class LaserBeamRenderer {
             SPARKS.add(new Impact(
                     payload.impact(),
                     new Vec3(
-                            .125 - level.random.nextFloat() / 4,
-                            .125 - level.random.nextFloat() / 4,
-                            .125 - level.random.nextFloat() / 4),
+                            .125 - level.getRandom().nextFloat() / 4,
+                            .125 - level.getRandom().nextFloat() / 4,
+                            .125 - level.getRandom().nextFloat() / 4),
                     now));
     }
 
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
+    public static void render(SubmitCustomGeometryEvent event) {
         Minecraft client = Minecraft.getInstance();
         checkLevel(client.level);
         if (level == null) return;
@@ -66,36 +65,33 @@ public final class LaserBeamRenderer {
         HEAT.removeIf(impact -> now - impact.born() >= 20);
         SPARKS.removeIf(impact -> now - impact.born() >= 10);
         if (BEAMS.isEmpty() && HEAT.isEmpty() && SPARKS.isEmpty()) return;
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        Vec3 camera = event.getCamera().getPosition();
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         var pose = event.getPoseStack();
-        pose.pushPose();
-        var buffer = client.renderBuffers().bufferSource();
-        var vertices = buffer.getBuffer(RenderType.lightning());
-        Matrix4f matrix = pose.last().pose();
-        for (Beam beam : BEAMS.values()) {
-            Entity shooter = beam.shooter();
-            double yaw = Math.toRadians(shooter.getViewYRot(partial));
-            boolean firstPerson = shooter == client.getCameraEntity()
-                    && client.options.getCameraType().isFirstPerson();
-            Vec3 origin = shooter.getPosition(partial)
-                    .add(
-                            -Math.cos(yaw) * .3 + Math.sin(yaw) * .075,
-                            firstPerson ? shooter.getEyeHeight() - .12 : 1.15,
-                            -Math.sin(yaw) * .3 - Math.cos(yaw) * .075);
-            line(vertices, matrix, origin.subtract(camera), beam.impact().subtract(camera), .012, 102);
-        }
-        for (Impact impact : HEAT) {
-            double fade = 1 - (now - impact.born() + partial) / 20;
-            cube(vertices, matrix, impact.position().subtract(camera), .02 * fade, (int) (255 * fade));
-        }
-        for (Impact impact : SPARKS) {
-            double age = now - impact.born() + partial;
-            Vec3 from = impact.position().add(impact.velocity().scale(age)).subtract(camera);
-            line(vertices, matrix, from, from.add(impact.velocity().scale(.5)), .003, (int) (255 * (1 - age / 10)));
-        }
-        buffer.endBatch(RenderType.lightning());
-        pose.popPose();
+        event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (last, vertices) -> {
+            Matrix4f matrix = last.pose();
+            for (Beam beam : BEAMS.values()) {
+                Entity shooter = beam.shooter();
+                double yaw = Math.toRadians(shooter.getViewYRot(partial));
+                boolean firstPerson = shooter == client.getCameraEntity()
+                        && client.options.getCameraType().isFirstPerson();
+                Vec3 origin = shooter.getPosition(partial)
+                        .add(
+                                -Math.cos(yaw) * .3 + Math.sin(yaw) * .075,
+                                firstPerson ? shooter.getEyeHeight() - .12 : 1.15,
+                                -Math.sin(yaw) * .3 - Math.cos(yaw) * .075);
+                line(vertices, matrix, origin.subtract(camera), beam.impact().subtract(camera), .012, 102);
+            }
+            for (Impact impact : HEAT) {
+                double fade = 1 - (now - impact.born() + partial) / 20;
+                cube(vertices, matrix, impact.position().subtract(camera), .02 * fade, (int) (255 * fade));
+            }
+            for (Impact impact : SPARKS) {
+                double age = now - impact.born() + partial;
+                Vec3 from = impact.position().add(impact.velocity().scale(age)).subtract(camera);
+                line(vertices, matrix, from, from.add(impact.velocity().scale(.5)), .003, (int) (255 * (1 - age / 10)));
+            }
+        });
     }
 
     private static void line(VertexConsumer vertices, Matrix4f matrix, Vec3 from, Vec3 to, double width, int alpha) {

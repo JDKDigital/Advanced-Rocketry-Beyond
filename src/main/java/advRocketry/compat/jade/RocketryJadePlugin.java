@@ -62,10 +62,10 @@ public final class RocketryJadePlugin implements IWailaPlugin {
                     && FormedMachineParts.controllerAt(level, actual.getBlockPos()) == block.getBlockEntity())
                 box.getTooltip().add(target.getName().withStyle(ChatFormatting.GRAY));
         });
-        registration.registerBlockComponent(TransportStatusProvider.INSTANCE, TransportBlock.class);
-        registration.registerBlockComponent(MachineStatusProvider.INSTANCE, OrbitalBlock.class);
-        registration.registerBlockComponent(MachineStatusProvider.INSTANCE, RocketPartBlock.class);
-        registration.registerBlockComponent(MachineStatusProvider.INSTANCE, ProcessingBlock.class);
-        registration.registerBlockComponent(MachineStatusProvider.INSTANCE, OxygenBlock.class);
+        registration.registerBlockComponent(TransportStatusProvider.Client.INSTANCE, TransportBlock.class);
+        registration.registerBlockComponent(MachineStatusProvider.Client.INSTANCE, OrbitalBlock.class);
+        registration.registerBlockComponent(MachineStatusProvider.Client.INSTANCE, RocketPartBlock.class);
+        registration.registerBlockComponent(MachineStatusProvider.Client.INSTANCE, ProcessingBlock.class);
+        registration.registerBlockComponent(MachineStatusProvider.Client.INSTANCE, OxygenBlock.class);
     }
 }

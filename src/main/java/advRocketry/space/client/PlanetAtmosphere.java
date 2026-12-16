@@ -2,24 +2,22 @@ package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
+import advRocketry.client.effects.EffectPipelines;
 import advRocketry.space.Planet;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Layered sky geometry using standard textured/color passes understood by shader packs. */
 public final class PlanetAtmosphere {
-    private static final ResourceLocation SPARSE = texture("cloud_sparse");
-    private static final ResourceLocation BROAD = texture("cloud_broad");
-    private static final ResourceLocation WISPS = texture("cloud_wisps");
+    private static final Identifier SPARSE = texture("cloud_sparse");
+    private static final Identifier BROAD = texture("cloud_broad");
+    private static final Identifier WISPS = texture("cloud_wisps");
     private static final Grid BACKGROUND = Grid.background(96, 32);
     private static final Grid CLOUDS_LOW = Grid.clouds(48, 32);
     private static final Grid CLOUDS_HIGH = Grid.clouds(96, 32);
@@ -30,8 +28,8 @@ public final class PlanetAtmosphere {
 
     private PlanetAtmosphere() {}
 
-    private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/sky/" + name + ".png");
+    private static Identifier texture(String name) {
+        return Identifier.fromNamespaceAndPath(Main.MODID, "textures/sky/" + name + ".png");
     }
 
     private record Grid(int segments, int bands, float[] x, float[] y, float[] z, float[] a, float[] b) {
@@ -123,7 +121,7 @@ public final class PlanetAtmosphere {
     public static void background(Matrix4f view, Planet planet, PlanetSkyState state, Vec3 base, float angle) {
         Grid grid = BACKGROUND;
         prepare(view, grid);
-        Vec3 fog = Vec3.fromRGB24(planet.fogColor);
+        Vec3 fog = SkyDraw.rgb(planet.fogColor);
         double light = .025 + .55 * state.daylight();
         fog = fog.scale(light * Math.min(1, state.density()));
         double haze = Math.min(1, state.density() * planet.sky.haze());
@@ -145,10 +143,10 @@ public final class PlanetAtmosphere {
             colors[index * 4 + 2] = (float) (((base.z * weight + fog.z * mix) * keep + sunsetBlue * sunset) * dim);
             colors[index * 4 + 3] = 1;
         }
-        RenderSystem.setShader(SkyLayerShader::color);
         var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         emit(buffer, grid, false);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        SkyDraw.reset();
+        SkyDraw.with(EffectPipelines.SKY_COLOR).draw(buffer.buildOrThrow());
     }
 
     public static void clouds(Matrix4f view, Planet planet, PlanetSkyState state, double ticks, Vec3 camera) {
@@ -175,7 +173,7 @@ public final class PlanetAtmosphere {
     }
 
     private static void layer(
-            Grid grid, ResourceLocation texture, Vec3 color, float alpha, double u, double v, double scale) {
+            Grid grid, Identifier texture, Vec3 color, float alpha, double u, double v, double scale) {
         if (alpha < .001) return;
         float offsetU = (float) (u % 1), offsetV = (float) (v % 1);
         float red = (float) color.x, green = (float) color.y, blue = (float) color.z;
@@ -188,18 +186,12 @@ public final class PlanetAtmosphere {
             colors[index * 4 + 2] = blue;
             colors[index * 4 + 3] = alpha * grid.a[index];
         }
-        RenderSystem.setShader(SkyLayerShader::texture);
-        RenderSystem.setShaderTexture(0, texture);
-        var skyTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
-        skyTexture.setBlurMipmap(true, false);
-        try {
-            var buffer =
-                    Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            emit(buffer, grid, true);
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
-        } finally {
-            skyTexture.restoreLastBlurMipmap();
-        }
+        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        emit(buffer, grid, true);
+        SkyDraw.reset();
+        SkyDraw.with(EffectPipelines.SKY_TEXTURE)
+                .texture("Sampler0", texture, true)
+                .draw(buffer.buildOrThrow());
     }
 
     public static void night(Matrix4f view, Planet planet, PlanetSkyState state, double ticks) {
@@ -209,7 +201,6 @@ public final class PlanetAtmosphere {
         float opacity = visible * Math.min(1, state.density()) * planet.sky.aurora();
         if (opacity <= .001) return;
         double time = AdvancedRocketryConfig.reducedMotion() ? 0 : ticks / 160d;
-        RenderSystem.setShader(SkyLayerShader::color);
         var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < 96; i++) {
             for (int band = 0; band < 8; band++) {
@@ -220,7 +211,8 @@ public final class PlanetAtmosphere {
                 auroraVertex(buffer, view, planet.sky.seed(), time, i, high, opacity);
             }
         }
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        SkyDraw.reset();
+        SkyDraw.with(EffectPipelines.SKY_COLOR).draw(buffer.buildOrThrow());
     }
 
     private static void auroraVertex(

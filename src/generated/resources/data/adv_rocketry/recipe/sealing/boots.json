@@ -5,11 +5,11 @@
   "materials": [
     {
       "count": 1,
-      "item": "adv_rocketry:pipe_sealer"
+      "ingredient": "adv_rocketry:pipe_sealer"
     },
     {
       "count": 4,
-      "item": "adv_rocketry:titanium_aluminide_sheet"
+      "ingredient": "adv_rocketry:titanium_aluminide_sheet"
     }
   ],
   "ticks": 100

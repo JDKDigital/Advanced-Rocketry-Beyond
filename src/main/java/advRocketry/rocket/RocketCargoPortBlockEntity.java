@@ -7,6 +7,9 @@ import advRocketry.orbit.AsteroidChipItem;
 import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.processing.FluidContainers;
 import advRocketry.processing.PortBlockEntity;
+import advRocketry.util.HandlerBridge;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,9 +22,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -30,7 +31,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Native inventory or fluid buffer for the four rocket cargo hatch roles. */
-public final class RocketCargoPortBlockEntity extends BlockEntity implements MenuProvider, RocketInfrastructure {
+public final class RocketCargoPortBlockEntity extends TagBlockEntity implements MenuProvider, RocketInfrastructure {
     public final InfrastructureRedstone redstone = new InfrastructureRedstone();
     private final RocketInfrastructureLink link =
             new RocketInfrastructureLink(this, kind() == RocketCargoPortBlock.Kind.GUIDANCE ? 64 : 32);
@@ -67,8 +68,7 @@ public final class RocketCargoPortBlockEntity extends BlockEntity implements Men
                 || chip.is(OrbitalRegistry.PLANET_CHIP.get()) && ejectOption(2)
                 || chip.is(OrbitalRegistry.STATION_CHIP.get()) && ejectOption(3))) return;
         for (Direction side : Direction.values()) {
-            var target = level.getCapability(
-                    Capabilities.ItemHandler.BLOCK, worldPosition.relative(side), side.getOpposite());
+            var target = HandlerBridge.itemAt(level, worldPosition.relative(side), side.getOpposite());
             if (target == null
                     || !ItemHandlerHelper.insertItemStacked(target, chip.copy(), true)
                             .isEmpty()) continue;
@@ -172,14 +172,14 @@ public final class RocketCargoPortBlockEntity extends BlockEntity implements Men
 
             @Override
             public ItemStack getStackInSlot(int slot) {
-                if (level != null && level.isClientSide) return guidanceMirror.getStackInSlot(slot);
+                if (level != null && level.isClientSide()) return guidanceMirror.getStackInSlot(slot);
                 RocketEntity rocket = link.rocket();
                 return rocket == null ? ItemStack.EMPTY : rocket.guidanceChip();
             }
 
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                if (level != null && level.isClientSide) return guidanceMirror.insertItem(slot, stack, simulate);
+                if (level != null && level.isClientSide()) return guidanceMirror.insertItem(slot, stack, simulate);
                 RocketEntity rocket = link.rocket();
                 if (rocket == null
                         || !isItemValid(slot, stack)
@@ -190,7 +190,7 @@ public final class RocketCargoPortBlockEntity extends BlockEntity implements Men
 
             @Override
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                if (level != null && level.isClientSide) return guidanceMirror.extractItem(slot, amount, simulate);
+                if (level != null && level.isClientSide()) return guidanceMirror.extractItem(slot, amount, simulate);
                 RocketEntity rocket = link.rocket();
                 if (rocket == null || amount < 1) return ItemStack.EMPTY;
                 ItemStack chip = rocket.guidanceChip();
@@ -206,14 +206,14 @@ public final class RocketCargoPortBlockEntity extends BlockEntity implements Men
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 if (slot != 0 || !GuidanceComputer.accepts(stack)) return false;
-                if (level != null && level.isClientSide) return true;
+                if (level != null && level.isClientSide()) return true;
                 RocketEntity rocket = link.rocket();
                 return rocket != null && rocket.guidanceCell() != null;
             }
 
             @Override
             public void setStackInSlot(int slot, ItemStack stack) {
-                if (level != null && level.isClientSide) {
+                if (level != null && level.isClientSide()) {
                     guidanceMirror.setStackInSlot(slot, stack);
                     return;
                 }
@@ -259,26 +259,32 @@ public final class RocketCargoPortBlockEntity extends BlockEntity implements Men
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
-        tag.put("fluid", tank.writeToNBT(registries, new CompoundTag()));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.put("inventory", TagIo.save(inventory, registries));
+        tag.put("fluid", TagIo.save(tank, registries));
         redstone.save(tag);
         link.save(tag);
         tag.putInt("eject_options", ejectOptions);
-        if (guidanceArrival != null) tag.putUUID("guidance_arrival", guidanceArrival);
+        if (guidanceArrival != null) TagIo.putUuid(tag, "guidance_arrival", guidanceArrival);
         tag.putBoolean("guidance_processed", guidanceProcessed);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        tank.readFromNBT(registries, tag.getCompound("fluid"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        TagIo.load(inventory, registries, tag.getCompoundOrEmpty("inventory"));
+        TagIo.load(tank, registries, tag.getCompoundOrEmpty("fluid"));
         redstone.load(tag);
         link.load(tag);
-        ejectOptions = tag.getInt("eject_options") & 15;
-        guidanceArrival = tag.hasUUID("guidance_arrival") ? tag.getUUID("guidance_arrival") : null;
-        guidanceProcessed = tag.getBoolean("guidance_processed");
+        ejectOptions = tag.getIntOr("eject_options", 0) & 15;
+        guidanceArrival = TagIo.hasUuid(tag, "guidance_arrival") ? TagIo.uuid(tag, "guidance_arrival") : null;
+        guidanceProcessed = tag.getBooleanOr("guidance_processed", false);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        RocketInfrastructureBlock.dropContents(this, pos, state);
     }
 }

@@ -12,19 +12,22 @@ import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.util.AssemblyFailure;
+import advRocketry.util.TagIo;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,16 +37,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class RocketTests {
     @GameTest(template = "empty")
     public static void disassemblyRespectsAdventureBuildRestriction(GameTestHelper helper) {
@@ -52,7 +52,7 @@ public final class RocketTests {
         var structure = new RocketStructure();
         structure.cells.add(
                 new RocketStructure.Cell(BlockPos.ZERO, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
-        var rocket = RocketRegistry.ROCKET.get().create(level);
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, origin);
         level.addFreshEntity(rocket);
         var player = helper.makeMockPlayer(GameType.ADVENTURE);
@@ -75,7 +75,7 @@ public final class RocketTests {
         RocketStructure structure = new RocketStructure();
         structure.cells.add(
                 new RocketStructure.Cell(BlockPos.ZERO, Blocks.STONE.defaultBlockState(), new CompoundTag()));
-        Consumer<BlockEvent.BreakEvent> deny = event -> {
+        Consumer<BreakBlockEvent> deny = event -> {
             if (event.getLevel() == level && event.getPos().equals(origin)) event.setCanceled(true);
         };
         NeoForge.EVENT_BUS.addListener(deny);
@@ -106,8 +106,8 @@ public final class RocketTests {
         var level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));
         level.setBlock(pos, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), 3);
-        SeatEntity mount = RocketRegistry.SEAT_MOUNT.get().create(level);
-        var rider = EntityType.PIG.create(level);
+        SeatEntity mount = RocketRegistry.SEAT_MOUNT.get().create(level, EntitySpawnReason.COMMAND);
+        var rider = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(mount != null && rider != null, "Seat mount or test rider was absent");
         mount.setPos(pos.getX() + .5, pos.getY() + .2, pos.getZ() + .5);
         rider.setPos(pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5);
@@ -133,11 +133,10 @@ public final class RocketTests {
                         && RocketFuelRegistry.availablePoints(1, .5, RocketPartBlock.Fuel.MONOPROPELLANT, fuel) == 1
                         && RocketFuelRegistry.multiplier(
                                         RocketPartBlock.Fuel.NUCLEAR,
-                                        ResourceLocation.fromNamespaceAndPath("adv_rocketry", "hydrogen"))
+                                        Identifier.fromNamespaceAndPath("adv_rocketry", "hydrogen"))
                                 == 1
                         && RocketFuelRegistry.multiplier(
-                                        RocketPartBlock.Fuel.MONOPROPELLANT,
-                                        ResourceLocation.withDefaultNamespace("water"))
+                                        RocketPartBlock.Fuel.MONOPROPELLANT, Identifier.withDefaultNamespace("water"))
                                 == 0,
                 "Original rocket-fuel multiplier did not convert fuel points to millibuckets");
         helper.succeed();
@@ -189,7 +188,7 @@ public final class RocketTests {
                 "Empty scan combined the weak fluid's efficiency with another fuel's thrust");
         var methane = new FluidStack(
                 ProcessingFluids.DEFINITIONS.get("liquid_methane").source.get(), 400);
-        var rocket = RocketRegistry.ROCKET.get().create(level);
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(ship, helper.absolutePos(BlockPos.ZERO));
         rocket.fluids.fill(methane, IFluidHandler.FluidAction.SIMULATE);
         helper.assertTrue(ship.thrust == 35 && rocket.propellant() == 0, "Simulated fill changed the rocket");
@@ -199,7 +198,7 @@ public final class RocketTests {
                 "Fueling an assembled rocket ignored the selected fluid's thrust or efficiency");
         var tank = new FluidTank(1000);
         tank.setFluid(methane);
-        tankData.put("tank", tank.writeToNBT(level.registryAccess(), new CompoundTag()));
+        tankData.put("tank", TagIo.save(tank, level.registryAccess()));
         amount = RocketAssembly.scanFuel(builder, level, ship, 1f, candidate -> 100);
         helper.assertTrue(amount == 400 && builder.thrust == 80, "Pre-filled scan used another fluid's stats");
         var loaded = RocketStructure.load(ship.save(true));
@@ -225,9 +224,9 @@ public final class RocketTests {
                 RocketRegistry.PARTS.get("fuel_tank").get().defaultBlockState(),
                 new CompoundTag()));
         var saved = ship.save(true);
-        var palette = saved.getList("palette", Tag.TAG_COMPOUND);
-        palette.getCompound(0).putString("Name", "adv_rocketry:advanced_bipropellant_rocket_motor");
-        palette.getCompound(1).putString("Name", "adv_rocketry:oxidizer_fuel_tank");
+        var palette = saved.getListOrEmpty("palette");
+        palette.getCompoundOrEmpty(0).putString("Name", "adv_rocketry:advanced_bipropellant_rocket_motor");
+        palette.getCompoundOrEmpty(1).putString("Name", "adv_rocketry:oxidizer_fuel_tank");
         saved.putString("fuel", "BIPROPELLANT");
         saved.putInt("capacity", 1000);
         saved.putInt("oxidizer_capacity", 1000);
@@ -285,7 +284,7 @@ public final class RocketTests {
     @GameTest(template = "empty")
     public static void hovercraftSteersAscendsAndDropsForPickup(GameTestHelper helper) {
         var level = helper.getLevel();
-        HovercraftEntity craft = HovercraftRegistry.ENTITY.get().create(level);
+        HovercraftEntity craft = HovercraftRegistry.ENTITY.get().create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(craft != null, "Hovercraft entity was not registered");
         BlockPos start = helper.absolutePos(new BlockPos(5, 4, 5));
         craft.setPos(start.getX() + .5, start.getY(), start.getZ() + .5);
@@ -313,7 +312,7 @@ public final class RocketTests {
         for (int tick = 0; tick < 10; tick++) craft.tick();
         helper.assertTrue(craft.getY() < cruisingY, "Unoccupied hovercraft did not descend");
         helper.assertTrue(
-                craft.hurt(pilot.damageSources().playerAttack(pilot), 1),
+                craft.hurtServer(helper.getLevel(), pilot.damageSources().playerAttack(pilot), 1),
                 "Hovercraft could not be picked up by its owner");
         helper.assertTrue(craft.isRemoved(), "Picked-up hovercraft remained in the world");
         helper.succeed();
@@ -396,16 +395,16 @@ public final class RocketTests {
         helper.assertTrue(
                 rocket.getX() == initialX && rocket.getY() < berth.y && !rocket.enginesActive(),
                 "Gas rocket did not lower clear of its frame before firing horizontally");
-        CompoundTag outbound = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag outbound = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         rocket.discard();
-        rocket = RocketRegistry.ROCKET.get().create(space);
-        rocket.load(outbound);
+        rocket = RocketRegistry.ROCKET.get().create(space, EntitySpawnReason.COMMAND);
+        EntityTags.load(rocket, rocket.level().registryAccess(), outbound);
         space.addFreshEntity(rocket);
         for (int tick = 0; tick < 2000 && !rocket.isRemoved(); tick++) rocket.tickDeployable(space);
         helper.assertTrue(rocket.getX() > initialX, "Deployable rocket did not fly along its horizontal frame");
         var missionIds = galaxy.miningMissions.entrySet().stream()
                 .filter(entry -> entry.getValue().kind == Mission.Kind.GAS
-                        && Math.abs(entry.getValue().rocket.getDouble("launch_x") - frame.getX()) < 8)
+                        && Math.abs(entry.getValue().rocket.getDoubleOr("launch_x", 0D) - frame.getX()) < 8)
                 .map(entry -> entry.getKey())
                 .toList();
         helper.assertTrue(!missionIds.isEmpty(), "Horizontal flight did not start gas collection");
@@ -414,7 +413,9 @@ public final class RocketTests {
         helper.assertTrue(
                 returning != null
                         && returning.propellant() == 0
-                        && returning.saveWithoutId(new CompoundTag()).getDouble("primary_fuel_carry") == 0,
+                        && EntityTags.saveWithoutId(returning, returning.level().registryAccess())
+                                        .getDoubleOr("primary_fuel_carry", 0)
+                                == 0,
                 "Gas mission did not create an empty-propellant return rocket");
         helper.assertTrue(
                 Math.abs(returning.getX() - berth.x - 64) < .001 && Math.abs(returning.getY() - (berth.y - 12)) < .001,
@@ -426,10 +427,11 @@ public final class RocketTests {
                         && returning.getX() < berth.x + 64
                         && Math.abs(returning.getY() - (berth.y - 12)) < .001,
                 "Return rocket descended instead of approaching its frame horizontally");
-        CompoundTag approach = returning.saveWithoutId(new CompoundTag());
+        CompoundTag approach =
+                EntityTags.saveWithoutId(returning, returning.level().registryAccess());
         returning.discard();
-        returning = RocketRegistry.ROCKET.get().create(space);
-        returning.load(approach);
+        returning = RocketRegistry.ROCKET.get().create(space, EntitySpawnReason.COMMAND);
+        EntityTags.load(returning, returning.level().registryAccess(), approach);
         space.addFreshEntity(returning);
         for (int tick = 0; tick < 1000 && returning.flight() != 0; tick++) returning.tick();
         helper.assertTrue(
@@ -471,7 +473,7 @@ public final class RocketTests {
         var level = helper.getLevel();
         RocketStructure structure = new RocketStructure();
         CompoundTag itemData = new CompoundTag(), fluidData = new CompoundTag();
-        itemData.put("inventory", new ItemStackHandler(4).serializeNBT(level.registryAccess()));
+        itemData.put("inventory", TagIo.save(new ItemStackHandler(4), level.registryAccess()));
         structure.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, MachinePorts.BLOCK_ITEM_INPUT_BLOCK.get().defaultBlockState(), itemData));
         structure.cells.add(new RocketStructure.Cell(
@@ -482,7 +484,7 @@ public final class RocketTests {
                 BlockPos.ZERO.above(2),
                 RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState(),
                 new CompoundTag()));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(rocket != null, "Rocket entity is missing");
         rocket.initialize(structure, helper.absolutePos(new BlockPos(8, 4, 8)));
         ItemStackHandler input = new ItemStackHandler(4), output = new ItemStackHandler(4);
@@ -546,7 +548,7 @@ public final class RocketTests {
         structure.thrust = 1000;
         structure.consumption = 1;
         structure.destination = 1;
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(rocket != null, "Rocket entity is missing");
         rocket.initialize(structure, pos.east(3));
         rocket.fluids.fill(
@@ -577,7 +579,7 @@ public final class RocketTests {
         station.energy.receiveEnergy(1000, false);
         RocketStructure structure = new RocketStructure();
         structure.capacity = 10;
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(rocket != null, "Rocket entity is missing");
         rocket.initialize(structure, pos.east(3));
         level.addFreshEntity(rocket);
@@ -606,7 +608,7 @@ public final class RocketTests {
         structure.consumption = 1;
         structure.capacity = 10000;
         structure.destination = 1;
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, helper.absolutePos(new BlockPos(8, 990, 8)));
         helper.assertTrue(
                 rocket.fluids.fill(
@@ -619,10 +621,10 @@ public final class RocketTests {
                                 IFluidHandler.FluidAction.EXECUTE)
                         == 10000,
                 "Empty rocket tanks rejected their propellant");
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         saved.putInt("flight", 1);
         saved.putDouble("vertical_speed", 5);
-        rocket.load(saved);
+        EntityTags.load(rocket, rocket.level().registryAccess(), saved);
         level.addFreshEntity(rocket);
         var uuid = rocket.getUUID();
         var moon = PlanetRuntime.create(
@@ -641,7 +643,7 @@ public final class RocketTests {
                             + ", removed="
                             + rocket.isRemoved()
                             + ", level="
-                            + rocket.level().dimension().location()
+                            + rocket.level().dimension().identifier()
                             + ", target="
                             + rocket.structure().destination
                             + ", fuel="
@@ -661,7 +663,9 @@ public final class RocketTests {
                             + level.getGameTime()
                             + ", chunk="
                             + moon.getChunkSource()
-                                    .hasChunk(transferred.chunkPosition().x, transferred.chunkPosition().z)
+                                    .hasChunk(
+                                            transferred.chunkPosition().x(),
+                                            transferred.chunkPosition().z())
                             + ", worldTick="
                             + (level.getServer().getTickTime(moon.dimension()) != null)
                             + ", entityTicking="
@@ -669,7 +673,7 @@ public final class RocketTests {
                                     .chunkMap
                                     .getDistanceManager()
                                     .inEntityTickingRange(
-                                            transferred.chunkPosition().toLong()));
+                                            transferred.chunkPosition().pack()));
             helper.assertTrue(
                     transferred.structure().destination == GalaxyData.EARTH_ID, "Return destination was not retained");
             helper.assertTrue(
@@ -778,7 +782,7 @@ public final class RocketTests {
         helper.assertTrue(builder.buildRemaining > 0, "Rocket build timer did not start");
         int buildTicks = builder.buildTotal;
         helper.assertTrue(
-                builder.saveWithFullMetadata(level.registryAccess()).getInt("build_remaining") == buildTicks,
+                builder.saveWithFullMetadata(level.registryAccess()).getIntOr("build_remaining", 0) == buildTicks,
                 "Rocket build timer was not persisted");
         for (int tick = 0; tick < buildTicks; tick++) builder.tick();
         var rockets = level.getEntitiesOfClass(RocketEntity.class, new AABB(origin).inflate(16));
@@ -803,10 +807,10 @@ public final class RocketTests {
         helper.assertTrue(
                 builder.energy.getEnergyStored() == 12000 - buildTicks * 100,
                 "Timed assembly did not charge 100 FE per tick");
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         rocket.discard();
-        RocketEntity restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        RocketEntity restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         level.addFreshEntity(restored);
         helper.assertTrue(
                 restored.propellant() == 6000
@@ -823,18 +827,21 @@ public final class RocketTests {
                 restored.launchFrom(builder), "Builder could not launch a linked uncrewed rocket after reload");
         helper.assertTrue(restored.flight() == 1, "Uncrewed launch did not start ascent");
         restored.tick();
-        CompoundTag inFlight = restored.saveWithoutId(new CompoundTag());
+        CompoundTag inFlight =
+                EntityTags.saveWithoutId(restored, restored.level().registryAccess());
         helper.assertTrue(
-                inFlight.getDouble("primary_fuel_carry") == .5,
+                inFlight.getDoubleOr("primary_fuel_carry", 0D) == .5,
                 "A partial millibucket of rocket-fuel consumption was rounded away");
-        RocketEntity reloadedFlight = RocketRegistry.ROCKET.get().create(level);
-        reloadedFlight.load(inFlight);
+        RocketEntity reloadedFlight = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(reloadedFlight, reloadedFlight.level().registryAccess(), inFlight);
         helper.assertTrue(
-                reloadedFlight.saveWithoutId(new CompoundTag()).getDouble("primary_fuel_carry") == .5,
+                EntityTags.saveWithoutId(reloadedFlight, reloadedFlight.level().registryAccess())
+                                .getDoubleOr("primary_fuel_carry", 0)
+                        == .5,
                 "Partial fuel consumption did not survive a flight reload");
         restored.discard();
-        restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         level.addFreshEntity(restored);
         restored.disassemble(helper.makeMockPlayer(GameType.SURVIVAL));
         helper.assertTrue(restored.isRemoved(), "Rocket did not disassemble");

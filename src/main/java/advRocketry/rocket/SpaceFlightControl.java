@@ -7,14 +7,14 @@ import advRocketry.Main;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Steering intent only; position and arrival decisions remain on the server. */
 public record SpaceFlightControl(int forward, int turn, int vertical, boolean toggleRcs)
         implements CustomPacketPayload {
     public static final Type<SpaceFlightControl> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "space_flight_control"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "space_flight_control"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SpaceFlightControl> CODEC = StreamCodec.of(
             (buffer, value) -> {
                 buffer.writeByte(value.forward());

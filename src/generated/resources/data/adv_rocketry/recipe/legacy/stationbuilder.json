@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "adv_rocketry:advanced_circuit"
-    },
-    "d": {
-      "tag": "c:dusts/dilithium"
-    },
-    "g": {
-      "tag": "c:gears/titanium"
-    },
-    "s": {
-      "item": "adv_rocketry:rocket_builder"
-    },
-    "u": {
-      "item": "adv_rocketry:user_interface"
-    }
+    "a": "adv_rocketry:advanced_circuit",
+    "d": "#c:dusts/dilithium",
+    "g": "#c:gears/titanium",
+    "s": "adv_rocketry:rocket_builder",
+    "u": "adv_rocketry:user_interface"
   },
   "pattern": [
     "udg",
@@ -24,7 +14,6 @@
     "ada"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:station_builder"
   }
 }

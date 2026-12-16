@@ -42,7 +42,7 @@ public final class RocketCargoPortMenu extends ModMenu {
     public RocketCargoPortMenu(int id, Inventory inventory, RocketCargoPortBlockEntity entity) {
         super(RocketRegistry.CARGO_PORT_MENU.get(), id);
         this.entity = entity;
-        data = entity.getLevel().isClientSide
+        data = entity.getLevel().isClientSide()
                 ? new SimpleContainerData(13)
                 : new ContainerData() {
                     @Override

@@ -1,15 +1,13 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class PlanetSeedTests {
     @GameTest(template = "empty")
     public static void planetSeedReachesNativeNoiseAndClimate(GameTestHelper helper) {
@@ -18,11 +16,11 @@ public final class PlanetSeedTests {
         var planet = new Planet(2978, "Independent terrain seed");
         // This test covers native RandomState seeding; v2 fields persist their own seed.
         planet.generationVersion = 1;
-        planet.biomes.add(ResourceLocation.parse("minecraft:plains"));
+        planet.biomes.add(Identifier.parse("minecraft:plains"));
         galaxy.planets.put(planet.id, planet);
         galaxy.setDirty();
         var level = PlanetRuntime.create(server, planet);
-        long base = server.getWorldData().worldGenOptions().seed();
+        long base = server.getWorldGenSettings().options().seed();
         long seed = base + planet.id * 341873128712L;
         helper.assertTrue(level.getSeed() == seed, "Planet returned the shared Overworld terrain seed");
         var generator = (PlanetTerrain) level.getChunkSource().getGenerator();

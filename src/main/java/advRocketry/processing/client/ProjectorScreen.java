@@ -13,19 +13,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Original projector machine picker and required-material list in a native screen. */
 public final class ProjectorScreen extends Screen {
     private final InteractionHand hand;
-    private final Map<ResourceLocation, List<ProjectorBlueprint.Material>> cache = new HashMap<>();
-    private final List<ResourceLocation> ids;
+    private final Map<Identifier, List<ProjectorBlueprint.Material>> cache = new HashMap<>();
+    private final List<Identifier> ids;
     private int selected;
     private int first;
     private int materialFirst;
@@ -35,7 +35,7 @@ public final class ProjectorScreen extends Screen {
     private int panelHeight;
     private int rows;
 
-    private ProjectorScreen(InteractionHand hand, ResourceLocation machine) {
+    private ProjectorScreen(InteractionHand hand, Identifier machine) {
         super(Component.translatable("gui.adv_rocketry.projector.holographic_projector"));
         this.hand = hand;
         ids = Multiblocks.ids(Minecraft.getInstance().level.registryAccess());
@@ -70,7 +70,7 @@ public final class ProjectorScreen extends Screen {
                         selected = index;
                         materialFirst = 0;
                         StructurePreview.clear();
-                        PacketDistributor.sendToServer(new ProjectorSelection(ids.get(index), hand));
+                        ClientPacketDistributor.sendToServer(new ProjectorSelection(ids.get(index), hand));
                         buttons();
                     })
                     .bounds(left + 8, top + 34 + row * 22, column - 16, 20)
@@ -103,7 +103,7 @@ public final class ProjectorScreen extends Screen {
 
     private List<ProjectorBlueprint.Material> materials() {
         if (ids.isEmpty()) return List.of();
-        ResourceLocation id = ids.get(selected);
+        Identifier id = ids.get(selected);
         return cache.computeIfAbsent(
                 id,
                 key -> ProjectorBlueprint.materials(
@@ -111,11 +111,11 @@ public final class ProjectorScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         UiTheme.title(graphics, font, title, left + 8, top + 8, panelWidth - 16);
         int column = panelWidth / 2;
-        graphics.drawString(
+        graphics.text(
                 font,
                 Component.translatable("gui.adv_rocketry.projector.materials"),
                 left + column + 8,
@@ -139,16 +139,16 @@ public final class ProjectorScreen extends Screen {
                     names);
             int x = left + column + 8;
             int y = top + 38 + row * 22;
-            graphics.drawString(font, UiTheme.fit(font, line, column - 16), x, y, UiTheme.TEXT, false);
+            graphics.text(font, UiTheme.fit(font, line, column - 16), x, y, UiTheme.TEXT, false);
             if (mouseX >= x && mouseX < left + panelWidth - 8 && mouseY >= y - 4 && mouseY < y + 16) hovered = line;
         }
         if (hovered != null)
-            graphics.renderTooltip(font, font.split(hovered, Math.min(320, width - 24)), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, font.split(hovered, Math.min(320, width - 24)), mouseX, mouseY);
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         UiTheme.window(graphics, left, top, panelWidth, panelHeight);
     }
 

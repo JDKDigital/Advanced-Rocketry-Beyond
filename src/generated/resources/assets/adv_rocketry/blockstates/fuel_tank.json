@@ -1,12 +1,57 @@
 {
   "variants": {
-    "tankstates=bottom": {
+    "facing=down,tankstates=bottom": {
       "model": "adv_rocketry:block/fuel_tank_bottom"
     },
-    "tankstates=middle": {
+    "facing=down,tankstates=middle": {
       "model": "adv_rocketry:block/fuel_tank_middle"
     },
-    "tankstates=top": {
+    "facing=down,tankstates=top": {
+      "model": "adv_rocketry:block/fuel_tank_top"
+    },
+    "facing=east,tankstates=bottom": {
+      "model": "adv_rocketry:block/fuel_tank_bottom"
+    },
+    "facing=east,tankstates=middle": {
+      "model": "adv_rocketry:block/fuel_tank_middle"
+    },
+    "facing=east,tankstates=top": {
+      "model": "adv_rocketry:block/fuel_tank_top"
+    },
+    "facing=north,tankstates=bottom": {
+      "model": "adv_rocketry:block/fuel_tank_bottom"
+    },
+    "facing=north,tankstates=middle": {
+      "model": "adv_rocketry:block/fuel_tank_middle"
+    },
+    "facing=north,tankstates=top": {
+      "model": "adv_rocketry:block/fuel_tank_top"
+    },
+    "facing=south,tankstates=bottom": {
+      "model": "adv_rocketry:block/fuel_tank_bottom"
+    },
+    "facing=south,tankstates=middle": {
+      "model": "adv_rocketry:block/fuel_tank_middle"
+    },
+    "facing=south,tankstates=top": {
+      "model": "adv_rocketry:block/fuel_tank_top"
+    },
+    "facing=up,tankstates=bottom": {
+      "model": "adv_rocketry:block/fuel_tank_bottom"
+    },
+    "facing=up,tankstates=middle": {
+      "model": "adv_rocketry:block/fuel_tank_middle"
+    },
+    "facing=up,tankstates=top": {
+      "model": "adv_rocketry:block/fuel_tank_top"
+    },
+    "facing=west,tankstates=bottom": {
+      "model": "adv_rocketry:block/fuel_tank_bottom"
+    },
+    "facing=west,tankstates=middle": {
+      "model": "adv_rocketry:block/fuel_tank_middle"
+    },
+    "facing=west,tankstates=top": {
       "model": "adv_rocketry:block/fuel_tank_top"
     }
   }

@@ -1,7 +1,7 @@
 package advRocketry.space;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,7 +19,7 @@ public final class PlanetWatershed {
                 && planet.atmosphere > 25
                 && planet.temperature >= 250
                 && planet.temperature <= 450
-                && planet.ocean.equals(ResourceLocation.withDefaultNamespace("water"));
+                && planet.ocean.equals(Identifier.withDefaultNamespace("water"));
     }
 
     /** A bounded design rule in Earth-gravity units, not a sediment transport simulation. */
@@ -174,18 +174,16 @@ public final class PlanetWatershed {
                             else if (floor >= sea && sample.wetness() > .55 && patch > -.25)
                                 surface = BiomeMaterials.block("rooted_loam").defaultBlockState();
                             else surface = BiomeMaterials.block("alluvial_silt").defaultBlockState();
-                            chunk.setBlockState(pos, surface, false);
+                            chunk.setBlockState(pos, surface, 3);
                         }
                     }
                 }
                 if (top < sea && PlanetLandforms.continents(seed, x, z) >= -.35) {
                     int bed = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, dx, dz);
-                    for (int y = Math.max(bed + 1, chunk.getMinBuildHeight());
-                            y < Math.min(sea, chunk.getMaxBuildHeight());
-                            y++) {
+                    for (int y = Math.max(bed + 1, chunk.getMinY()); y < Math.min(sea, chunk.getMaxY() + 1); y++) {
                         pos.set(x, y, z);
                         if (chunk.getBlockState(pos).isAir()) {
-                            chunk.setBlockState(pos, Blocks.WATER.defaultBlockState(), false);
+                            chunk.setBlockState(pos, Blocks.WATER.defaultBlockState(), 3);
                             chunk.markPosForPostprocessing(pos);
                         }
                     }
@@ -196,11 +194,8 @@ public final class PlanetWatershed {
                         || PlanetLandforms.continents(seed, x, z) <= -.35) continue;
                 int floor = Integer.MAX_VALUE;
                 boolean opening = sample.sinkholeShape() < -.08 && top > sea + 3 && top < sea + 35;
-                for (int y = Math.max(chunk.getMinBuildHeight() + 6, water - 4);
-                        y
-                                <= Math.min(
-                                        chunk.getMaxBuildHeight() - 1,
-                                        opening ? top + 2 : Math.min(top - 13, water + 12));
+                for (int y = Math.max(chunk.getMinY() + 6, water - 4);
+                        y <= Math.min(chunk.getMaxY(), opening ? top + 2 : Math.min(top - 13, water + 12));
                         y++) {
                     if (sample.caveShape(sea, y) >= -.08 && !(opening && y > water + 4)) continue;
                     pos.set(x, y, z);
@@ -209,7 +204,7 @@ public final class PlanetWatershed {
                     chunk.setBlockState(
                             pos,
                             y <= water ? Blocks.WATER.defaultBlockState() : Blocks.CAVE_AIR.defaultBlockState(),
-                            false);
+                            3);
                     if (y <= water) chunk.markPosForPostprocessing(pos);
                 }
                 if (floor != Integer.MAX_VALUE) {
@@ -219,7 +214,7 @@ public final class PlanetWatershed {
                                 pos,
                                 BiomeMaterials.block(floor < water ? "alluvial_silt" : "rooted_loam")
                                         .defaultBlockState(),
-                                false);
+                                3);
                 }
             }
     }

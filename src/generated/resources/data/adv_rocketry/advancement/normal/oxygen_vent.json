@@ -22,7 +22,6 @@
       "translate": "advancement.freshAir.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:oxygen_vent"
     },
     "title": {

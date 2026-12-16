@@ -4,11 +4,11 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/silicon"
+      "ingredient": "#c:ingots/silicon"
     },
     {
       "count": 1,
-      "tag": "c:nuggets/silicon"
+      "ingredient": "#c:nuggets/silicon"
     }
   ],
   "machine": "crystallizer",

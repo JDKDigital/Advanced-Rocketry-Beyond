@@ -19,9 +19,9 @@ public final class LandingFloatLogic {
         if (!level.dimensionType().hasCeiling())
             return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
-                x, level.getMinBuildHeight() + level.dimensionType().logicalHeight() - 1, z);
+                x, level.getMinY() + level.dimensionType().logicalHeight() - 1, z);
         int open = 0;
-        for (; pos.getY() > level.getMinBuildHeight(); pos.move(Direction.DOWN)) {
+        for (; pos.getY() > level.getMinY(); pos.move(Direction.DOWN)) {
             if (!supports(level, pos)) {
                 open++;
                 continue;
@@ -33,11 +33,11 @@ public final class LandingFloatLogic {
     }
 
     public static boolean isVoid(ServerLevel level, int x, int z) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) <= level.getMinBuildHeight();
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) <= level.getMinY();
     }
 
     public static int voidLandingHeight(ServerLevel level) {
-        return Math.max(level.getSeaLevel(), level.getMinBuildHeight() + VOID_LANDING_HEIGHT);
+        return Math.max(level.getSeaLevel(), level.getMinY() + VOID_LANDING_HEIGHT);
     }
 
     public static boolean placeIfNeeded(

@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:dusts/redstone"
+      "ingredient": "#c:dusts/redstone"
     },
     {
       "count": 1,
-      "tag": "c:gems/emerald"
+      "ingredient": "#c:gems/emerald"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:basic_circuit"
+      "ingredient": "adv_rocketry:basic_circuit"
     }
   ],
   "machine": "precision_assembler",

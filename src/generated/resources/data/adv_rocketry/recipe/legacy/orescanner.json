@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "adv_rocketry:advanced_circuit"
-    },
-    "b": {
-      "tag": "c:batteries"
-    },
-    "g": {
-      "item": "adv_rocketry:user_interface"
-    },
-    "i": {
-      "item": "adv_rocketry:advanced_circuit"
-    },
-    "l": {
-      "item": "minecraft:lever"
-    }
+    "a": "adv_rocketry:advanced_circuit",
+    "b": "#c:batteries",
+    "g": "adv_rocketry:user_interface",
+    "i": "adv_rocketry:advanced_circuit",
+    "l": "minecraft:lever"
   },
   "pattern": [
     "ial",
@@ -24,7 +14,6 @@
     "   "
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:ore_scanner"
   }
 }

@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:storage_blocks/titanium_aluminide"
+      "ingredient": "#c:storage_blocks/titanium_aluminide"
     }
   ],
   "machine": "plate_press",

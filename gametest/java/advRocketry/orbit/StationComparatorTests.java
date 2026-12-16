@@ -2,19 +2,17 @@ package advRocketry.orbit;
 
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class StationComparatorTests {
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void stationComparatorsTrackCurrentGravityAndAltitude(GameTestHelper helper) {
@@ -45,7 +43,7 @@ public final class StationComparatorTests {
                     space.getBlockState(controller).hasAnalogOutputSignal(),
                     "Station controller lacks analog capability");
             helper.assertTrue(
-                    space.getBlockState(controller).getAnalogOutputSignal(space, controller) == 0,
+                    space.getBlockState(controller).getAnalogOutputSignal(space, controller, Direction.NORTH) == 0,
                     "Minimum station setting did not produce zero");
             space.setBlock(controller.west().below(), Blocks.STONE.defaultBlockState(), 3);
             space.setBlock(
@@ -60,14 +58,14 @@ public final class StationComparatorTests {
         station.altitude = 190;
         galaxy.stations.put(id, station);
         helper.assertTrue(
-                space.getBlockState(pos).getAnalogOutputSignal(space, pos) == 15
-                        && space.getBlockState(altitude).getAnalogOutputSignal(space, altitude) == 15,
+                space.getBlockState(pos).getAnalogOutputSignal(space, pos, Direction.NORTH) == 15
+                        && space.getBlockState(altitude).getAnalogOutputSignal(space, altitude, Direction.NORTH) == 15,
                 "Maximum station settings did not produce fifteen");
         station = station.copy();
         station.gravity = (double) (0);
         galaxy.stations.put(id, station);
         helper.assertTrue(
-                space.getBlockState(pos).getAnalogOutputSignal(space, pos) == 0,
+                space.getBlockState(pos).getAnalogOutputSignal(space, pos, Direction.NORTH) == 0,
                 "Zero gravity produced invalid negative redstone");
         station = station.copy();
         station.gravity = (double) (.4535);
@@ -75,17 +73,17 @@ public final class StationComparatorTests {
         station.altitude = 7.99f;
         station.targetAltitude = 9;
         galaxy.stations.put(id, station);
-        space.getChunkSource().updateChunkForced(new ChunkPos(pos), true);
+        space.getChunkSource().updateChunkForced(ChunkPos.containing(pos), true);
         helper.runAfterDelay(10, () -> {
             // Explicit controller ticks also cover a station outside normal player ticking range.
             ((OrbitalBlockEntity) space.getBlockEntity(pos)).tick();
             ((OrbitalBlockEntity) space.getBlockEntity(altitude)).tick();
             ((OrbitalBlockEntity) space.getBlockEntity(secondGravity)).tick();
             helper.assertTrue(
-                    space.getBlockState(pos).getAnalogOutputSignal(space, pos) == 6,
+                    space.getBlockState(pos).getAnalogOutputSignal(space, pos, Direction.NORTH) == 6,
                     "Gravity comparator used target instead of current gravity");
             helper.assertTrue(
-                    space.getBlockState(altitude).getAnalogOutputSignal(space, altitude) == 1,
+                    space.getBlockState(altitude).getAnalogOutputSignal(space, altitude, Direction.NORTH) == 1,
                     "Altitude comparator did not follow current altitude");
             helper.runAfterDelay(10, () -> {
                 helper.assertTrue(
@@ -101,7 +99,7 @@ public final class StationComparatorTests {
                     space.setBlock(controller, Blocks.AIR.defaultBlockState(), 3);
                     space.setBlock(controller.west(), Blocks.AIR.defaultBlockState(), 3);
                 }
-                space.getChunkSource().updateChunkForced(new ChunkPos(pos), false);
+                space.getChunkSource().updateChunkForced(ChunkPos.containing(pos), false);
                 galaxy.stations.remove(id);
                 galaxy.setDirty();
                 helper.succeed();

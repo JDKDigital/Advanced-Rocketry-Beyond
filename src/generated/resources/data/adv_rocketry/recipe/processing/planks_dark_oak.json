@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "minecraft:dark_oak_logs"
+      "ingredient": "#minecraft:dark_oak_logs"
     }
   ],
   "machine": "cutting_machine",

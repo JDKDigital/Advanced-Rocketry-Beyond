@@ -4,17 +4,20 @@ import advRocketry.AdvancedRocketryConfig;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -26,12 +29,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class AtmosphereGameplayTests {
     private static final EquipmentSlot[] ARMOR = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
@@ -73,7 +72,7 @@ public final class AtmosphereGameplayTests {
         var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         try {
             player.setGameMode(GameType.CREATIVE);
@@ -118,8 +117,7 @@ public final class AtmosphereGameplayTests {
                         "Unprotected damage: " + label + " health=" + player.getHealth());
                 if (scenario[0] > 200 && scenario[1] <= 450)
                     helper.assertTrue(
-                            player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
-                            "Pressure did not impair movement: " + label);
+                            player.hasEffect(MobEffects.SLOWNESS), "Pressure did not impair movement: " + label);
                 var chest = suit(player);
                 player.removeAllEffects();
                 player.setHealth(20);
@@ -127,7 +125,7 @@ public final class AtmosphereGameplayTests {
                 player.clearFire();
                 PlanetEnvironment.tick(new PlayerTickEvent.Post(player));
                 helper.assertTrue(
-                        player.getHealth() == 20 && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        player.getHealth() == 20 && !player.hasEffect(MobEffects.SLOWNESS),
                         "Full suit did not protect: " + label);
                 helper.assertTrue(
                         LifeSupportRegistry.CHEST.get().oxygen(chest) == 100 - scenario[4],
@@ -155,7 +153,7 @@ public final class AtmosphereGameplayTests {
             player.removeAllEffects();
             PlanetEnvironment.tick(new PlayerTickEvent.Post(player));
             helper.assertTrue(
-                    player.getHealth() == 20 && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                    player.getHealth() == 20 && !player.hasEffect(MobEffects.SLOWNESS),
                     "Submerged player still received atmospheric damage");
             level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
             player.baseTick();
@@ -185,8 +183,8 @@ public final class AtmosphereGameplayTests {
             planet.atmosphere = 0;
             ((ServerLevelData) level.getServer().overworld().getLevelData())
                     .setGameTime(oldTime + Math.floorMod(-oldTime, 20));
-            var cow = EntityType.COW.create(level);
-            var stand = EntityType.ARMOR_STAND.create(level);
+            var cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
+            var stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
             var pos = helper.absolutePos(new BlockPos(5, 5, 5)).atY(240);
             cow.setPos(pos.getX(), pos.getY(), pos.getZ());
             stand.setPos(pos.getX(), pos.getY(), pos.getZ());

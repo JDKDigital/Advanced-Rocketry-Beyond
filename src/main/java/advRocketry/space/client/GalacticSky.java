@@ -1,15 +1,16 @@
 package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.client.effects.EffectPipelines;
 import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.space.Star;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.Random;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +20,9 @@ import org.joml.Matrix4f;
  * Cached stellar catalog and procedural galactic light, oriented in the shared system-map plane.
  */
 public final class GalacticSky {
-    private static VertexBuffer stars, dome;
+    private static GpuBuffer stars, dome;
+    private static int starVertices;
+    private static final int DOME_VERTICES = 24 * 48 * 4;
     private static int cacheKey;
     private static boolean cached;
     private static final int[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
@@ -61,22 +64,15 @@ public final class GalacticSky {
                             strength);
                 }
             }
-            var mesh = builder.build();
-            if (mesh != null) {
-                stars = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                stars.bind();
-                stars.upload(mesh);
-                VertexBuffer.unbind();
+            try (MeshData mesh = builder.build()) {
+                if (mesh != null) {
+                    starVertices = mesh.drawState().vertexCount();
+                    stars = upload("adv_rocketry stars", mesh);
+                }
             }
         }
         Matrix4f galacticView = new Matrix4f(view).rotateZ(.72f);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        var gas = SkyLayerShader.galaxy;
-        if (gas != null
-                && AdvancedRocketryConfig.advancedVfx()
-                && detail > 0
-                && planet.sky.galaxy() + planet.sky.nebula() > 0) {
+        if (AdvancedRocketryConfig.advancedVfx() && detail > 0 && planet.sky.galaxy() + planet.sky.nebula() > 0) {
             double cx = 0, cz = 0;
             for (Star system : systems) {
                 cx += system.x();
@@ -88,30 +84,35 @@ public final class GalacticSky {
             }
             double dx = cx - (observer == null ? 0 : observer.x()), dz = cz - (observer == null ? 0 : observer.z());
             double angle = Math.atan2(dz, dx);
-            gas.safeGetUniform("Center").set((float) Math.cos(angle), 0f, (float) Math.sin(angle));
-            gas.safeGetUniform("Strength").set(planet.sky.galaxy(), planet.sky.nebula(), visibility);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-            dome().bind();
-            dome.drawWithShader(galacticView, RenderSystem.getProjectionMatrix(), gas);
-            VertexBuffer.unbind();
+            float centerX = (float) Math.cos(angle), centerZ = (float) Math.sin(angle);
+            SkyDraw.reset();
+            SkyDraw.with(EffectPipelines.GALAXY)
+                    .modelView(galacticView)
+                    .uniform(
+                            "GalaxyData",
+                            32,
+                            builder -> builder.putVec4(centerX, 0, centerZ, 0)
+                                    .putVec4(planet.sky.galaxy(), planet.sky.nebula(), visibility, 0))
+                    .drawBuffer(dome(), DOME_VERTICES);
         }
         if (stars != null) {
-            var shader = SkyLayerShader.stars;
-            if (shader != null) {
-                boolean motion = !AdvancedRocketryConfig.reducedMotion();
-                shader.safeGetUniform("Time").set((float) (ticks / 20));
-                shader.safeGetUniform("Twinkle").set(motion ? planet.sky.twinkle() : 0);
-                shader.safeGetUniform("Distortion")
-                        .set(motion ? planet.sky.distortion() * Math.min(1, state.density()) : 0);
-                shader.safeGetUniform("Atmosphere").set(Math.min(1, state.density()));
-                RenderSystem.setShaderColor(1, 1, 1, visibility);
-                stars.bind();
-                stars.drawWithShader(galacticView, RenderSystem.getProjectionMatrix(), shader);
-                VertexBuffer.unbind();
-            }
+            boolean motion = !AdvancedRocketryConfig.reducedMotion();
+            float time = (float) (ticks / 20);
+            float twinkle = motion ? planet.sky.twinkle() : 0;
+            float distortion = motion ? planet.sky.distortion() * Math.min(1, state.density()) : 0;
+            float atmosphere = Math.min(1, state.density());
+            SkyDraw.color(1, 1, 1, visibility);
+            SkyDraw.with(EffectPipelines.STARS)
+                    .modelView(galacticView)
+                    .uniform("StarData", 16, builder -> builder.putVec4(time, twinkle, distortion, atmosphere))
+                    .drawBuffer(stars, starVertices);
+            SkyDraw.reset();
         }
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.defaultBlendFunc();
+    }
+
+    private static GpuBuffer upload(String label, MeshData mesh) {
+        return RenderSystem.getDevice()
+                .createBuffer(() -> label, GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, mesh.vertexBuffer());
     }
 
     private static void star(BufferBuilder b, Vec3 direction, double size, float[] color, float brightness) {
@@ -129,7 +130,7 @@ public final class GalacticSky {
         }
     }
 
-    private static VertexBuffer dome() {
+    private static GpuBuffer dome() {
         if (dome != null) return dome;
         var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int y = 0; y < 24; y++)
@@ -139,10 +140,9 @@ public final class GalacticSky {
                 vertex(b, x + 1, y + 1);
                 vertex(b, x, y + 1);
             }
-        dome = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        dome.bind();
-        dome.upload(b.buildOrThrow());
-        VertexBuffer.unbind();
+        try (MeshData mesh = b.buildOrThrow()) {
+            dome = upload("adv_rocketry galaxy dome", mesh);
+        }
         return dome;
     }
 
@@ -155,6 +155,7 @@ public final class GalacticSky {
 
     public static void clear() {
         cached = false;
+        starVertices = 0;
         if (stars != null) {
             stars.close();
             stars = null;

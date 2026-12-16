@@ -1,68 +1,29 @@
 package advRocketry.client.effects;
 
 import advRocketry.AdvancedRocketryConfig;
-import advRocketry.Main;
+import advRocketry.client.Submit;
 import advRocketry.orbit.WarpCoreLighting;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.logging.LogUtils;
-import java.io.IOException;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 /** Draws soft, additive halos around the travelling rings without changing world light. */
-public final class WarpRingShader extends RenderType {
+public final class WarpRingShader {
     private static final int SEGMENTS = 24;
-    private static ShaderInstance shader;
-    private static final RenderType HALO = create(
+    private static final RenderType HALO = RenderType.create(
             "adv_rocketry_warp_ring",
-            DefaultVertexFormat.POSITION_TEX_COLOR,
-            VertexFormat.Mode.QUADS,
-            1536,
-            false,
-            false,
-            CompositeState.builder()
-                    .setShaderState(new ShaderStateShard(() -> shader))
-                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
-                    .setCullState(CULL)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .createCompositeState(false));
+            RenderSetup.builder(EffectPipelines.WARP_RING).createRenderSetup());
 
-    private WarpRingShader() {
-        super(
-                "adv_rocketry_warp_ring",
-                DefaultVertexFormat.POSITION_TEX_COLOR,
-                VertexFormat.Mode.QUADS,
-                1536,
-                false,
-                false,
-                () -> {},
-                () -> {});
+    private WarpRingShader() {}
+
+    public static void render(SubmitNodeCollector collector, PoseStack pose, double time, boolean moving) {
+        if (ShaderCompatibility.shaderPackActive() || !AdvancedRocketryConfig.advancedVfx()) return;
+        Submit.draw(collector, pose, HALO, (local, vertices) -> halo(local, vertices, time, moving));
     }
 
-    public static void register(RegisterShadersEvent event) {
-        shader = null;
-        try {
-            event.registerShader(
-                    new ShaderInstance(
-                            event.getResourceProvider(),
-                            ResourceLocation.fromNamespaceAndPath(Main.MODID, "warp_ring"),
-                            DefaultVertexFormat.POSITION_TEX_COLOR),
-                    loaded -> shader = loaded);
-        } catch (IOException error) {
-            LogUtils.getLogger().warn("Warp ring shader unavailable; retaining the emissive rings", error);
-        }
-    }
-
-    public static void render(PoseStack pose, MultiBufferSource.BufferSource buffers, double time, boolean moving) {
-        if (shader == null || ShaderCompatibility.shaderPackActive() || !AdvancedRocketryConfig.advancedVfx()) return;
-        VertexConsumer vertices = buffers.getBuffer(HALO);
+    private static void halo(PoseStack pose, VertexConsumer vertices, double time, boolean moving) {
         double spill = moving ? WarpCoreLighting.ringPulse(time, 2) : .5;
         int spillColor = (int) (24 + 64 * spill) << 24 | 0x258fd9;
         socketGlow(pose, vertices, .424, .48 + spill * .07, false, spillColor);
@@ -82,7 +43,6 @@ public final class WarpRingShader extends RenderType {
                 vertex(pose, vertices, b, radius, height - spread, 0, color);
             }
         }
-        buffers.endBatch(HALO);
     }
 
     private static void socketGlow(

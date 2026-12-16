@@ -4,11 +4,11 @@ import advRocketry.AdvancedRocketryConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 
 /** Small shared geometry primitives for POSITION_COLOR quad buffers. */
 public final class EffectGeometry {
@@ -16,9 +16,8 @@ public final class EffectGeometry {
 
     private EffectGeometry() {}
 
-    public static void beginFrame(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY)
-            remaining = 64 << AdvancedRocketryConfig.effectDetail();
+    public static void beginFrame(ExtractLevelRenderStateEvent event) {
+        remaining = 64 << AdvancedRocketryConfig.effectDetail();
     }
 
     public static boolean reserve() {
@@ -78,7 +77,7 @@ public final class EffectGeometry {
                 && Minecraft.getInstance()
                                 .gameRenderer
                                 .getMainCamera()
-                                .getPosition()
+                                .position()
                                 .distanceToSqr(position)
                         < 96 * 96;
     }
@@ -131,7 +130,7 @@ public final class EffectGeometry {
         if (normal != null)
             vertices.setUv(.5f, .5f)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.FULL_BRIGHT)
+                    .setLight(LightCoordsUtil.FULL_BRIGHT)
                     .setNormal(pose.last(), (float) normal.x, (float) normal.y, (float) normal.z);
     }
 

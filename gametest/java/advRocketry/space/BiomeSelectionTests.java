@@ -1,27 +1,25 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.resources.Identifier;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class BiomeSelectionTests {
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.parse(path);
+    private static Identifier id(String path) {
+        return Identifier.parse(path);
     }
 
     private static PlanetBiomeCatalog.Entry entry(String name, float temperature) {
         return new PlanetBiomeCatalog.Entry(id(name), temperature, false, temperature > 1, temperature < .2f);
     }
 
-    private static final List<ResourceLocation> AIRLESS = List.of(id("adv_rocketry:moon"), id("adv_rocketry:moondark"));
-    private static final List<ResourceLocation> SCORCHED =
+    private static final List<Identifier> AIRLESS = List.of(id("adv_rocketry:moon"), id("adv_rocketry:moondark"));
+    private static final List<Identifier> SCORCHED =
             List.of(id("adv_rocketry:hotdryrock"), id("adv_rocketry:volcanic"), id("adv_rocketry:volcanicbarren"));
 
     private static final List<PlanetBiomeCatalog.Entry> BIOMES = List.of(

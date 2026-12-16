@@ -7,6 +7,7 @@ import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.util.Texts;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -14,14 +15,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -29,12 +31,18 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Original modular suit contents stored in native, synchronized item components. */
-public final class SpaceSuitItem extends ArmorItem {
+public final class SpaceSuitItem extends Item {
     public final int modules;
+    private final ArmorType type;
 
-    public SpaceSuitItem(Type type, int modules, Properties properties) {
-        super(LifeSupportRegistry.SUIT_MATERIAL, type, properties.stacksTo(1));
+    public SpaceSuitItem(ArmorType type, int modules, Properties properties) {
+        super(properties.stacksTo(1));
+        this.type = type;
         this.modules = modules;
+    }
+
+    public ArmorType getType() {
+        return type;
     }
 
     public ItemStackHandler inventory(ItemStack armor) {
@@ -65,12 +73,12 @@ public final class SpaceSuitItem extends ArmorItem {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 if (armor.isEmpty()) return false;
-                if (getType() == Type.CHESTPLATE && slot < 2) {
+                if (getType() == ArmorType.CHESTPLATE && slot < 2) {
                     if (!(stack.getItem() instanceof PressureTankItem tank)) return false;
                     var fluid = tank.handler(stack).getFluid();
                     return fluid.isEmpty() || fluid.is(ProcessingFluids.OXYGEN);
                 }
-                if (stack.getItem() instanceof PressureTankItem) return getType() == Type.CHESTPLATE;
+                if (stack.getItem() instanceof PressureTankItem) return getType() == ArmorType.CHESTPLATE;
                 return switch (getType()) {
                     case HELMET ->
                         stack.getItem() instanceof AtmosphereAnalyzerItem
@@ -134,7 +142,8 @@ public final class SpaceSuitItem extends ArmorItem {
     private static Iterable<ItemStack> installed(ItemStack armor) {
         return armor.getItem() instanceof SpaceSuitItem
                 ? armor.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY)
-                        .nonEmptyItems()
+                        .nonEmptyItemCopyStream()
+                        .toList()
                 : List.of();
     }
 
@@ -199,22 +208,27 @@ public final class SpaceSuitItem extends ArmorItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!player.isShiftKeyDown()) return super.use(level, player, hand);
         ItemStack armor = player.getItemInHand(hand);
         if (player instanceof ServerPlayer serverPlayer) {
-            int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : 40;
+            int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : 40;
             serverPlayer.openMenu(
                     new SimpleMenuProvider((id, inventory, owner) -> new SuitMenu(id, inventory, slot), getName(armor)),
                     buffer -> buffer.writeVarInt(slot));
         }
-        return InteractionResultHolder.sidedSuccess(armor, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("message.adv_rocketry.space_suit.sneak_and_use_to_configure_suit"));
-        if (getType() == Type.CHESTPLATE)
-            tooltip.add(Texts.translate("message.adv_rocketry.space_suit.oxygen_mb", oxygen(stack)));
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
+            TooltipFlag flag) {
+        tooltip.accept(Component.translatable("message.adv_rocketry.space_suit.sneak_and_use_to_configure_suit"));
+        if (getType() == ArmorType.CHESTPLATE)
+            tooltip.accept(Texts.translate("message.adv_rocketry.space_suit.oxygen_mb", oxygen(stack)));
     }
 }

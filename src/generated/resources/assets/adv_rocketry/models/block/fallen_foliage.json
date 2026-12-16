@@ -1,6 +1,5 @@
 {
   "parent": "minecraft:block/cross",
-  "render_type": "minecraft:cutout",
   "textures": {
     "cross": "adv_rocketry:block/fallen_foliage",
     "particle": "adv_rocketry:block/fallen_foliage"

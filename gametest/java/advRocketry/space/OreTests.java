@@ -1,6 +1,8 @@
 package advRocketry.space;
 
 import advRocketry.orbit.WarpLogic;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
@@ -10,17 +12,13 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class OreTests {
     @GameTest(template = "empty")
     public static void originalOrbitalPeriodsAndWarpCosts(GameTestHelper helper) {
@@ -109,7 +107,7 @@ public final class OreTests {
                 """),
                 Map.of("test:orbiting", "{\"name\": \"Orbiting\", \"star\": \"test:binary\"}"),
                 42L);
-        Star star = galaxy.stars.get(galaxy.starDefinitions.get(ResourceLocation.parse("test:binary")));
+        Star star = galaxy.stars.get(galaxy.starDefinitions.get(Identifier.parse("test:binary")));
         Star restored = Star.load(star.save());
         helper.assertTrue(star.equals(restored), "Companion data lost during save or network serialization");
         helper.assertTrue(
@@ -169,7 +167,7 @@ public final class OreTests {
                 "Generation defaults or explicit overrides were not honored");
         helper.assertTrue(
                 explicit.temperature == 400
-                        && explicit.biomes.equals(List.of(ResourceLocation.withDefaultNamespace("desert"))),
+                        && explicit.biomes.equals(List.of(Identifier.withDefaultNamespace("desert"))),
                 "Climate defaults overwrote explicitly configured temperature or biomes");
         helper.succeed();
     }
@@ -179,12 +177,11 @@ public final class OreTests {
     }
 
     static GalaxyDefinitions.Definitions definitions(Map<String, String> stars, Map<String, String> planets) {
-        Map<ResourceLocation, StarDefinition> starDefinitions = new LinkedHashMap<>();
-        stars.forEach(
-                (key, json) -> starDefinitions.put(ResourceLocation.parse(key), parse(StarDefinition.CODEC, json)));
-        Map<ResourceLocation, PlanetDefinition> planetDefinitions = new LinkedHashMap<>();
+        Map<Identifier, StarDefinition> starDefinitions = new LinkedHashMap<>();
+        stars.forEach((key, json) -> starDefinitions.put(Identifier.parse(key), parse(StarDefinition.CODEC, json)));
+        Map<Identifier, PlanetDefinition> planetDefinitions = new LinkedHashMap<>();
         planets.forEach(
-                (key, json) -> planetDefinitions.put(ResourceLocation.parse(key), parse(PlanetDefinition.CODEC, json)));
+                (key, json) -> planetDefinitions.put(Identifier.parse(key), parse(PlanetDefinition.CODEC, json)));
         return new GalaxyDefinitions.Definitions(starDefinitions, planetDefinitions);
     }
 
@@ -193,7 +190,7 @@ public final class OreTests {
     }
 
     static Planet byDefinition(GalaxyData galaxy, String key) {
-        ResourceLocation id = ResourceLocation.parse(key);
+        Identifier id = Identifier.parse(key);
         return galaxy.planets.values().stream()
                 .filter(planet -> id.equals(planet.location))
                 .findFirst()
@@ -204,19 +201,19 @@ public final class OreTests {
     public static void oreProfilePrecedenceAndPersistence(GameTestHelper helper) {
         String ore = "{\"block\": \"%s\", \"min_height\": -32, \"max_height\": 40, \"size\": 6," + " \"count\": 10}";
         String aluminum = ore.formatted("adv_rocketry:aluminum_ore");
-        Map<ResourceLocation, PlanetOres.Profile> profiles = new LinkedHashMap<>();
+        Map<Identifier, PlanetOres.Profile> profiles = new LinkedHashMap<>();
         profiles.put(
-                ResourceLocation.parse("test:pressure"),
+                Identifier.parse("test:pressure"),
                 parse(PlanetOres.Profile.CODEC, "{\"pressure\": \"normal\", \"ores\": [" + aluminum + "]}"));
         profiles.put(
-                ResourceLocation.parse("test:temperature"),
+                Identifier.parse("test:temperature"),
                 parse(
                         PlanetOres.Profile.CODEC,
                         "{\"temperature\": \"normal\", \"ores\": ["
                                 + ore.formatted("adv_rocketry:iridium_ore")
                                 + "]}"));
         profiles.put(
-                ResourceLocation.parse("test:both"),
+                Identifier.parse("test:both"),
                 parse(
                         PlanetOres.Profile.CODEC,
                         "{\"pressure\": \"normal\", \"temperature\": \"normal\", \"ores\": ["
@@ -254,15 +251,15 @@ public final class OreTests {
                 PlanetOres.select(restored, rules).equals(rules.getFirst().ores()),
                 "Planet-specific ores did not survive save/reload or override profiles");
         helper.assertTrue(
-                restored.biomeWeights.get(ResourceLocation.withDefaultNamespace("plains")) == 9
-                        && restored.biomeWeights.get(ResourceLocation.withDefaultNamespace("desert")) == 1,
+                restored.biomeWeights.get(Identifier.withDefaultNamespace("plains")) == 9
+                        && restored.biomeWeights.get(Identifier.withDefaultNamespace("desert")) == 1,
                 "Biome weights did not survive planet save/reload");
         helper.assertTrue(
                 restored.skyRenderOverride && restored.colorOverride && restored.forceRivers,
                 "Per-planet sky/color overrides did not survive JSON and save/reload");
         helper.assertTrue(
-                restored.craterBiomeWeights.get(ResourceLocation.withDefaultNamespace("plains")) == 100
-                        && restored.craterBiomeWeights.get(ResourceLocation.withDefaultNamespace("desert")) == 0,
+                restored.craterBiomeWeights.get(Identifier.withDefaultNamespace("plains")) == 100
+                        && restored.craterBiomeWeights.get(Identifier.withDefaultNamespace("desert")) == 0,
                 "Crater biome frequencies were not preserved");
         helper.assertTrue(
                 PlanetOres.Profile.CODEC
@@ -279,14 +276,14 @@ public final class OreTests {
     @GameTest(template = "empty", timeoutTicks = 1200)
     public static void customPlanetOreGenerationUsesFillerAndSuppressesDefaults(GameTestHelper helper) {
         Planet planet = new Planet(993, "Custom ore generation");
-        planet.filler = ResourceLocation.withDefaultNamespace("sandstone");
-        planet.ores.add(new PlanetOres.Entry(ResourceLocation.withDefaultNamespace("diamond_ore"), 10, 40, 48, 80));
+        planet.filler = Identifier.withDefaultNamespace("sandstone");
+        planet.ores.add(new PlanetOres.Entry(Identifier.withDefaultNamespace("diamond_ore"), 10, 40, 48, 80));
         var level = PlanetRuntime.create(helper.getLevel().getServer(), planet);
         var chunk = level.getChunk(0, 0);
         int diamonds = 0;
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++)
-                for (int y = level.getMinBuildHeight(); y < 80; y++) {
+                for (int y = level.getMinY(); y < 80; y++) {
                     var state = chunk.getBlockState(new BlockPos(x, y, z));
                     String block =
                             BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
@@ -297,9 +294,8 @@ public final class OreTests {
                 }
         helper.assertTrue(diamonds > 0, "Custom ore did not replace the planet's sandstone filler");
         var biome = level.registryAccess()
-                .registryOrThrow(Registries.BIOME)
-                .getHolderOrThrow(
-                        ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains")));
+                .lookupOrThrow(Registries.BIOME)
+                .getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("plains")));
         var original = biome.value().getGenerationSettings();
         var filtered = level.getChunkSource().getGenerator().getBiomeGenerationSettings(biome);
         helper.assertTrue(
@@ -308,7 +304,7 @@ public final class OreTests {
         boolean stoneRetained = filtered.features().stream()
                 .flatMap(set -> set.stream())
                 .flatMap(feature -> feature.value().getFeatures())
-                .anyMatch(feature -> feature.config() instanceof OreConfiguration config
+                .anyMatch(feature -> feature.value().config() instanceof OreConfiguration config
                         && config.targetStates.stream().anyMatch(target -> target.state.is(Blocks.GRANITE)));
         helper.assertTrue(stoneRetained, "Ore override incorrectly removed decorative stone deposits");
         helper.succeed();

@@ -172,7 +172,7 @@ public final class FormedMachineParts {
             if (controller instanceof ProcessingBlockEntity machine) ProcessingBlock.open(machine, serverPlayer);
             if (controller instanceof OrbitalBlockEntity machine) OrbitalBlock.open(machine, serverPlayer);
         }
-        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+        event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
 }

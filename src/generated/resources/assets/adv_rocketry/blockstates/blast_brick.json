@@ -1,6 +1,11 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/blast_brick"
+    },
+    "assembled=true": {
+      "type": "adv_rocketry:connected",
       "model": "adv_rocketry:block/blast_brick"
     }
   }

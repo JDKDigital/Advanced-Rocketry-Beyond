@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class WarpCoreLogic {
     public static final int MAX_FUEL = 1000;
     private static final TagKey<Item> DILITHIUM =
-            ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "gems/dilithium"));
+            ItemTags.create(Identifier.fromNamespaceAndPath("c", "gems/dilithium"));
 
     private static final Map<BlockPos, VoxelShape> PART_SHAPES = buildPartShapes();
 

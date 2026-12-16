@@ -6,6 +6,7 @@
   "height": 2.0,
   "loader": "adv_rocketry:connected",
   "textures": {
+    "all": "adv_rocketry:block/ctm/solar/base",
     "base": "adv_rocketry:block/ctm/solar/base",
     "center": "adv_rocketry:block/ctm/solar/center",
     "corner": "adv_rocketry:block/ctm/solar/corner",

@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "item": "adv_rocketry:rocket_builder"
-    },
-    "d": {
-      "tag": "c:dusts/dilithium"
-    },
-    "g": {
-      "tag": "c:gears/titanium_aluminide"
-    },
-    "r": {
-      "tag": "c:rods/titanium_aluminide"
-    }
+    "a": "adv_rocketry:rocket_builder",
+    "d": "#c:dusts/dilithium",
+    "g": "#c:gears/titanium_aluminide",
+    "r": "#c:rods/titanium_aluminide"
   },
   "pattern": [
     "gdg",
@@ -21,7 +13,6 @@
     "rdr"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:deployable_rocket_builder"
   }
 }

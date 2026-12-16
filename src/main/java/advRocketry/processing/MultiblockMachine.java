@@ -6,6 +6,7 @@ package advRocketry.processing;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.multiblock.Multiblock;
 import advRocketry.multiblock.PlacedMultiblock;
+import advRocketry.util.TagBlockEntity;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,12 +15,11 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Structure coordinates follow the original MIT LibVulpes TileMultiBlock convention. */
-public abstract class MultiblockMachine extends BlockEntity {
+public abstract class MultiblockMachine extends TagBlockEntity {
     private static final Map<Level, Map<BlockPos, BlockPos>> OWNERS = new WeakHashMap<>();
     private final List<BlockPos> parts = new ArrayList<>();
     private final List<BlockPos> ports = new ArrayList<>();
@@ -42,7 +42,7 @@ public abstract class MultiblockMachine extends BlockEntity {
     }
 
     public boolean scanStructure() {
-        if (level == null || level.isClientSide || !structureChunksLoaded()) return false;
+        if (level == null || level.isClientSide() || !structureChunksLoaded()) return false;
         List<BlockPos> foundParts = new ArrayList<>();
         List<BlockPos> foundPorts = new ArrayList<>();
         for (Multiblock.Placed cell : structure().cells()) {
@@ -86,7 +86,7 @@ public abstract class MultiblockMachine extends BlockEntity {
     }
 
     public void unform() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         FormedMachineParts.remove(this);
         for (BlockPos pos : parts) {
             OWNERS.computeIfAbsent(level, ignored -> new HashMap<>()).remove(pos, worldPosition);
@@ -169,6 +169,6 @@ public abstract class MultiblockMachine extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide) scanStructure();
+        if (level != null && !level.isClientSide()) scanStructure();
     }
 }

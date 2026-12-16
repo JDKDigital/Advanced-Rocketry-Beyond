@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -40,8 +40,7 @@ public final class MachineChunkLoading {
             CONTROLLERS.put(
                     system,
                     new TicketController(
-                            ResourceLocation.fromNamespaceAndPath(
-                                    Main.MODID, "machines_" + system.toLowerCase(Locale.ROOT)),
+                            Identifier.fromNamespaceAndPath(Main.MODID, "machines_" + system.toLowerCase(Locale.ROOT)),
                             (level, helper) -> restore(level, helper, system)));
         }
     }
@@ -60,9 +59,9 @@ public final class MachineChunkLoading {
                 return;
             }
             Set<ChunkPos> chunks = new HashSet<>();
-            tickets.ticking().forEach((long chunk) -> chunks.add(new ChunkPos(chunk)));
+            tickets.normal().forEach((long chunk) -> chunks.add(ChunkPos.unpack(chunk)));
             // This controller never creates non-ticking or entity tickets.
-            tickets.nonTicking().forEach((long chunk) -> helper.removeTicket(owner, chunk, false));
+            tickets.naturalSpawning().forEach((long chunk) -> helper.removeTicket(owner, chunk, true));
             if (!chunks.isEmpty()) owners.put(owner, new Lease(system, chunks));
         });
         helper.getEntityTickets().keySet().forEach(helper::removeAllTickets);
@@ -134,15 +133,16 @@ public final class MachineChunkLoading {
         Set<ChunkPos> old = previous == null ? Set.of() : previous.chunks();
         TicketController tickets = CONTROLLERS.get(system);
         for (ChunkPos chunk : old)
-            if (!wanted.contains(chunk)) tickets.forceChunk(level, owner, chunk.x, chunk.z, false, true);
+            if (!wanted.contains(chunk)) tickets.forceChunk(level, owner, chunk.x(), chunk.z(), false, false);
         for (ChunkPos chunk : wanted)
-            if (!old.contains(chunk)) tickets.forceChunk(level, owner, chunk.x, chunk.z, true, true);
+            if (!old.contains(chunk)) tickets.forceChunk(level, owner, chunk.x(), chunk.z(), true, false);
         if (wanted.isEmpty()) owners.remove(owner);
         else owners.put(owner, new Lease(system, wanted));
     }
 
     private static void add(Set<ChunkPos> chunks, BlockPos pos) {
-        for (int x : new int[] {-1, 1}) for (int z : new int[] {-1, 1}) chunks.add(new ChunkPos(pos.offset(x, 0, z)));
+        for (int x : new int[] {-1, 1})
+            for (int z : new int[] {-1, 1}) chunks.add(ChunkPos.containing(pos.offset(x, 0, z)));
     }
 
     private static boolean eligible(BlockEntity entity) {
@@ -178,6 +178,6 @@ public final class MachineChunkLoading {
         var lease = owners.remove(owner);
         if (lease != null)
             for (ChunkPos chunk : lease.chunks())
-                CONTROLLERS.get(lease.system()).forceChunk(level, owner, chunk.x, chunk.z, false, true);
+                CONTROLLERS.get(lease.system()).forceChunk(level, owner, chunk.x(), chunk.z(), false, false);
     }
 }

@@ -58,9 +58,9 @@ public final class StationChipMenu extends AbstractContainerMenu {
     public static void open(ServerPlayer player, InteractionHand hand) {
         var chip = player.getItemInHand(hand);
         if (!chip.is(OrbitalRegistry.STATION_CHIP.get())) return;
-        GalaxyData galaxy = GalaxyData.get(player.server);
-        int planet = StationLogic.orbitPlanet(galaxy, player.serverLevel(), player.blockPosition());
-        boolean canAdd = planet != GalaxyData.SPACE_ID && galaxy.planet(player.serverLevel()).id == planet;
+        GalaxyData galaxy = GalaxyData.get(player.level().getServer());
+        int planet = StationLogic.orbitPlanet(galaxy, player.level(), player.blockPosition());
+        boolean canAdd = planet != GalaxyData.SPACE_ID && galaxy.planet(player.level()).id == planet;
         player.openMenu(
                 new SimpleMenuProvider(
                         (id, inventory, owner) -> new StationChipMenu(id, hand, planet, canAdd, chip),
@@ -87,7 +87,7 @@ public final class StationChipMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().isClientSide
+        return player.level().isClientSide()
                 || (player.getItemInHand(hand) == chip
                         && chip.is(OrbitalRegistry.STATION_CHIP.get())
                         && player.level() instanceof ServerLevel level

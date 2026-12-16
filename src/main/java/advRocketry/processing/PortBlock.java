@@ -4,10 +4,10 @@
 package advRocketry.processing;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -37,7 +37,7 @@ public class PortBlock extends MachinePartBlock implements EntityBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         if (!(level.getBlockEntity(pos) instanceof PortBlockEntity port)) return 0;
         if (port.hasFluid()) return (int) (15L * port.myTank.getFluidAmount() / port.myTank.getCapacity());
         if (port.hasEnergy())
@@ -56,7 +56,7 @@ public class PortBlock extends MachinePartBlock implements EntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -66,9 +66,9 @@ public class PortBlock extends MachinePartBlock implements EntityBlock {
             BlockHitResult hit) {
         if (kind == MachinePorts.Kind.FLUID_INPUT || kind == MachinePorts.Kind.FLUID_OUTPUT) {
             if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -90,13 +90,6 @@ public class PortBlock extends MachinePartBlock implements EntityBlock {
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof PortBlockEntity port) {
             serverPlayer.openMenu(port, buffer -> MachineMenu.writeOpeningData(buffer, pos, port.menuPorts(), level));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
-        if (state.getBlock() != replacement.getBlock() && level.getBlockEntity(pos) instanceof PortBlockEntity port)
-            port.dropContents();
-        super.onRemove(state, level, pos, replacement, moved);
+        return InteractionResult.SUCCESS;
     }
 }

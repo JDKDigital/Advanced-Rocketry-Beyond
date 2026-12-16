@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:enhanced_motor"
+      "ingredient": "adv_rocketry:enhanced_motor"
     },
     {
       "count": 1,
-      "tag": "c:gears/titanium_iridium"
+      "ingredient": "#c:gears/titanium_iridium"
     },
     {
       "count": 2,
-      "tag": "c:sheets/titanium_iridium"
+      "ingredient": "#c:sheets/titanium_iridium"
     }
   ],
   "machine": "precision_assembler",

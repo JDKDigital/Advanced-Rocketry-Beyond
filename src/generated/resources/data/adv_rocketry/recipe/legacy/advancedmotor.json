@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "tag": "c:coils/gold"
-    },
-    "p": {
-      "tag": "c:plates/steel"
-    },
-    "r": {
-      "tag": "c:rods/steel"
-    }
+    "c": "#c:coils/gold",
+    "p": "#c:plates/steel",
+    "r": "#c:rods/steel"
   },
   "pattern": [
     " cp",
@@ -18,7 +12,6 @@
     " cp"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:advanced_motor"
   }
 }

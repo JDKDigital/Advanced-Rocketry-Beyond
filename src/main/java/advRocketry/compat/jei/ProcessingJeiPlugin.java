@@ -10,6 +10,7 @@ import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.MachineType;
 import advRocketry.processing.ProcessingBlockEntity;
+import advRocketry.processing.ProcessingRecipes;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.processing.client.FuelGeneratorScreen;
 import advRocketry.processing.client.MachineScreen;
@@ -24,24 +25,24 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.handlers.IGuiClickableArea;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /** Optional original eleven-machine JEI integration; no runtime dependency when JEI is absent. */
 @JeiPlugin
 public final class ProcessingJeiPlugin implements IModPlugin {
-    private final Map<MachineType, RecipeType<ProcessingDisplay>> types = new LinkedHashMap<>();
+    private final Map<MachineType, IRecipeType<ProcessingDisplay>> types = new LinkedHashMap<>();
     private List<ProcessingDisplay> recipes = List.of();
 
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, "processing");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(Main.MODID, "processing");
     }
 
     @Override
@@ -55,7 +56,7 @@ public final class ProcessingJeiPlugin implements IModPlugin {
         recipes = ProcessingDisplay.collect();
         types.clear();
         for (MachineType machine : MachineType.values()) {
-            var type = RecipeType.create(Main.MODID, machine.id(), ProcessingDisplay.class);
+            var type = IRecipeType.create(Main.MODID, machine.id(), ProcessingDisplay.class);
             types.put(machine, type);
             registration.addRecipeCategories(new ProcessingCategory(
                     type,
@@ -80,7 +81,7 @@ public final class ProcessingJeiPlugin implements IModPlugin {
         if (level != null) {
             registration.addRecipes(
                     LiquidFuelCategory.TYPE,
-                    level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.LIQUID_FUEL_TYPE.get()).stream()
+                    ProcessingRecipes.all(level, ProcessingRegistry.LIQUID_FUEL_TYPE.get()).stream()
                             .map(LiquidFuelCategory.Display::new)
                             .toList());
             registration.addRecipes(

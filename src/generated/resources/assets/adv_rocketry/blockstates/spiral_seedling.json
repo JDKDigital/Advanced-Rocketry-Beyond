@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/spiral_seedling"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/spiral_seedling"
     }
   }

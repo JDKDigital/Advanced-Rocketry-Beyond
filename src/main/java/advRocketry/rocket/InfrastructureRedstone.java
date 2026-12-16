@@ -57,9 +57,9 @@ public final class InfrastructureRedstone {
     }
 
     public void load(CompoundTag tag) {
-        if (tag.contains("redstone_input")) input = mode(tag.getInt("redstone_input"));
-        if (tag.contains("redstone_output")) output = mode(tag.getInt("redstone_output"));
-        int[] saved = tag.getIntArray("redstone_sides");
+        if (tag.contains("redstone_input")) input = mode(tag.getIntOr("redstone_input", 0));
+        if (tag.contains("redstone_output")) output = mode(tag.getIntOr("redstone_output", 0));
+        int[] saved = tag.getIntArray("redstone_sides").orElse(new int[0]);
         for (int i = 0; i < sides.length; i++)
             sides[i] = i < saved.length && saved[i] >= 0 && saved[i] < 3 ? saved[i] : 0;
     }

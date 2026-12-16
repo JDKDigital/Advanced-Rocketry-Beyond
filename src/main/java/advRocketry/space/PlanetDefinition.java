@@ -9,7 +9,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 
 public record PlanetDefinition(
@@ -38,17 +38,17 @@ public record PlanetDefinition(
 
     public record Identity(
             String name,
-            ResourceLocation star,
-            Optional<ResourceLocation> parent,
-            Optional<ResourceLocation> dimension,
+            Identifier star,
+            Optional<Identifier> parent,
+            Optional<Identifier> dimension,
             boolean known,
             String icon,
             boolean home) {
         static final MapCodec<Identity> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                         Codec.STRING.fieldOf("name").forGetter(Identity::name),
-                        ResourceLocation.CODEC.fieldOf("star").forGetter(Identity::star),
-                        ResourceLocation.CODEC.optionalFieldOf("parent").forGetter(Identity::parent),
-                        ResourceLocation.CODEC.optionalFieldOf("dimension").forGetter(Identity::dimension),
+                        Identifier.CODEC.fieldOf("star").forGetter(Identity::star),
+                        Identifier.CODEC.optionalFieldOf("parent").forGetter(Identity::parent),
+                        Identifier.CODEC.optionalFieldOf("dimension").forGetter(Identity::dimension),
                         Codec.BOOL.optionalFieldOf("known", true).forGetter(Identity::known),
                         Codec.STRING.optionalFieldOf("icon", "").forGetter(Identity::icon),
                         Codec.BOOL.optionalFieldOf("home", false).forGetter(Identity::home))
@@ -61,7 +61,7 @@ public record PlanetDefinition(
             boolean oxygen,
             Optional<Integer> temperature,
             float gravity,
-            List<ResourceLocation> gases) {
+            List<Identifier> gases) {
         static final MapCodec<Physical> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                         Codec.BOOL.optionalFieldOf("gas_giant", false).forGetter(Physical::gasGiant),
                         Codec.intRange(0, 1600)
@@ -72,7 +72,7 @@ public record PlanetDefinition(
                         Codec.floatRange(Float.MIN_NORMAL, Float.MAX_VALUE)
                                 .optionalFieldOf("gravity", 1f)
                                 .forGetter(Physical::gravity),
-                        ResourceLocation.CODEC
+                        Identifier.CODEC
                                 .listOf()
                                 .optionalFieldOf("gases", List.of())
                                 .forGetter(Physical::gases))
@@ -130,41 +130,40 @@ public record PlanetDefinition(
                 .apply(instance, Sky::new));
     }
 
-    public record WeightedBiome(ResourceLocation biome, Optional<Integer> weight) {
+    public record WeightedBiome(Identifier biome, Optional<Integer> weight) {
         private static final Codec<WeightedBiome> FULL = RecordCodecBuilder.create(instance -> instance.group(
-                        ResourceLocation.CODEC.fieldOf("biome").forGetter(WeightedBiome::biome),
+                        Identifier.CODEC.fieldOf("biome").forGetter(WeightedBiome::biome),
                         Codec.intRange(1, 1000000).optionalFieldOf("weight").forGetter(WeightedBiome::weight))
                 .apply(instance, WeightedBiome::new));
         static final Codec<WeightedBiome> CODEC = Codec.withAlternative(
-                FULL,
-                ResourceLocation.CODEC.xmap(biome -> new WeightedBiome(biome, Optional.empty()), WeightedBiome::biome));
+                FULL, Identifier.CODEC.xmap(biome -> new WeightedBiome(biome, Optional.empty()), WeightedBiome::biome));
     }
 
     public record Terrain(
             TerrainType type,
             int seaLevel,
-            ResourceLocation filler,
-            ResourceLocation ocean,
+            Identifier filler,
+            Identifier ocean,
             boolean caves,
             boolean structures,
             boolean forceRivers,
             boolean biomeFeatures,
             List<WeightedBiome> biomes,
-            Map<ResourceLocation, Integer> craterBiomes,
+            Map<Identifier, Integer> craterBiomes,
             String noiseProfile,
             int generationVersion,
             List<String> structureSets) {
         public Terrain(
                 TerrainType type,
                 int seaLevel,
-                ResourceLocation filler,
-                ResourceLocation ocean,
+                Identifier filler,
+                Identifier ocean,
                 boolean caves,
                 boolean structures,
                 boolean forceRivers,
                 boolean biomeFeatures,
                 List<WeightedBiome> biomes,
-                Map<ResourceLocation, Integer> craterBiomes) {
+                Map<Identifier, Integer> craterBiomes) {
             this(
                     type,
                     seaLevel,
@@ -188,11 +187,11 @@ public record PlanetDefinition(
                         Codec.intRange(-63, 319)
                                 .optionalFieldOf("sea_level", 63)
                                 .forGetter(Terrain::seaLevel),
-                        ResourceLocation.CODEC
-                                .optionalFieldOf("filler_block", ResourceLocation.withDefaultNamespace("stone"))
+                        Identifier.CODEC
+                                .optionalFieldOf("filler_block", Identifier.withDefaultNamespace("stone"))
                                 .forGetter(Terrain::filler),
-                        ResourceLocation.CODEC
-                                .optionalFieldOf("ocean_block", ResourceLocation.withDefaultNamespace("water"))
+                        Identifier.CODEC
+                                .optionalFieldOf("ocean_block", Identifier.withDefaultNamespace("water"))
                                 .forGetter(Terrain::ocean),
                         Codec.BOOL.optionalFieldOf("caves", true).forGetter(Terrain::caves),
                         Codec.BOOL.optionalFieldOf("structures", false).forGetter(Terrain::structures),
@@ -202,7 +201,7 @@ public record PlanetDefinition(
                                 .listOf()
                                 .optionalFieldOf("biomes", List.of())
                                 .forGetter(Terrain::biomes),
-                        Codec.unboundedMap(ResourceLocation.CODEC, Codec.intRange(0, 100))
+                        Codec.unboundedMap(Identifier.CODEC, Codec.intRange(0, 100))
                                 .optionalFieldOf("crater_biomes", Map.of())
                                 .forGetter(Terrain::craterBiomes),
                         Codec.STRING
@@ -313,7 +312,7 @@ public record PlanetDefinition(
                     Resources.CODEC.forGetter(PlanetDefinition::resources))
             .apply(instance, PlanetDefinition::new));
 
-    public Planet create(int id, ResourceLocation key, int star, int parent) {
+    public Planet create(int id, Identifier key, int star, int parent) {
         Planet planet = new Planet(id, identity.name());
         planet.location = key;
         planet.dimension = key;

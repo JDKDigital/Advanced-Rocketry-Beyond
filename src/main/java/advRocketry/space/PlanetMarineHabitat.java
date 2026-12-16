@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
@@ -34,7 +34,7 @@ public record PlanetMarineHabitat(boolean water, Holder<Biome> landFallback, int
                 && planet.temperature <= 450
                 && (PlanetLandforms.profile(planet).equals("temperate")
                         || PlanetLandforms.profile(planet).equals("oceanic"))
-                && planet.ocean.equals(ResourceLocation.withDefaultNamespace("water"));
+                && planet.ocean.equals(Identifier.withDefaultNamespace("water"));
     }
 
     public static boolean ocean(Holder<Biome> biome) {
@@ -54,7 +54,7 @@ public record PlanetMarineHabitat(boolean water, Holder<Biome> landFallback, int
     }
 
     private static TagKey<Biome> tag(String id) {
-        return TagKey.create(Registries.BIOME, ResourceLocation.parse(id));
+        return TagKey.create(Registries.BIOME, Identifier.parse(id));
     }
 
     public boolean allows(Holder<Biome> biome, double waterDepth, double continents) {

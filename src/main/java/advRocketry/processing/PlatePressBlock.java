@@ -15,11 +15,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
+import org.jetbrains.annotations.Nullable;
 
 /** The original downward piston press: one material block above an obsidian anvil. */
 public final class PlatePressBlock extends Block {
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     public static final BooleanProperty EXTENDED = BlockStateProperties.EXTENDED;
 
     public PlatePressBlock(Properties properties) {
@@ -35,7 +37,7 @@ public final class PlatePressBlock extends Block {
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
-        if (!old.is(this)) neighborChanged(state, level, pos, this, pos, moved);
+        if (!old.is(this)) neighborChanged(state, level, pos, this, null, moved);
     }
 
     @Override
@@ -45,8 +47,13 @@ public final class PlatePressBlock extends Block {
 
     @Override
     public void neighborChanged(
-            BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean movedByPiston) {
-        if (level.isClientSide) return;
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Block neighbor,
+            @Nullable Orientation orientation,
+            boolean movedByPiston) {
+        if (level.isClientSide()) return;
         state = level.getBlockState(pos);
         if (!state.is(this)) return;
         boolean powered = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.above());
@@ -60,7 +67,7 @@ public final class PlatePressBlock extends Block {
         ItemStack input = new ItemStack(level.getBlockState(pos.below()).getBlock());
         if (input.isEmpty()) return false;
         ProcessingInput recipeInput = new ProcessingInput(MachineType.PLATE_PRESS, List.of(input), List.of());
-        for (var holder : level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.RECIPE_TYPE.get())) {
+        for (var holder : ProcessingRecipes.all(level, ProcessingRegistry.RECIPE_TYPE.get())) {
             ProcessingRecipe recipe = holder.value();
             if (recipe.inputs().size() != 1
                     || recipe.inputs().getFirst().count() != 1
@@ -68,7 +75,8 @@ public final class PlatePressBlock extends Block {
                     || !recipe.matches(recipeInput, level)) continue;
             level.setBlock(pos, level.getBlockState(pos).setValue(EXTENDED, true), Block.UPDATE_ALL);
             level.removeBlock(pos.below(), false);
-            for (ItemStack output : recipe.roll(level.random).items()) Block.popResource(level, pos.below(), output);
+            for (ItemStack output : recipe.roll(level.getRandom()).items())
+                Block.popResource(level, pos.below(), output);
             return true;
         }
         return false;

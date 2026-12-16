@@ -1,6 +1,5 @@
 {
   "parent": "minecraft:block/lily_pad",
-  "render_type": "minecraft:cutout",
   "textures": {
     "particle": "adv_rocketry:block/floating_leaves",
     "texture": "adv_rocketry:block/floating_leaves"

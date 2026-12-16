@@ -3,6 +3,9 @@
 
 package advRocketry.transport;
 
+import advRocketry.util.HandlerBridge;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -13,15 +16,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -29,12 +32,17 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /** Passive saved configuration; only capability-connected endpoints receive a ticker. */
-public final class TransportBlockEntity extends BlockEntity implements MenuProvider {
+public final class TransportBlockEntity extends TagBlockEntity implements MenuProvider {
     public static final int INSERT = 0, EXTRACT = 1, DISABLED = 2;
     public final int[] modes = new int[6];
     private final Map<Direction, BlockCapabilityCache<?, Direction>> capabilities = new EnumMap<>(Direction.class);
+    private final Map<Direction, Wrapped> wrapped = new EnumMap<>(Direction.class);
     private boolean available = true;
 
     private <T> BlockCapabilityCache<T, Direction> cache(BlockCapability<T, Direction> capability, Direction side) {
@@ -47,14 +55,28 @@ public final class TransportBlockEntity extends BlockEntity implements MenuProvi
                 () -> TransportNetworks.capabilityChanged(this));
     }
 
+    private record Wrapped(Object raw, Object legacy) {}
+
+    @SuppressWarnings("unchecked")
     Object endpointCapability(Direction side) {
-        return capabilities
+        Object raw = capabilities
                 .computeIfAbsent(side, direction -> switch (kind()) {
-                    case ENERGY -> cache(Capabilities.EnergyStorage.BLOCK, direction);
-                    case FLUID -> cache(Capabilities.FluidHandler.BLOCK, direction);
-                    case ITEM -> cache(Capabilities.ItemHandler.BLOCK, direction);
+                    case ENERGY -> cache(Capabilities.Energy.BLOCK, direction);
+                    case FLUID -> cache(Capabilities.Fluid.BLOCK, direction);
+                    case ITEM -> cache(Capabilities.Item.BLOCK, direction);
                 })
                 .getCapability();
+        if (raw == null) return null;
+        Wrapped last = wrapped.get(side);
+        if (last != null && last.raw() == raw) return last.legacy();
+        Object legacy =
+                switch (kind()) {
+                    case ENERGY -> HandlerBridge.legacyEnergy((EnergyHandler) raw);
+                    case FLUID -> HandlerBridge.legacyFluid((ResourceHandler<FluidResource>) raw);
+                    case ITEM -> HandlerBridge.legacyItem((ResourceHandler<ItemResource>) raw);
+                };
+        wrapped.put(side, new Wrapped(raw, legacy));
+        return legacy;
     }
 
     public final TransportSideConfig[] sides = new TransportSideConfig[6];
@@ -185,7 +207,7 @@ public final class TransportBlockEntity extends BlockEntity implements MenuProvi
     }
 
     public void refreshConnections() {
-        if (level == null || level.isClientSide || isRemoved()) return;
+        if (level == null || level.isClientSide() || isRemoved()) return;
         connectionsDirty = false;
         BlockState old = getBlockState(), state = old;
         boolean endpoint = false;
@@ -217,7 +239,8 @@ public final class TransportBlockEntity extends BlockEntity implements MenuProvi
         connectionsDirty = true;
         wake();
         capabilities.clear();
-        if (level != null && !level.isClientSide) {
+        wrapped.clear();
+        if (level != null && !level.isClientSide()) {
             TransportNetworks.invalidate(level, worldPosition);
             level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
         }
@@ -240,8 +263,15 @@ public final class TransportBlockEntity extends BlockEntity implements MenuProvi
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null && !pendingItem.isEmpty())
+            Containers.dropItemStack(level, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, pendingItem);
+    }
+
+    @Override
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putIntArray("sides", modes);
         tag.putInt("channel", channel);
         var configs = new ListTag();
@@ -251,36 +281,36 @@ public final class TransportBlockEntity extends BlockEntity implements MenuProvi
         tag.putInt("redstone", redstone);
         tag.putInt("cursor", cursor);
         tag.putInt("sourceCursor", sourceCursor);
-        if (!filter.isEmpty()) tag.put("filter", filter.save(registries));
-        if (!pendingItem.isEmpty()) tag.put("item", pendingItem.save(registries));
-        if (!pendingFluid.isEmpty()) tag.put("fluid", pendingFluid.save(registries));
+        if (!filter.isEmpty()) tag.put("filter", TagIo.save(filter, registries));
+        if (!pendingItem.isEmpty()) tag.put("item", TagIo.save(pendingItem, registries));
+        if (!pendingFluid.isEmpty()) tag.put("fluid", TagIo.save(pendingFluid, registries));
         tag.putString("lock", BuiltInRegistries.FLUID.getKey(lock).toString());
         tag.putInt("energy", pendingEnergy);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
         Arrays.fill(modes, INSERT);
-        int[] saved = tag.getIntArray("sides");
+        int[] saved = tag.getIntArray("sides").orElse(new int[0]);
         for (int i = 0; i < Math.min(6, saved.length); i++) modes[i] = Math.clamp(saved[i], 0, 2);
-        channel = tag.contains("channel") ? Math.clamp(tag.getInt("channel"), -1, 15) : -1;
-        var configs = tag.getList("side_config", 10);
+        channel = tag.contains("channel") ? Math.clamp(tag.getIntOr("channel", 0), -1, 15) : -1;
+        var configs = tag.getListOrEmpty("side_config");
         for (int i = 0; i < 6; i++)
             sides[i] = i < configs.size()
-                    ? TransportSideConfig.load(configs.getCompound(i), registries)
+                    ? TransportSideConfig.load(configs.getCompoundOrEmpty(i), registries)
                     : new TransportSideConfig();
         wake();
-        roundRobin = tag.getBoolean("roundRobin");
-        redstone = Math.clamp(tag.getInt("redstone"), 0, 2);
-        cursor = Math.max(0, tag.getInt("cursor"));
-        sourceCursor = Math.max(0, tag.getInt("sourceCursor"));
-        filter = ItemStack.parseOptional(registries, tag.getCompound("filter"));
-        pendingItem = ItemStack.parseOptional(registries, tag.getCompound("item"));
-        pendingFluid = FluidStack.parseOptional(registries, tag.getCompound("fluid"));
-        ResourceLocation key = ResourceLocation.tryParse(tag.getString("lock"));
-        lock = key == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(key);
-        pendingEnergy = Math.clamp(tag.getInt("energy"), 0, 5000);
+        roundRobin = tag.getBooleanOr("roundRobin", false);
+        redstone = Math.clamp(tag.getIntOr("redstone", 0), 0, 2);
+        cursor = Math.max(0, tag.getIntOr("cursor", 0));
+        sourceCursor = Math.max(0, tag.getIntOr("sourceCursor", 0));
+        filter = TagIo.item(registries, tag.getCompoundOrEmpty("filter"));
+        pendingItem = TagIo.item(registries, tag.getCompoundOrEmpty("item"));
+        pendingFluid = TagIo.fluid(registries, tag.getCompoundOrEmpty("fluid"));
+        Identifier key = Identifier.tryParse(tag.getStringOr("lock", ""));
+        lock = key == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(key);
+        pendingEnergy = Math.clamp(tag.getIntOr("energy", 0), 0, 5000);
     }
 
     @Override

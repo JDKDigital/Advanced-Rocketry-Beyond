@@ -8,20 +8,20 @@ import java.util.Map;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 public final class Multiblocks {
     private Multiblocks() {}
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(Main.MODID, path);
     }
 
-    public static Multiblock get(RegistryAccess registries, ResourceLocation id) {
-        return registries.registryOrThrow(DataRegistries.MULTIBLOCK).get(id);
+    public static Multiblock get(RegistryAccess registries, Identifier id) {
+        return registries.lookupOrThrow(DataRegistries.MULTIBLOCK).getValue(id);
     }
 
     public static Multiblock get(Level level, String path) {
@@ -34,25 +34,25 @@ public final class Multiblocks {
         return multiblock;
     }
 
-    public static List<ResourceLocation> ids(RegistryAccess registries) {
-        return registries.registryOrThrow(DataRegistries.MULTIBLOCK).entrySet().stream()
+    public static List<Identifier> ids(RegistryAccess registries) {
+        return registries.lookupOrThrow(DataRegistries.MULTIBLOCK).entrySet().stream()
                 .sorted(Comparator.comparingInt((Map.Entry<ResourceKey<Multiblock>, Multiblock> entry) ->
                                 entry.getValue().order())
-                        .thenComparing(entry -> entry.getKey().location()))
-                .map(entry -> entry.getKey().location())
+                        .thenComparing(entry -> entry.getKey().identifier()))
+                .map(entry -> entry.getKey().identifier())
                 .toList();
     }
 
-    public static Component title(ResourceLocation id) {
+    public static Component title(Identifier id) {
         return BuiltInRegistries.BLOCK
                 .getOptional(id)
                 .map(Block::getName)
                 .orElseGet(() -> Component.literal(id.toString()));
     }
 
-    public static ResourceLocation forController(RegistryAccess registries, Block block) {
-        for (var entry : registries.registryOrThrow(DataRegistries.MULTIBLOCK).entrySet())
-            if (entry.getValue().controller() == block) return entry.getKey().location();
+    public static Identifier forController(RegistryAccess registries, Block block) {
+        for (var entry : registries.lookupOrThrow(DataRegistries.MULTIBLOCK).entrySet())
+            if (entry.getValue().controller() == block) return entry.getKey().identifier();
         return null;
     }
 }

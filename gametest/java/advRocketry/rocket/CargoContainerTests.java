@@ -1,20 +1,19 @@
 package advRocketry.rocket;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.HandlerBridge;
+import advRocketry.util.TagIo;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class CargoContainerTests {
     @GameTest(template = "empty")
     public static void fluidCargoContainersPersistAndMenusOpenBeforeChunks(GameTestHelper helper) {
@@ -25,7 +24,7 @@ public final class CargoContainerTests {
             BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
             level.setBlock(pos, block.defaultBlockState(), 3);
             var port = (RocketCargoPortBlockEntity) level.getBlockEntity(pos);
-            var items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
+            var items = HandlerBridge.itemAt(level, pos, Direction.UP);
             helper.assertTrue(items != null && items.getSlots() == 2, "Missing fluid cargo container capability");
             helper.assertTrue(port.tank.getCapacity() == 16000, "Fluid cargo hatch lost original capacity");
             helper.assertTrue(
@@ -48,7 +47,7 @@ public final class CargoContainerTests {
             var saved = port.saveWithFullMetadata(level.registryAccess());
             level.removeBlockEntity(pos);
             var restored = new RocketCargoPortBlockEntity(pos, block.defaultBlockState());
-            restored.loadWithComponents(saved, level.registryAccess());
+            TagIo.load(restored, saved, level.registryAccess());
             level.setBlockEntity(restored);
             restored.tick();
             helper.assertTrue(restored.tank.getFluidAmount() == 1000, "Blocked output changed after reload");

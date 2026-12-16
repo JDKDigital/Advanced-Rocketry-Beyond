@@ -7,25 +7,29 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 /** Datapack-controlled materials and cost for preserving and sealing one armor stack. */
-public record ArmorSealingRecipe(ArmorItem.Type armorType, List<SizedIngredient> materials, int ticks, int energy)
+public record ArmorSealingRecipe(ArmorType armorType, List<SizedIngredient> materials, int ticks, int energy)
         implements Recipe<SingleRecipeInput> {
     public static final MapCodec<ArmorSealingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                    ArmorItem.Type.CODEC.fieldOf("armor_type").forGetter(ArmorSealingRecipe::armorType),
-                    SizedIngredient.FLAT_CODEC
+                    ArmorType.CODEC.fieldOf("armor_type").forGetter(ArmorSealingRecipe::armorType),
+                    SizedIngredient.NESTED_CODEC
                             .listOf(0, 32)
                             .fieldOf("materials")
                             .forGetter(ArmorSealingRecipe::materials),
@@ -38,36 +42,38 @@ public record ArmorSealingRecipe(ArmorItem.Type armorType, List<SizedIngredient>
     }
 
     public static ArmorSealingRecipe find(Level level, ItemStack armor) {
-        return level.getRecipeManager()
-                .getRecipeFor(ProcessingRegistry.SEALING_TYPE.get(), new SingleRecipeInput(armor), level)
-                .map(holder -> holder.value())
-                .orElse(null);
+        SingleRecipeInput input = new SingleRecipeInput(armor);
+        for (var holder : ProcessingRecipes.all(level, ProcessingRegistry.SEALING_TYPE.get()))
+            if (holder.value().matches(input, level)) return holder.value();
+        return null;
     }
 
     @Override
     public boolean matches(SingleRecipeInput input, Level level) {
         ItemStack armor = input.item();
-        return armor.getItem() instanceof ArmorItem item
-                && item.getType() == armorType
-                && !(item instanceof SpaceSuitItem)
+        Equippable equippable = armor.get(DataComponents.EQUIPPABLE);
+        return isArmor(armor)
+                && equippable.slot() == armorType.getSlot()
+                && !(armor.getItem() instanceof SpaceSuitItem)
                 && !SpaceBreathing.sealed(level, armor);
     }
 
-    @Override
-    public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider registries) {
-        ItemStack output = input.item().copyWithCount(1);
-        output.enchant(registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(SpaceBreathing.KEY), 1);
-        return output;
+    public static boolean isArmor(ItemStack stack) {
+        if (stack.get(DataComponents.EQUIPPABLE) == null) return false;
+        return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
+                .anyMatch(entry -> entry.attribute().is(Attributes.ARMOR)
+                        || entry.attribute().is(Attributes.ARMOR_TOUGHNESS));
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
+    public ItemStack assemble(SingleRecipeInput input) {
         return ItemStack.EMPTY;
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return false;
+    public ItemStack sealed(HolderLookup.Provider registries, ItemStack armor) {
+        ItemStack output = armor.copyWithCount(1);
+        output.enchant(registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(SpaceBreathing.KEY), 1);
+        return output;
     }
 
     @Override
@@ -76,27 +82,36 @@ public record ArmorSealingRecipe(ArmorItem.Type armorType, List<SizedIngredient>
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return ProcessingRegistry.RECIPE_BOOK_CATEGORY.get();
+    }
+
+    @Override
+    public RecipeType<ArmorSealingRecipe> getType() {
         return ProcessingRegistry.SEALING_TYPE.get();
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<ArmorSealingRecipe> getSerializer() {
         return ProcessingRegistry.SEALING_SERIALIZER.get();
     }
 
-    public static final class Serializer implements RecipeSerializer<ArmorSealingRecipe> {
-        private static final StreamCodec<RegistryFriendlyByteBuf, ArmorSealingRecipe> STREAM =
-                ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
-
-        @Override
-        public MapCodec<ArmorSealingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ArmorSealingRecipe> streamCodec() {
-            return STREAM;
-        }
+    public static RecipeSerializer<ArmorSealingRecipe> serializer() {
+        return new RecipeSerializer<>(CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC.codec()));
     }
 }

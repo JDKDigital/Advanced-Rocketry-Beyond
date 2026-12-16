@@ -1,34 +1,30 @@
 package advRocketry.client.model;
 
+import com.mojang.math.Quadrant;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockElementFace;
-import net.minecraft.client.renderer.block.model.BlockFaceUV;
-import net.minecraft.client.renderer.block.model.FaceBakery;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.ModelState;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.cuboid.CuboidFace;
+import net.minecraft.client.resources.model.cuboid.FaceBakery;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.RenderTypeGroup;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
-public final class ConnectedBakedModel implements IDynamicBakedModel {
-    private static final ModelProperty<byte[]> VARIANTS = new ModelProperty<>();
+public final class ConnectedBakedModel implements DynamicBlockStateModel {
     private static final Direction[] RIGHT = new Direction[6];
     private static final Direction[] DOWN = new Direction[6];
 
@@ -42,31 +38,28 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
     }
 
     private final BakedQuad[][][] quads;
-    private final TextureAtlasSprite particle;
-    private final ItemTransforms transforms;
+    private final Material.Baked particle;
     private final boolean ambientOcclusion;
-    private final boolean blockLight;
-    private final RenderTypeGroup renderTypes;
-    private final Set<ResourceLocation> connectWith;
+    private final Set<Identifier> connectWith;
     private final boolean insetTop;
+    private final int materialFlags;
 
     ConnectedBakedModel(
             BakedQuad[][][] quads,
-            TextureAtlasSprite particle,
-            ItemTransforms transforms,
+            Material.Baked particle,
             boolean ambientOcclusion,
-            boolean blockLight,
-            RenderTypeGroup renderTypes,
-            Set<ResourceLocation> connectWith,
+            Set<Identifier> connectWith,
             boolean insetTop) {
         this.insetTop = insetTop;
         this.quads = quads;
         this.particle = particle;
-        this.transforms = transforms;
         this.ambientOcclusion = ambientOcclusion;
-        this.blockLight = blockLight;
-        this.renderTypes = renderTypes;
         this.connectWith = connectWith;
+        int flags = 0;
+        for (BakedQuad[][] face : quads)
+            for (BakedQuad[] quadrant : face)
+                for (BakedQuad quad : quadrant) flags |= quad.materialInfo().flags();
+        this.materialFlags = flags;
     }
 
     private static void axes(Direction face, Direction right, Direction down) {
@@ -74,8 +67,7 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
         DOWN[face.ordinal()] = down;
     }
 
-    static BakedQuad[][][] bake(TextureAtlasSprite[] sprites, ModelState state, int tint, float height) {
-        FaceBakery bakery = new FaceBakery();
+    static BakedQuad[][][] bake(ModelBaker baker, Material.Baked[] sprites, int tint, float height) {
         BakedQuad[][][] result = new BakedQuad[6][4][sprites.length];
         for (Direction face : Direction.values())
             for (int quadrant = 0; quadrant < 4; quadrant++) {
@@ -83,29 +75,32 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
                 Vector3f[] box = box(face, u0, v0, u1, v1);
                 box[0].y *= height / 16;
                 box[1].y *= height / 16;
+                CuboidFace.UVs uvs = new CuboidFace.UVs(
+                        u0,
+                        face.getAxis().isHorizontal() ? v0 * height / 16 : v0,
+                        u1,
+                        face.getAxis().isHorizontal() ? v1 * height / 16 : v1);
                 for (int variant = 0; variant < sprites.length; variant++)
-                    result[face.ordinal()][quadrant][variant] = bakery.bakeQuad(
+                    result[face.ordinal()][quadrant][variant] = FaceBakery.bakeQuad(
+                            baker,
                             box[0],
                             box[1],
-                            new BlockElementFace(
-                                    face,
-                                    tint,
-                                    "",
-                                    new BlockFaceUV(
-                                            new float[] {
-                                                u0,
-                                                face.getAxis().isHorizontal() ? v0 * height / 16 : v0,
-                                                u1,
-                                                face.getAxis().isHorizontal() ? v1 * height / 16 : v1
-                                            },
-                                            0)),
+                            new CuboidFace(face, tint, "", uvs, Quadrant.R0),
                             sprites[variant],
                             face,
-                            state,
+                            BlockModelRotation.IDENTITY,
                             null,
-                            true);
+                            true,
+                            0);
             }
         return result;
+    }
+
+    static List<BakedQuad> itemQuads(BakedQuad[][][] quads) {
+        List<BakedQuad> itemQuads = new ArrayList<>(24);
+        for (Direction face : Direction.values())
+            for (int quadrant = 0; quadrant < 4; quadrant++) itemQuads.add(quads[face.ordinal()][quadrant][0]);
+        return itemQuads;
     }
 
     private static Vector3f[] box(Direction face, float u0, float v0, float u1, float v1) {
@@ -119,8 +114,7 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
         };
     }
 
-    @Override
-    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
+    private byte[] variants(BlockAndTintGetter level, BlockPos pos, BlockState state) {
         byte[] variants = new byte[24];
         for (Direction face : Direction.values()) {
             Direction right = RIGHT[face.ordinal()], down = DOWN[face.ordinal()];
@@ -133,7 +127,7 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
                 variants[face.ordinal() * 4 + quadrant] = (byte) (!h && !v ? 0 : h && !v ? 1 : !h ? 2 : d ? 4 : 3);
             }
         }
-        return modelData.derive().with(VARIANTS, variants).build();
+        return variants;
     }
 
     private boolean connects(BlockAndTintGetter level, BlockPos pos, BlockState state, Direction face, BlockPos other) {
@@ -146,66 +140,60 @@ public final class ConnectedBakedModel implements IDynamicBakedModel {
                         || connectWith.contains(BuiltInRegistries.BLOCK.getKey(other.getBlock())));
     }
 
+    private record GeometryKey(ByteBuffer variants, ConnectedBakedModel model) {}
+
     @Override
-    public List<BakedQuad> getQuads(
-            BlockState state, Direction side, RandomSource random, ModelData data, RenderType type) {
-        if (insetTop && side == Direction.UP) return List.of();
-        if (side == null) {
-            if (state == null) {
-                List<BakedQuad> itemQuads = new ArrayList<>(24);
-                for (Direction face : Direction.values())
-                    for (int quadrant = 0; quadrant < 4; quadrant++) itemQuads.add(quads[face.ordinal()][quadrant][0]);
-                return itemQuads;
-            }
-            if (!insetTop) return List.of();
-            side = Direction.UP;
+    public @Nullable Object createGeometryKey(
+            BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
+        return new GeometryKey(ByteBuffer.wrap(variants(level, pos, state)), this);
+    }
+
+    @Override
+    public void collectParts(
+            BlockAndTintGetter level,
+            BlockPos pos,
+            BlockState state,
+            RandomSource random,
+            List<BlockStateModelPart> parts) {
+        byte[] variants = variants(level, pos, state);
+        List<List<BakedQuad>> bySide = new ArrayList<>(7);
+        for (int i = 0; i < 7; i++) bySide.add(List.of());
+        for (Direction side : Direction.values()) {
+            if (insetTop && side == Direction.UP) continue;
+            List<BakedQuad> result = new ArrayList<>(4);
+            for (int quadrant = 0; quadrant < 4; quadrant++)
+                result.add(quads[side.ordinal()][quadrant][variants[side.ordinal() * 4 + quadrant]]);
+            bySide.set(side.ordinal(), result);
         }
-        byte[] variants = data.get(VARIANTS);
-        List<BakedQuad> result = new ArrayList<>(4);
-        for (int quadrant = 0; quadrant < 4; quadrant++)
-            result.add(quads[side.ordinal()][quadrant][variants == null ? 0 : variants[side.ordinal() * 4 + quadrant]]);
-        return result;
+        if (insetTop) {
+            List<BakedQuad> top = new ArrayList<>(4);
+            for (int quadrant = 0; quadrant < 4; quadrant++)
+                top.add(quads[Direction.UP.ordinal()][quadrant][variants[Direction.UP.ordinal() * 4 + quadrant]]);
+            bySide.set(6, top);
+        }
+        parts.add(new Part(bySide, ambientOcclusion, particle, materialFlags));
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-        return renderTypes.isEmpty()
-                ? ChunkRenderTypeSet.of(RenderType.solid())
-                : ChunkRenderTypeSet.of(renderTypes.block());
-    }
-
-    @Override
-    public boolean useAmbientOcclusion() {
-        return ambientOcclusion;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return blockLight;
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
-    public TextureAtlasSprite getParticleIcon() {
+    public Material.Baked particleMaterial() {
         return particle;
     }
 
     @Override
-    public ItemTransforms getTransforms() {
-        return transforms;
+    @BakedQuad.MaterialFlags
+    public int materialFlags() {
+        return materialFlags;
     }
 
-    @Override
-    public ItemOverrides getOverrides() {
-        return ItemOverrides.EMPTY;
+    private record Part(
+            List<List<BakedQuad>> bySide,
+            boolean useAmbientOcclusion,
+            Material.Baked particleMaterial,
+            @BakedQuad.MaterialFlags int materialFlags)
+            implements BlockStateModelPart {
+        @Override
+        public List<BakedQuad> getQuads(@Nullable Direction direction) {
+            return bySide.get(direction == null ? 6 : direction.ordinal());
+        }
     }
 }

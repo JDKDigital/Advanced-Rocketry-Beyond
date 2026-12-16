@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "tag": "c:plates/iron"
-    },
-    "x": {
-      "tag": "c:rods/iron"
-    }
+    "p": "#c:plates/iron",
+    "x": "#c:rods/iron"
   },
   "pattern": [
     "xpx",

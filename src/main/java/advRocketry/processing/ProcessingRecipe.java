@@ -10,17 +10,19 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +34,7 @@ public record ProcessingRecipe(
         List<SizedIngredient> catalysts,
         List<SizedFluidIngredient> fluidInputs,
         List<ProcessingOutput> outputs,
-        List<FluidStack> fluidOutputs,
+        List<FluidStackTemplate> fluidTemplates,
         List<WeightedOutput> weightedOutputs,
         int rolls)
         implements Recipe<ProcessingInput> {
@@ -45,15 +47,15 @@ public record ProcessingRecipe(
                                     Codec.intRange(0, Integer.MAX_VALUE)
                                             .fieldOf("energy")
                                             .forGetter(ProcessingRecipe::energy),
-                                    SizedIngredient.FLAT_CODEC
+                                    SizedIngredient.NESTED_CODEC
                                             .listOf()
                                             .optionalFieldOf("inputs", List.of())
                                             .forGetter(ProcessingRecipe::inputs),
-                                    SizedIngredient.FLAT_CODEC
+                                    SizedIngredient.NESTED_CODEC
                                             .listOf()
                                             .optionalFieldOf("catalysts", List.of())
                                             .forGetter(ProcessingRecipe::catalysts),
-                                    SizedFluidIngredient.FLAT_CODEC
+                                    SizedFluidIngredient.CODEC
                                             .listOf()
                                             .optionalFieldOf("fluid_inputs", List.of())
                                             .forGetter(ProcessingRecipe::fluidInputs),
@@ -61,10 +63,10 @@ public record ProcessingRecipe(
                                             .listOf(0, 256)
                                             .optionalFieldOf("outputs", List.of())
                                             .forGetter(ProcessingRecipe::outputs),
-                                    FluidStack.CODEC
+                                    FluidStackTemplate.CODEC
                                             .listOf()
                                             .optionalFieldOf("fluid_outputs", List.of())
-                                            .forGetter(ProcessingRecipe::fluidOutputs),
+                                            .forGetter(ProcessingRecipe::fluidTemplates),
                                     WeightedOutput.CODEC
                                             .listOf(0, 256)
                                             .optionalFieldOf("weighted_outputs", List.of())
@@ -155,8 +157,11 @@ public record ProcessingRecipe(
                 }
             }
         }
-        return new Rolled(
-                List.copyOf(items), fluidOutputs.stream().map(FluidStack::copy).toList());
+        return new Rolled(List.copyOf(items), fluidOutputs());
+    }
+
+    public List<FluidStack> fluidOutputs() {
+        return fluidTemplates.stream().map(FluidStackTemplate::create).toList();
     }
 
     public List<WeightedOutput> weightedPool() {
@@ -170,7 +175,7 @@ public record ProcessingRecipe(
                 && (rolls == 0 || !weightedPool().isEmpty());
     }
 
-    public static boolean enabled(ResourceLocation id) {
+    public static boolean enabled(Identifier id) {
         return AdvancedRocketryConfig.sawmillVanillaWood() || !id.getPath().startsWith("processing/planks_");
     }
 
@@ -213,7 +218,7 @@ public record ProcessingRecipe(
         int bestIngredients = -1;
         int bestItems = -1;
         for (RecipeHolder<ProcessingRecipe> holder : recipes) {
-            if (!enabled(holder.id()) || !holder.value().matches(input, level)) continue;
+            if (!enabled(holder.id().identifier()) || !holder.value().matches(input, level)) continue;
             ProcessingRecipe recipe = holder.value();
             int ingredients = recipe.inputs.size() + recipe.catalysts.size() + recipe.fluidInputs.size();
             int items = 0;
@@ -241,18 +246,8 @@ public record ProcessingRecipe(
     }
 
     @Override
-    public ItemStack assemble(ProcessingInput input, HolderLookup.Provider registries) {
-        return getResultItem(registries).copy();
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return false;
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return outputs.isEmpty() ? ItemStack.EMPTY : outputs.getFirst().stack();
+    public ItemStack assemble(ProcessingInput input) {
+        return outputs.isEmpty() ? ItemStack.EMPTY : outputs.getFirst().stack().copy();
     }
 
     @Override
@@ -261,12 +256,32 @@ public record ProcessingRecipe(
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return ProcessingRegistry.RECIPE_BOOK_CATEGORY.get();
+    }
+
+    @Override
+    public RecipeSerializer<ProcessingRecipe> getSerializer() {
         return ProcessingRegistry.SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<ProcessingRecipe> getType() {
         return ProcessingRegistry.RECIPE_TYPE.get();
     }
 }

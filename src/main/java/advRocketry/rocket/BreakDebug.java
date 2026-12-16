@@ -14,14 +14,14 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 public final class BreakDebug {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final List<Pending> PENDING = new ArrayList<>();
-    private static BlockEvent.BreakEvent current;
+    private static BreakBlockEvent current;
     private static boolean currentCanceled;
     private static EventPriority currentPriority;
     static boolean assemblyCheck;
@@ -32,8 +32,7 @@ public final class BreakDebug {
 
     public static void register() {
         for (EventPriority priority : EventPriority.values())
-            NeoForge.EVENT_BUS.addListener(
-                    priority, true, BlockEvent.BreakEvent.class, event -> breakStage(priority, event));
+            NeoForge.EVENT_BUS.addListener(priority, true, BreakBlockEvent.class, event -> breakStage(priority, event));
         NeoForge.EVENT_BUS.addListener(
                 EventPriority.HIGHEST,
                 true,
@@ -59,11 +58,11 @@ public final class BreakDebug {
     }
 
     private static String describe(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        return player.getGameProfile().getName()
+        return player.getGameProfile().name()
                 + " mode=" + player.gameMode.getGameModeForPlayer().getName()
                 + " mayBuild=" + player.mayBuild()
                 + " mayInteract=" + level.mayInteract(player, pos)
-                + " reach=" + player.canInteractWithBlock(pos, 1.0)
+                + " reach=" + player.isWithinBlockInteractionRange(pos, 1.0)
                 + " dist=" + String.format("%.2f", Math.sqrt(player.distanceToSqr(pos.getCenter())))
                 + " onGround=" + player.onGround()
                 + " vehicle="
@@ -72,7 +71,7 @@ public final class BreakDebug {
                         : player.getVehicle().getType().toShortString());
     }
 
-    private static void breakStage(EventPriority priority, BlockEvent.BreakEvent event) {
+    private static void breakStage(EventPriority priority, BreakBlockEvent event) {
         if (!enabled()
                 || !(event.getLevel() instanceof ServerLevel level)
                 || !(event.getPlayer() instanceof ServerPlayer player)
@@ -84,7 +83,7 @@ public final class BreakDebug {
             LOGGER.info(
                     "[AR debug] {} start {} {} state={} canceled={} player: {}",
                     assemblyCheck ? "assembly permission check" : "break",
-                    level.dimension().location(),
+                    level.dimension().identifier(),
                     event.getPos().toShortString(),
                     event.getState(),
                     event.isCanceled(),
@@ -106,7 +105,7 @@ public final class BreakDebug {
                         level,
                         event.getPos().immutable(),
                         event.getState(),
-                        player.getGameProfile().getName(),
+                        player.getGameProfile().name(),
                         event.isCanceled()));
             current = null;
         }
@@ -121,7 +120,7 @@ public final class BreakDebug {
         LOGGER.info(
                 "[AR debug] left click {} {} {} action={} canceled={} useBlock={} useItem={} state={} player: {}",
                 priority,
-                level.dimension().location(),
+                level.dimension().identifier(),
                 event.getPos().toShortString(),
                 event.getAction(),
                 event.isCanceled(),
@@ -139,7 +138,7 @@ public final class BreakDebug {
                     now.isAir() ? "removed" : now.equals(pending.original()) ? "still present" : "replaced with " + now;
             LOGGER.info(
                     "[AR debug] break check {} {} by {} (event canceled={}): block {} one tick later",
-                    pending.level().dimension().location(),
+                    pending.level().dimension().identifier(),
                     pending.pos().toShortString(),
                     pending.player(),
                     pending.canceled(),
@@ -157,7 +156,7 @@ public final class BreakDebug {
         }
         LOGGER.info(
                 "[AR debug] assembled rocket in {} origin={} size={}x{}x{} cells={} y={}..{} player={}",
-                level.dimension().location(),
+                level.dimension().identifier(),
                 origin.toShortString(),
                 structure.width,
                 structure.height,
@@ -165,6 +164,6 @@ public final class BreakDebug {
                 structure.cells.size(),
                 minY,
                 maxY,
-                player == null ? "none" : player.getGameProfile().getName());
+                player == null ? "none" : player.getGameProfile().name());
     }
 }

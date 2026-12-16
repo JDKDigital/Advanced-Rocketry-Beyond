@@ -1,6 +1,8 @@
 package advRocketry.processing;
 
 import advRocketry.util.ClientSync;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -11,14 +13,13 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** Consumes a recipe batch once, then preserves its remaining burn across saves and reloads. */
-public final class FuelGeneratorBlockEntity extends BlockEntity implements MenuProvider {
+public final class FuelGeneratorBlockEntity extends TagBlockEntity implements MenuProvider {
     public static final int CAPACITY = 1000000;
     public static final int TANK_CAPACITY = 16000;
     private int energy;
@@ -97,13 +98,13 @@ public final class FuelGeneratorBlockEntity extends BlockEntity implements MenuP
     }
 
     public void tick() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         clientSync.update(this, energy);
         if (burnTime == 0 && !tank.isEmpty()) {
             // Stable selection for overlapping datapack recipes. No cache survives a recipe reload.
-            var recipe = level.getRecipeManager().getAllRecipesFor(ProcessingRegistry.LIQUID_FUEL_TYPE.get()).stream()
+            var recipe = ProcessingRecipes.all(level, ProcessingRegistry.LIQUID_FUEL_TYPE.get()).stream()
                     .filter(holder -> holder.value().fuel().test(tank.getFluid()))
-                    .min(Comparator.comparing(holder -> holder.id()))
+                    .min(Comparator.comparing(holder -> holder.id().identifier()))
                     .orElse(null);
             if (recipe != null && energy <= CAPACITY - recipe.value().fePerTick()) {
                 var fuel = recipe.value();
@@ -134,24 +135,24 @@ public final class FuelGeneratorBlockEntity extends BlockEntity implements MenuP
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
         tag.putInt("energy", energy);
         tag.putInt("burn_time", burnTime);
         tag.putInt("burn_duration", burnDuration);
         tag.putInt("fe_per_tick", fePerTick);
-        tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
+        tag.put("tank", TagIo.save(tank, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
-        burnDuration = Math.clamp(tag.getInt("burn_duration"), 0, 1000000);
-        burnTime = Math.clamp(tag.getInt("burn_time"), 0, burnDuration);
-        fePerTick = Math.clamp(tag.getInt("fe_per_tick"), 0, CAPACITY);
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        energy = Math.clamp(tag.getIntOr("energy", 0), 0, CAPACITY);
+        burnDuration = Math.clamp(tag.getIntOr("burn_duration", 0), 0, 1000000);
+        burnTime = Math.clamp(tag.getIntOr("burn_time", 0), 0, burnDuration);
+        fePerTick = Math.clamp(tag.getIntOr("fe_per_tick", 0), 0, CAPACITY);
         if (fePerTick == 0) burnTime = 0;
-        tank.readFromNBT(registries, tag.getCompound("tank"));
+        TagIo.load(tank, registries, tag.getCompoundOrEmpty("tank"));
         if (tank.getFluidAmount() > TANK_CAPACITY) tank.getFluid().setAmount(TANK_CAPACITY);
     }
 

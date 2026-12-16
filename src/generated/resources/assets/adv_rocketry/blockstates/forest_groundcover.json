@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/forest_groundcover"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/forest_groundcover"
     }
   }

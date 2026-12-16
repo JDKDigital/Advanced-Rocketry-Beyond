@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:sand"
-    },
-    {
-      "item": "minecraft:gravel"
-    },
-    {
-      "item": "minecraft:water_bucket"
-    }
+    "minecraft:sand",
+    "minecraft:gravel",
+    "minecraft:water_bucket"
   ],
   "result": {
     "count": 16,

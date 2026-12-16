@@ -12,12 +12,12 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.WeakHashMap;
-import net.minecraft.ResourceLocationException;
+import net.minecraft.IdentifierException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
@@ -40,7 +40,7 @@ public final class TerraformBiomeLogic {
         return planet != null
                 && planet.id != GalaxyData.SPACE_ID
                 && planet.id != -1
-                && planet.dimension.equals(level.dimension().location())
+                && planet.dimension.equals(level.dimension().identifier())
                 && (planet.id > 0 || AdvancedRocketryConfig.allowTerraformNonAR());
     }
 
@@ -49,7 +49,7 @@ public final class TerraformBiomeLogic {
         ChunkPos pos = event.getChunk().getPos();
         level.getServer().execute(() -> {
             Planet planet = GalaxyData.get(level.getServer())
-                    .byDimension(level.dimension().location());
+                    .byDimension(level.dimension().identifier());
             if (planet == null && !AdvancedRocketryConfig.allowTerraformNonAR()
                     || planet != null && !eligible(planet, level)) return;
             LOADED.computeIfAbsent(level, ignored -> new HashSet<>()).add(pos);
@@ -100,7 +100,7 @@ public final class TerraformBiomeLogic {
         candidate.temperature = planet.temperature;
         try {
             GalaxyData.selectBiomes(candidate, new Random(PlanetSeeds.biomes(seed, planet.id) ^ density));
-        } catch (IllegalStateException | ResourceLocationException exception) {
+        } catch (IllegalStateException | IdentifierException exception) {
             return;
         }
         planet.terraformedBiomes.clear();
@@ -118,20 +118,20 @@ public final class TerraformBiomeLogic {
             if (!eligible(planet, level)
                     || planet.terraformedBiomes.isEmpty()
                     || level.players().isEmpty() && !PENDING.containsKey(level)) continue;
-            var registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+            var registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
             List<Holder<Biome>> targetBiomes = new ArrayList<>();
-            for (ResourceLocation id : planet.terraformedBiomes)
-                registry.getHolder(ResourceKey.create(Registries.BIOME, id)).ifPresent(targetBiomes::add);
+            for (Identifier id : planet.terraformedBiomes)
+                registry.get(ResourceKey.create(Registries.BIOME, id)).ifPresent(targetBiomes::add);
             if (targetBiomes.isEmpty()) continue;
             long seed =
-                    PlanetSeeds.planet(server.getWorldData().worldGenOptions().seed(), planet.id);
+                    PlanetSeeds.planet(server.getWorldGenSettings().options().seed(), planet.id);
             PlanetBiomeSource source = PlanetBiomeSource.forPlanet(targetBiomes, List.of(), seed, planet, registry);
             ArrayDeque<ChunkWork> pending = PENDING.get(level);
             int rate = AdvancedRocketryConfig.biomeUpdateSpeed();
             int processed = 0;
             for (; pending != null && processed < rate && !pending.isEmpty(); processed++) {
                 ChunkWork work = pending.removeFirst();
-                if (level.getChunkSource().getChunkNow(work.pos.x, work.pos.z) == null) {
+                if (level.getChunkSource().getChunkNow(work.pos.x(), work.pos.z()) == null) {
                     QUEUED.get(level).remove(work.pos);
                     continue;
                 }
@@ -149,11 +149,11 @@ public final class TerraformBiomeLogic {
             for (int attempt = processed; attempt < rate; attempt++) {
                 ServerPlayer player =
                         level.players().get(attempt % level.players().size());
-                int chunkX = (player.getBlockX() >> 4) + level.random.nextInt(17) - 8;
-                int chunkZ = (player.getBlockZ() >> 4) + level.random.nextInt(17) - 8;
+                int chunkX = (player.getBlockX() >> 4) + level.getRandom().nextInt(17) - 8;
+                int chunkZ = (player.getBlockZ() >> 4) + level.getRandom().nextInt(17) - 8;
                 if (level.getChunkSource().getChunkNow(chunkX, chunkZ) == null) continue;
-                int x = chunkX * 16 + level.random.nextInt(4) * 4;
-                int z = chunkZ * 16 + level.random.nextInt(4) * 4;
+                int x = chunkX * 16 + level.getRandom().nextInt(4) * 4;
+                int z = chunkZ * 16 + level.getRandom().nextInt(4) * 4;
                 changeCell(level, source, x, z);
             }
         }
@@ -162,7 +162,7 @@ public final class TerraformBiomeLogic {
     static void changeCell(ServerLevel level, PlanetBiomeSource source, int x, int z) {
         var sampler = level.getChunkSource().randomState().sampler();
         var chunk = level.getChunk(x >> 4, z >> 4);
-        int min = level.getMinBuildHeight() >> 2, max = level.getMaxBuildHeight() >> 2;
+        int min = level.getMinY() >> 2, max = (level.getMaxY() + 1) >> 2;
         for (int y = min; y < max; ) {
             Holder<Biome> target = source.getNoiseBiome(x >> 2, y, z >> 2, sampler);
             int end = y + 1;

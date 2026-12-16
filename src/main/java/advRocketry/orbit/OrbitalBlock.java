@@ -6,6 +6,7 @@ package advRocketry.orbit;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.util.MachineChunkLoading;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -89,10 +90,8 @@ public class OrbitalBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return getRenderShape(state) == RenderShape.INVISIBLE
-                ? Shapes.empty()
-                : super.getOcclusionShape(state, level, pos);
+    protected VoxelShape getOcclusionShape(BlockState state) {
+        return getRenderShape(state) == RenderShape.INVISIBLE ? Shapes.empty() : super.getOcclusionShape(state);
     }
 
     @Override
@@ -101,7 +100,7 @@ public class OrbitalBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof OrbitalBlockEntity controller
                 ? StationMotionLogic.comparatorSignal(controller)
                 : 0;
@@ -124,7 +123,7 @@ public class OrbitalBlock extends Block implements EntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
         if (type != OrbitalRegistry.BLOCK_ENTITY.get()) return null;
-        return level.isClientSide
+        return level.isClientSide()
                 ? (world, pos, blockState, entity) -> ((OrbitalBlockEntity) entity).tickClient()
                 : (world, pos, blockState, entity) -> ((OrbitalBlockEntity) entity).tick();
     }
@@ -134,24 +133,11 @@ public class OrbitalBlock extends Block implements EntityBlock {
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof OrbitalBlockEntity entity) open(entity, serverPlayer);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     public static void open(OrbitalBlockEntity entity, ServerPlayer player) {
         player.openMenu(entity, buffer -> OrbitalMenu.writeOpeningData(buffer, entity));
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
-        if (state.getBlock() != replacement.getBlock()
-                && level.getBlockEntity(pos) instanceof OrbitalBlockEntity entity) {
-            if (!level.isClientSide) cleanup(entity);
-            for (int slot = 0; slot < entity.inventory.getSlots(); slot++)
-                popResource(level, pos, entity.inventory.storedStackInSlot(slot));
-            for (int slot = 0; slot < entity.artifacts.getSlots(); slot++)
-                popResource(level, pos, entity.artifacts.getStackInSlot(slot));
-        }
-        super.onRemove(state, level, pos, replacement, moved);
     }
 
     public static void cleanup(OrbitalBlockEntity entity) {

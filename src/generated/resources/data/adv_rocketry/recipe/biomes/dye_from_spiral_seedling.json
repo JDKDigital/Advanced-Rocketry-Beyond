@@ -2,12 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "adv_rocketry:spiral_seedling"
-    }
+    "adv_rocketry:spiral_seedling"
   ],
   "result": {
-    "count": 1,
     "id": "minecraft:cyan_dye"
   }
 }

@@ -2,18 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "s": {
-      "tag": "c:plates/steel"
-    },
-    "x": {
-      "tag": "minecraft:wool"
-    }
+    "s": "#c:plates/steel",
+    "x": "#minecraft:wool"
   },
   "pattern": [
     "xsx"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:seat"
   }
 }

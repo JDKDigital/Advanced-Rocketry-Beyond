@@ -1,6 +1,19 @@
 {
   "variants": {
-    "": {
+    "assembled=false,waterlogged=false": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/solar_panel"
+    },
+    "assembled=false,waterlogged=true": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/solar_panel"
+    },
+    "assembled=true,waterlogged=false": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/solar_panel"
+    },
+    "assembled=true,waterlogged=true": {
+      "type": "adv_rocketry:connected",
       "model": "adv_rocketry:block/solar_panel"
     }
   }

@@ -1,27 +1,29 @@
 {
-  "carvers": {
-    "air": "minecraft:cave"
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": {
+          "sound_id": "minecraft:block.amethyst_block.chime"
+        },
+        "tick_chance": 8.0E-4
+      },
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:visual/fog_color": "#9fb8ff",
+    "minecraft:visual/sky_color": "#9fb8ff",
+    "minecraft:visual/water_fog_color": "#050533"
   },
+  "carvers": "minecraft:cave",
   "downfall": 0.2,
   "effects": {
-    "additions_sound": {
-      "sound": {
-        "sound_id": "minecraft:block.amethyst_block.chime"
-      },
-      "tick_chance": 8.0E-4
-    },
-    "fog_color": 10467583,
-    "foliage_color": 10994670,
-    "grass_color": 10798573,
-    "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
-      "sound": "minecraft:ambient.cave",
-      "tick_delay": 6000
-    },
-    "sky_color": 10467583,
-    "water_color": 4159204,
-    "water_fog_color": 329011
+    "foliage_color": "#a7c3ee",
+    "grass_color": "#a4c5ed",
+    "water_color": "#3f76e4"
   },
   "features": [
     [],

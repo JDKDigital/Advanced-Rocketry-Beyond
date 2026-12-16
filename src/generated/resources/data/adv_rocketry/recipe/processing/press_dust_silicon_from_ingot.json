@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/silicon"
+      "ingredient": "#c:ingots/silicon"
     }
   ],
   "machine": "plate_press",

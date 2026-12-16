@@ -2,24 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:block_structure_block"
-    },
-    "c": {
-      "item": "minecraft:heavy_weighted_pressure_plate"
-    },
-    "f": {
-      "tag": "c:fans/steel"
-    },
-    "i": {
-      "item": "adv_rocketry:user_interface"
-    },
-    "p": {
-      "tag": "c:plates/steel"
-    },
-    "t": {
-      "item": "adv_rocketry:fuel_tank"
-    }
+    "b": "adv_rocketry:block_structure_block",
+    "c": "minecraft:heavy_weighted_pressure_plate",
+    "f": "#c:fans/steel",
+    "i": "adv_rocketry:user_interface",
+    "p": "#c:plates/steel",
+    "t": "adv_rocketry:fuel_tank"
   },
   "pattern": [
     "fif",
@@ -27,7 +15,6 @@
     "pcp"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:oxygen_charger"
   }
 }

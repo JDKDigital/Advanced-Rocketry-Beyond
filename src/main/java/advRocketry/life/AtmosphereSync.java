@@ -12,7 +12,7 @@ import java.util.WeakHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -26,17 +26,16 @@ public final class AtmosphereSync {
 
     private AtmosphereSync() {}
 
-    public record Payload(ResourceLocation dimension, int pressure, Target atmosphere) implements CustomPacketPayload {
+    public record Payload(Identifier dimension, int pressure, Target atmosphere) implements CustomPacketPayload {
         public static final Type<Payload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "local_pressure"));
+                new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "local_pressure"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = StreamCodec.of(
                 (buffer, payload) -> {
-                    buffer.writeResourceLocation(payload.dimension());
+                    buffer.writeIdentifier(payload.dimension());
                     buffer.writeVarInt(payload.pressure());
                     buffer.writeEnum(payload.atmosphere());
                 },
-                buffer ->
-                        new Payload(buffer.readResourceLocation(), buffer.readVarInt(), buffer.readEnum(Target.class)));
+                buffer -> new Payload(buffer.readIdentifier(), buffer.readVarInt(), buffer.readEnum(Target.class)));
 
         @Override
         public Type<Payload> type() {
@@ -44,15 +43,15 @@ public final class AtmosphereSync {
         }
     }
 
-    public record WarningPayload(ResourceLocation dimension, Target atmosphere) implements CustomPacketPayload {
+    public record WarningPayload(Identifier dimension, Target atmosphere) implements CustomPacketPayload {
         public static final Type<WarningPayload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "atmosphere_warning"));
+                new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "atmosphere_warning"));
         public static final StreamCodec<RegistryFriendlyByteBuf, WarningPayload> CODEC = StreamCodec.of(
                 (buffer, payload) -> {
-                    buffer.writeResourceLocation(payload.dimension());
+                    buffer.writeIdentifier(payload.dimension());
                     buffer.writeEnum(payload.atmosphere());
                 },
-                buffer -> new WarningPayload(buffer.readResourceLocation(), buffer.readEnum(Target.class)));
+                buffer -> new WarningPayload(buffer.readIdentifier(), buffer.readEnum(Target.class)));
 
         @Override
         public Type<WarningPayload> type() {
@@ -72,11 +71,11 @@ public final class AtmosphereSync {
         PacketDistributor.sendToPlayer(
                 player,
                 new WarningPayload(
-                        player.level().dimension().location(),
-                        AtmosphereDetectorBlockEntity.atmosphere(player.serverLevel(), player.blockPosition())));
+                        player.level().dimension().identifier(),
+                        AtmosphereDetectorBlockEntity.atmosphere(player.level(), player.blockPosition())));
     }
 
-    public static Target clientWarning(ResourceLocation dimension, int tick) {
+    public static Target clientWarning(Identifier dimension, int tick) {
         return warning != null
                         && warning.dimension().equals(dimension)
                         && tick < warningUntil
@@ -88,17 +87,17 @@ public final class AtmosphereSync {
     public static int pressure(ServerPlayer player) {
         return SealedRooms.breathable(player.level(), player.blockPosition())
                 ? 100
-                : GalaxyData.get(player.server).planet(player.level()).atmosphere;
+                : GalaxyData.get(player.level().getServer()).planet(player.level()).atmosphere;
     }
 
     public static void tick(ServerPlayer player) {
         if (player.tickCount % 10 != 0) return;
-        var dimension = player.level().dimension().location();
+        var dimension = player.level().dimension().identifier();
         Payload state;
         if (SealedRooms.breathable(player.level(), player.blockPosition())) {
             state = new Payload(dimension, 100, Target.PRESSURIZED_AIR);
         } else {
-            var planet = GalaxyData.get(player.server).planet(player.level());
+            var planet = GalaxyData.get(player.level().getServer()).planet(player.level());
             state = new Payload(dimension, planet.atmosphere, AtmosphereDetectorBlockEntity.atmosphere(planet));
         }
         if (state.equals(LAST.get(player))) return;
@@ -106,11 +105,11 @@ public final class AtmosphereSync {
         PacketDistributor.sendToPlayer(player, state);
     }
 
-    public static int clientPressure(ResourceLocation dimension, int fallback) {
+    public static int clientPressure(Identifier dimension, int fallback) {
         return client != null && client.dimension().equals(dimension) ? client.pressure() : fallback;
     }
 
-    public static Target clientAtmosphere(ResourceLocation dimension, Planet fallback) {
+    public static Target clientAtmosphere(Identifier dimension, Planet fallback) {
         return client != null && client.dimension().equals(dimension)
                 ? client.atmosphere()
                 : fallback == null ? Target.AIR : AtmosphereDetectorBlockEntity.atmosphere(fallback);

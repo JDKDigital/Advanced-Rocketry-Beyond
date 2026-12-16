@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "model": "adv_rocketry:block/moon_turf_dark"
+    },
+    "assembled=true": {
       "model": "adv_rocketry:block/moon_turf_dark"
     }
   }

@@ -4,12 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -21,9 +20,7 @@ public record LiquidFuelRecipe(SizedFluidIngredient fuel, int ticks, int fePerTi
         implements Recipe<LiquidFuelRecipe.Input> {
     public static final MapCodec<LiquidFuelRecipe> CODEC = RecordCodecBuilder.<LiquidFuelRecipe>mapCodec(instance ->
                     instance.group(
-                                    SizedFluidIngredient.FLAT_CODEC
-                                            .fieldOf("fuel")
-                                            .forGetter(LiquidFuelRecipe::fuel),
+                                    SizedFluidIngredient.CODEC.fieldOf("fuel").forGetter(LiquidFuelRecipe::fuel),
                                     Codec.intRange(1, 1000000).fieldOf("ticks").forGetter(LiquidFuelRecipe::ticks),
                                     Codec.intRange(1, FuelGeneratorBlockEntity.CAPACITY)
                                             .fieldOf("fe_per_tick")
@@ -60,18 +57,8 @@ public record LiquidFuelRecipe(SizedFluidIngredient fuel, int ticks, int fePerTi
     }
 
     @Override
-    public ItemStack assemble(Input input, HolderLookup.Provider registries) {
+    public ItemStack assemble(Input input) {
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return false;
     }
 
     @Override
@@ -80,27 +67,36 @@ public record LiquidFuelRecipe(SizedFluidIngredient fuel, int ticks, int fePerTi
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return ProcessingRegistry.RECIPE_BOOK_CATEGORY.get();
+    }
+
+    @Override
+    public RecipeType<LiquidFuelRecipe> getType() {
         return ProcessingRegistry.LIQUID_FUEL_TYPE.get();
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<LiquidFuelRecipe> getSerializer() {
         return ProcessingRegistry.LIQUID_FUEL_SERIALIZER.get();
     }
 
-    public static final class Serializer implements RecipeSerializer<LiquidFuelRecipe> {
-        private static final StreamCodec<RegistryFriendlyByteBuf, LiquidFuelRecipe> STREAM =
-                ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
-
-        @Override
-        public MapCodec<LiquidFuelRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, LiquidFuelRecipe> streamCodec() {
-            return STREAM;
-        }
+    public static RecipeSerializer<LiquidFuelRecipe> serializer() {
+        return new RecipeSerializer<>(CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC.codec()));
     }
 }

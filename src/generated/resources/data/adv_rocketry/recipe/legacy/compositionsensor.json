@@ -2,25 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "o": {
-      "item": "adv_rocketry:optical_sensor"
-    },
-    "p": {
-      "item": "adv_rocketry:basic_circuit"
-    },
-    "r": {
-      "tag": "adv_rocketry:silicon_wafers"
-    },
-    "w": {
-      "item": "adv_rocketry:tracking_circuit"
-    }
+    "o": "adv_rocketry:optical_sensor",
+    "p": "adv_rocketry:basic_circuit",
+    "r": "#adv_rocketry:silicon_wafers",
+    "w": "adv_rocketry:tracking_circuit"
   },
   "pattern": [
     "owo",
     "rpr"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:composition_sensor"
   }
 }

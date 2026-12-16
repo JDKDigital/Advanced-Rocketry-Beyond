@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 3,
-      "item": "adv_rocketry:marsh_sedge"
+      "ingredient": "adv_rocketry:marsh_sedge"
     }
   ],
   "machine": "cutting_machine",

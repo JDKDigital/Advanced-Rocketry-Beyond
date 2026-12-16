@@ -4,11 +4,11 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ingots/iridium"
+      "ingredient": "#c:ingots/iridium"
     },
     {
       "count": 1,
-      "tag": "c:ingots/titanium"
+      "ingredient": "#c:ingots/titanium"
     }
   ],
   "machine": "electric_arc_furnace",

@@ -17,7 +17,6 @@
       "translate": "advancement.someAssemblyRequired.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:station_builder"
     },
     "title": {

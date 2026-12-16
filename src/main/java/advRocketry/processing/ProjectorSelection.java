@@ -11,21 +11,21 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** A projector selection changes only the held projector, after server validation. */
-public record ProjectorSelection(ResourceLocation machine, InteractionHand hand) implements CustomPacketPayload {
+public record ProjectorSelection(Identifier machine, InteractionHand hand) implements CustomPacketPayload {
     public static final Type<ProjectorSelection> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "projector_selection"));
+            new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "projector_selection"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ProjectorSelection> CODEC = StreamCodec.of(
             (buffer, value) -> {
-                buffer.writeResourceLocation(value.machine());
+                buffer.writeIdentifier(value.machine());
                 buffer.writeEnum(value.hand());
             },
-            buffer -> new ProjectorSelection(buffer.readResourceLocation(), buffer.readEnum(InteractionHand.class)));
+            buffer -> new ProjectorSelection(buffer.readIdentifier(), buffer.readEnum(InteractionHand.class)));
 
     @Override
     public Type<ProjectorSelection> type() {
@@ -40,18 +40,17 @@ public record ProjectorSelection(ResourceLocation machine, InteractionHand hand)
         return true;
     }
 
-    public record Placement(ResourceLocation machine, BlockPos anchor, Direction facing)
-            implements CustomPacketPayload {
+    public record Placement(Identifier machine, BlockPos anchor, Direction facing) implements CustomPacketPayload {
         public static final Type<Placement> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "projector_placement"));
+                new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "projector_placement"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Placement> CODEC = StreamCodec.of(
                 (buffer, value) -> {
-                    buffer.writeResourceLocation(value.machine());
+                    buffer.writeIdentifier(value.machine());
                     buffer.writeBlockPos(value.anchor());
                     buffer.writeEnum(value.facing());
                 },
                 buffer -> new Placement(
-                        buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readEnum(Direction.class)));
+                        buffer.readIdentifier(), buffer.readBlockPos(), buffer.readEnum(Direction.class)));
 
         @Override
         public Type<Placement> type() {

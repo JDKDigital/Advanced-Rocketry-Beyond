@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/hanging_roots"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/hanging_roots"
     }
   }

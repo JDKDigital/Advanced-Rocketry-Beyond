@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:rods/iron"
+      "ingredient": "#c:rods/iron"
     },
     {
       "count": 3,
-      "item": "adv_rocketry:basic_lens"
+      "ingredient": "adv_rocketry:basic_lens"
     },
     {
       "count": 3,
-      "item": "minecraft:glass"
+      "ingredient": "minecraft:glass"
     }
   ],
   "machine": "precision_assembler",

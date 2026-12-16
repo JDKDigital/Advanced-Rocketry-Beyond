@@ -9,7 +9,7 @@ import advRocketry.client.ui.UiTheme;
 import advRocketry.rocket.RocketConsoleMenu;
 import advRocketry.space.GalaxySync;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,9 +20,7 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
     private final Button[] padRows = new Button[4];
 
     public RocketConsoleScreen(RocketConsoleMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 390;
-        imageHeight = Math.max(216, menu.inventoryY + 92);
+        super(menu, inventory, title, 390, Math.max(216, menu.inventoryY + 92));
     }
 
     private Button button(Component label, int action, int x, int y, int width) {
@@ -93,12 +91,12 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         drawText(
                 graphics,

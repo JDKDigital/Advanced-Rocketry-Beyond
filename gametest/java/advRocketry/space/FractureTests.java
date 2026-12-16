@@ -1,15 +1,13 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("frontier_review")
-@PrefixGameTestTemplate(false)
 public final class FractureTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void layersGravityAndSavedFields(GameTestHelper h) {

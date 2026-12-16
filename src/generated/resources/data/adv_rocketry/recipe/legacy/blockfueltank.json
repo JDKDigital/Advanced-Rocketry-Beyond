@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "S": {
-      "tag": "c:sheets/steel"
-    },
-    "p": {
-      "tag": "c:plates/steel"
-    },
-    "s": {
-      "tag": "c:rods/steel"
-    }
+    "S": "#c:sheets/steel",
+    "p": "#c:plates/steel",
+    "s": "#c:rods/steel"
   },
   "pattern": [
     "s s",
@@ -18,7 +12,6 @@
     "sSs"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:fuel_tank"
   }
 }

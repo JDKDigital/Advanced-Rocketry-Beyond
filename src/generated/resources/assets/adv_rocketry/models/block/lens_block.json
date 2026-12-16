@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/cube_all",
   "loader": "adv_rocketry:connected",
-  "render_type": "minecraft:cutout",
   "textures": {
+    "all": "adv_rocketry:block/ctm/lens_block/base",
     "base": "adv_rocketry:block/ctm/lens_block/base",
     "center": "adv_rocketry:block/ctm/lens_block/center",
     "corner": "adv_rocketry:block/ctm/lens_block/corner",

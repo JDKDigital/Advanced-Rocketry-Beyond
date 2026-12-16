@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "adv_rocketry:item/titanium_iridium_sheet",
+    "tints": [
+      {
+        "type": "adv_rocketry:part_color"
+      }
+    ]
+  }
+}

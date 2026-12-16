@@ -10,7 +10,7 @@ import advRocketry.rocket.RocketMenu;
 import advRocketry.rocket.RocketPartBlock;
 import advRocketry.space.GalaxySync;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,12 +19,15 @@ public final class RocketScreen extends ModContainerScreen<RocketMenu> {
     private Button destinationButton;
 
     public RocketScreen(RocketMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 236;
-        imageHeight = menu.entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
-                        || menu.entity.kind() == RocketPartBlock.Kind.GUIDANCE
-                ? 210
-                : 144;
+        super(
+                menu,
+                inventory,
+                title,
+                236,
+                menu.entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
+                                || menu.entity.kind() == RocketPartBlock.Kind.GUIDANCE
+                        ? 210
+                        : 144);
     }
 
     @Override
@@ -65,12 +68,12 @@ public final class RocketScreen extends ModContainerScreen<RocketMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         if (menu.entity.kind() == RocketPartBlock.Kind.STATION_BUILDER) {
             drawText(

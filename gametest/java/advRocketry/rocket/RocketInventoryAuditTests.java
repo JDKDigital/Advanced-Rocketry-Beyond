@@ -10,13 +10,16 @@ import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,11 +28,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("rocket_audit")
-@PrefixGameTestTemplate(false)
 public final class RocketInventoryAuditTests {
     @GameTest(template = "empty")
     public static void roundTripPreservesComponentsAndRejectsRepeatedDisassembly(GameTestHelper helper) {
@@ -101,7 +101,7 @@ public final class RocketInventoryAuditTests {
         helper.assertTrue(builder.buildRemaining > 0, "Rocket build timer did not start");
         int buildTicks = builder.buildTotal;
         helper.assertTrue(
-                builder.saveWithFullMetadata(level.registryAccess()).getInt("build_remaining") == buildTicks,
+                builder.saveWithFullMetadata(level.registryAccess()).getIntOr("build_remaining", 0) == buildTicks,
                 "Rocket build timer was not persisted");
         for (int tick = 0; tick < buildTicks; tick++) builder.tick();
         var rockets = level.getEntitiesOfClass(RocketEntity.class, new AABB(origin).inflate(16));
@@ -130,10 +130,10 @@ public final class RocketInventoryAuditTests {
         helper.assertTrue(
                 builder.energy.getEnergyStored() == 12000 - buildTicks * 100,
                 "Timed assembly did not charge 100 FE per tick");
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         rocket.discard();
-        RocketEntity restored = RocketRegistry.ROCKET.get().create(level);
-        restored.load(saved);
+        RocketEntity restored = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        EntityTags.load(restored, restored.level().registryAccess(), saved);
         level.addFreshEntity(restored);
         helper.assertTrue(
                 restored.propellant() == 6000

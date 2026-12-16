@@ -4,12 +4,12 @@ import advRocketry.AdvancedRocketryConfig;
 import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.SolarPower;
+import advRocketry.util.HandlerBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
 
 public final class MicrowaveReceiverLogic {
     private MicrowaveReceiverLogic() {}
@@ -27,7 +27,7 @@ public final class MicrowaveReceiverLogic {
                 center.getY() + 1,
                 center.getZ() - 2,
                 center.getX() + 3,
-                level.getMaxBuildHeight(),
+                level.getMaxY() + 1,
                 center.getZ() + 3);
         int fireTicks = Math.max(0, power * 2);
         for (Entity entity : level.getEntities((Entity) null, beam))
@@ -63,8 +63,8 @@ public final class MicrowaveReceiverLogic {
         if (received > 0 && entity.getLevel().getGameTime() % 100 == 0)
             burnBeam(serverLevel, entity.getBlockPos(), received);
         for (Direction side : Direction.values()) {
-            var destination = serverLevel.getCapability(
-                    Capabilities.EnergyStorage.BLOCK, entity.getBlockPos().relative(side), side.getOpposite());
+            var destination =
+                    HandlerBridge.energyAt(serverLevel, entity.getBlockPos().relative(side), side.getOpposite());
             if (destination != null && destination.canReceive())
                 entity.energy.extractEnergy(destination.receiveEnergy(entity.energy.getEnergyStored(), false), false);
         }

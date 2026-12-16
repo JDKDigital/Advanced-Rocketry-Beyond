@@ -109,41 +109,41 @@ public final class Station {
 
     public static Station load(CompoundTag tag) {
         Station station = new Station();
-        station.id = tag.getLong("station_id");
-        station.deployed = tag.getBoolean("deployed");
-        if (tag.contains("attached_to")) station.attachedTo = tag.getLong("attached_to");
-        station.deployedTime = tag.getLong("deployed_time");
-        if (tag.contains("orbit_planet")) station.orbitPlanet = tag.getInt("orbit_planet");
-        station.x = tag.getInt("station_x");
-        station.y = tag.getInt("station_y");
-        station.z = tag.getInt("station_z");
-        if (tag.contains("station_radius")) station.radius = tag.getInt("station_radius");
-        if (tag.contains("orbital_altitude")) station.altitude = tag.getFloat("orbital_altitude");
-        if (tag.contains("target_altitude")) station.targetAltitude = tag.getInt("target_altitude");
-        if (tag.contains("gravity")) station.gravity = tag.getDouble("gravity");
-        if (tag.contains("target_gravity")) station.targetGravity = tag.getInt("target_gravity");
-        station.anchored = tag.getBoolean("anchored");
+        station.id = tag.getLongOr("station_id", 0L);
+        station.deployed = tag.getBooleanOr("deployed", false);
+        if (tag.contains("attached_to")) station.attachedTo = tag.getLongOr("attached_to", 0L);
+        station.deployedTime = tag.getLongOr("deployed_time", 0L);
+        if (tag.contains("orbit_planet")) station.orbitPlanet = tag.getIntOr("orbit_planet", 0);
+        station.x = tag.getIntOr("station_x", 0);
+        station.y = tag.getIntOr("station_y", 0);
+        station.z = tag.getIntOr("station_z", 0);
+        if (tag.contains("station_radius")) station.radius = tag.getIntOr("station_radius", 0);
+        if (tag.contains("orbital_altitude")) station.altitude = tag.getFloatOr("orbital_altitude", 0F);
+        if (tag.contains("target_altitude")) station.targetAltitude = tag.getIntOr("target_altitude", 0);
+        if (tag.contains("gravity")) station.gravity = tag.getDoubleOr("gravity", 0D);
+        if (tag.contains("target_gravity")) station.targetGravity = tag.getIntOr("target_gravity", 0);
+        station.anchored = tag.getBooleanOr("anchored", false);
         for (int axis = 0; axis < 3; axis++) {
-            station.rotationVelocity[axis] = tag.getDouble("rotation_velocity_" + AXES[axis]);
-            station.rotationAngle[axis] = tag.getDouble("rotation_angle_" + AXES[axis]);
-            station.targetRotation[axis] = tag.getInt("target_rotation_" + AXES[axis]);
+            station.rotationVelocity[axis] = tag.getDoubleOr("rotation_velocity_" + AXES[axis], 0D);
+            station.rotationAngle[axis] = tag.getDoubleOr("rotation_angle_" + AXES[axis], 0D);
+            station.targetRotation[axis] = tag.getIntOr("target_rotation_" + AXES[axis], 0);
         }
-        station.rotationTime = tag.getLong("rotation_time");
-        station.fuel = tag.getInt("fuel");
-        station.warpCores = tag.getLongArray("warp_cores");
-        if (tag.contains("warp_target")) station.warpTarget = tag.getInt("warp_target");
+        station.rotationTime = tag.getLongOr("rotation_time", 0L);
+        station.fuel = tag.getIntOr("fuel", 0);
+        station.warpCores = tag.getLongArray("warp_cores").orElse(new long[0]);
+        if (tag.contains("warp_target")) station.warpTarget = tag.getIntOr("warp_target", 0);
         if (tag.contains("warp_eta")) {
-            station.warpEta = tag.getLong("warp_eta");
-            station.warpSource = tag.getInt("warp_source");
-            station.warpDestination = tag.getInt("warp_destination");
+            station.warpEta = tag.getLongOr("warp_eta", 0L);
+            station.warpSource = tag.getIntOr("warp_source", 0);
+            station.warpDestination = tag.getIntOr("warp_destination", 0);
         }
-        station.lastWarpCost = tag.getInt("last_warp_cost");
-        station.lastWarpTime = tag.getLong("last_warp_time");
-        station.knownPlanets = tag.getIntArray("known_planets");
-        read(tag.getCompound("landing_pads"), station.landingPads);
-        read(tag.getCompound("docking_ports"), station.dockingPorts);
+        station.lastWarpCost = tag.getIntOr("last_warp_cost", 0);
+        station.lastWarpTime = tag.getLongOr("last_warp_time", 0L);
+        station.knownPlanets = tag.getIntArray("known_planets").orElse(new int[0]);
+        read(tag.getCompoundOrEmpty("landing_pads"), station.landingPads);
+        read(tag.getCompoundOrEmpty("docking_ports"), station.dockingPorts);
         if (tag.contains("structure"))
-            station.structure = tag.getCompound("structure").copy();
+            station.structure = tag.getCompoundOrEmpty("structure").copy();
         return station;
     }
 
@@ -158,6 +158,6 @@ public final class Station {
     }
 
     private static void read(CompoundTag tag, Map<Long, String> entries) {
-        for (String key : tag.getAllKeys()) entries.put(Long.parseLong(key), tag.getString(key));
+        for (String key : tag.keySet()) entries.put(Long.parseLong(key), tag.getStringOr(key, ""));
     }
 }

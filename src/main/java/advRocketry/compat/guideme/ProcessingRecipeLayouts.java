@@ -16,10 +16,14 @@ import guideme.document.block.LytVBox;
 import guideme.document.block.recipes.LytStandardRecipeBox;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -30,15 +34,15 @@ public final class ProcessingRecipeLayouts implements RecipeTypeMappingSupplier 
     public void collect(RecipeTypeMappings mappings) {
         mappings.add(
                 ProcessingRegistry.RECIPE_TYPE.get(),
-                holder -> ProcessingRecipe.enabled(holder.id())
-                        ? create(new ProcessingDisplay(holder.id(), holder.value()))
+                holder -> ProcessingRecipe.enabled(holder.id().identifier())
+                        ? create(new ProcessingDisplay(holder.id().identifier(), holder.value()))
                         : null);
     }
 
     public static LytBlock create(ProcessingDisplay display) {
         var recipe = display.recipe();
-        var controller = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
-                Main.MODID, recipe.machine().id())));
+        var controller = new ItemStack(BuiltInRegistries.ITEM.getValue(
+                Identifier.fromNamespaceAndPath(Main.MODID, recipe.machine().id())));
         var details = new LytVBox();
         details.setGap(3);
         details.modifyStyle(style -> style.color(SymbolicColor.CRAFTING_RECIPE_TYPE));
@@ -65,18 +69,22 @@ public final class ProcessingRecipeLayouts implements RecipeTypeMappingSupplier 
                 .input(inputs)
                 .output(outputs)
                 .addBottom(details)
-                .build(new RecipeHolder<>(display.id(), recipe));
+                .build(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, display.id()), recipe));
         box.setMarginBottom(8);
         return box;
     }
 
     private static LytSlotGrid ingredients(List<ProcessingDisplay.Entry> entries, LytVBox details, String role) {
-        List<Ingredient> icons = new ArrayList<>();
+        List<Optional<Ingredient>> icons = new ArrayList<>();
         for (var entry : entries) {
             List<ItemStack> stacks = new ArrayList<>(entry.items());
             for (var fluid : entry.fluids())
                 stacks.add(new ItemStack(fluid.getFluid().getBucket()));
-            icons.add(Ingredient.of(stacks.stream().filter(stack -> !stack.isEmpty())));
+            List<Item> items = stacks.stream()
+                    .filter(stack -> !stack.isEmpty())
+                    .map(ItemStack::getItem)
+                    .toList();
+            icons.add(items.isEmpty() ? Optional.empty() : Optional.of(Ingredient.of(items.stream())));
             String note = role + ": " + entry.label().getString();
             for (Component extra : entry.notes()) note += " (" + extra.getString() + ")";
             details.append(LytParagraph.of(note));

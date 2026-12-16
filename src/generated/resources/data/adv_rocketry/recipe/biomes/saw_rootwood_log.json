@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:rootwood_log"
+      "ingredient": "adv_rocketry:rootwood_log"
     }
   ],
   "machine": "cutting_machine",

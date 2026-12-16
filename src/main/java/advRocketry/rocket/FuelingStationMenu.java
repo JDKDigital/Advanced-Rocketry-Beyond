@@ -29,7 +29,7 @@ public final class FuelingStationMenu extends ModMenu {
         super(RocketRegistry.FUELING_MENU.get(), id);
         this.entity = entity;
         if (entity.getLevel() == null) entity.setLevel(inventory.player.level());
-        data = entity.getLevel().isClientSide
+        data = entity.getLevel().isClientSide()
                 ? new SimpleContainerData(3)
                 : new ContainerData() {
                     @Override

@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:stick"
-    },
-    {
-      "item": "adv_rocketry:thermite"
-    }
+    "minecraft:stick",
+    "adv_rocketry:thermite"
   ],
   "result": {
     "count": 4,

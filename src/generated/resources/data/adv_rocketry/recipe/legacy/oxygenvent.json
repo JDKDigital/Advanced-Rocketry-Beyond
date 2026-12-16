@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "minecraft:iron_bars"
-    },
-    "f": {
-      "tag": "c:fans/steel"
-    },
-    "m": {
-      "tag": "adv_rocketry:motors"
-    },
-    "t": {
-      "item": "adv_rocketry:fuel_tank"
-    }
+    "b": "minecraft:iron_bars",
+    "f": "#c:fans/steel",
+    "m": "#adv_rocketry:motors",
+    "t": "adv_rocketry:fuel_tank"
   },
   "pattern": [
     "bfb",
@@ -21,7 +13,6 @@
     "btb"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:oxygen_vent"
   }
 }

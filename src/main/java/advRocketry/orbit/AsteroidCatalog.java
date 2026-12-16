@@ -17,7 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,14 +26,14 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /** Original asteroid definitions, seeded surveys and research-weighted harvests. */
 public final class AsteroidCatalog {
-    public record Ore(ResourceLocation item, float weight) {
+    public record Ore(Identifier item, float weight) {
         public static final Codec<Ore> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                        ResourceLocation.CODEC.fieldOf("item").forGetter(Ore::item),
+                        Identifier.CODEC.fieldOf("item").forGetter(Ore::item),
                         ExtraCodecs.POSITIVE_FLOAT.fieldOf("weight").forGetter(Ore::weight))
                 .apply(instance, Ore::new));
     }
 
-    public record SurveyEntry(ResourceLocation item, int count, int midpoint, int variability) {}
+    public record SurveyEntry(Identifier item, int count, int midpoint, int variability) {}
 
     public record Definition(
             int distance,
@@ -43,7 +43,7 @@ public final class AsteroidCatalog {
             float richnessVariability,
             float probability,
             float timeMultiplier,
-            ResourceLocation base,
+            Identifier base,
             List<Ore> ores,
             List<IdOrTag> requiredArtifacts) {
         public Definition(
@@ -54,7 +54,7 @@ public final class AsteroidCatalog {
                 float richnessVariability,
                 float probability,
                 float timeMultiplier,
-                ResourceLocation base,
+                Identifier base,
                 List<Ore> ores) {
             this(
                     distance,
@@ -80,8 +80,8 @@ public final class AsteroidCatalog {
                                 .forGetter(Definition::richnessVariability),
                         NON_NEGATIVE.optionalFieldOf("probability", 0f).forGetter(Definition::probability),
                         NON_NEGATIVE.optionalFieldOf("time_multiplier", 1f).forGetter(Definition::timeMultiplier),
-                        ResourceLocation.CODEC
-                                .optionalFieldOf("base", ResourceLocation.withDefaultNamespace("cobblestone"))
+                        Identifier.CODEC
+                                .optionalFieldOf("base", Identifier.withDefaultNamespace("cobblestone"))
                                 .forGetter(Definition::base),
                         Ore.CODEC.listOf().optionalFieldOf("ores", List.of()).forGetter(Definition::ores),
                         IdOrTag.CODEC
@@ -90,7 +90,7 @@ public final class AsteroidCatalog {
                                 .forGetter(Definition::requiredArtifacts))
                 .apply(instance, Definition::new));
 
-        public Asteroid named(ResourceLocation id) {
+        public Asteroid named(Identifier id) {
             return new Asteroid(
                     id.toString(),
                     id.toLanguageKey("asteroid"),
@@ -117,7 +117,7 @@ public final class AsteroidCatalog {
             float richnessVariability,
             float probability,
             float timeMultiplier,
-            ResourceLocation base,
+            Identifier base,
             List<Ore> ores,
             List<IdOrTag> requiredArtifacts) {
         public Component displayName() {
@@ -141,10 +141,10 @@ public final class AsteroidCatalog {
 
     public static List<Asteroid> types(RegistryAccess registries) {
         return registries
-                .registry(DataRegistries.ASTEROID)
+                .lookup(DataRegistries.ASTEROID)
                 .map(registry -> registry.entrySet().stream()
-                        .sorted(Comparator.comparing(entry -> entry.getKey().location()))
-                        .map(entry -> entry.getValue().named(entry.getKey().location()))
+                        .sorted(Comparator.comparing(entry -> entry.getKey().identifier()))
+                        .map(entry -> entry.getValue().named(entry.getKey().identifier()))
                         .toList())
                 .orElse(List.of());
     }
@@ -163,10 +163,10 @@ public final class AsteroidCatalog {
     }
 
     public static Asteroid get(RegistryAccess registries, String id) {
-        ResourceLocation key = ResourceLocation.tryParse(id);
+        Identifier key = Identifier.tryParse(id);
         if (key == null) return null;
         return registries
-                .registry(DataRegistries.ASTEROID)
+                .lookup(DataRegistries.ASTEROID)
                 .flatMap(registry -> registry.getOptional(key))
                 .map(definition -> definition.named(key))
                 .orElse(null);
@@ -199,23 +199,23 @@ public final class AsteroidCatalog {
 
     public static Asteroid load(CompoundTag tag) {
         List<Ore> ores = new ArrayList<>();
-        for (Tag entry : tag.getList("ores", Tag.TAG_COMPOUND)) {
+        for (Tag entry : tag.getListOrEmpty("ores")) {
             CompoundTag ore = (CompoundTag) entry;
-            ores.add(new Ore(ResourceLocation.parse(ore.getString("item")), ore.getFloat("weight")));
+            ores.add(new Ore(Identifier.parse(ore.getStringOr("item", "")), ore.getFloatOr("weight", 0F)));
         }
         return new Asteroid(
-                tag.getString("id"),
-                tag.getString("name"),
-                tag.getInt("distance"),
-                tag.getInt("mass"),
-                tag.getFloat("mass_variability"),
-                tag.getFloat("richness"),
-                tag.getFloat("richness_variability"),
-                tag.getFloat("probability"),
-                tag.getFloat("time_multiplier"),
-                ResourceLocation.parse(tag.getString("base")),
+                tag.getStringOr("id", ""),
+                tag.getStringOr("name", ""),
+                tag.getIntOr("distance", 0),
+                tag.getIntOr("mass", 0),
+                tag.getFloatOr("mass_variability", 0F),
+                tag.getFloatOr("richness", 0F),
+                tag.getFloatOr("richness_variability", 0F),
+                tag.getFloatOr("probability", 0F),
+                tag.getFloatOr("time_multiplier", 0F),
+                Identifier.parse(tag.getStringOr("base", "")),
                 List.copyOf(ores),
-                IdOrTag.load(tag.getList("required_artifacts", Tag.TAG_COMPOUND)));
+                IdOrTag.load(tag.getListOrEmpty("required_artifacts")));
     }
 
     public static List<ItemStack> harvest(Asteroid asteroid, long seed, int compositionData, int massData) {
@@ -277,7 +277,7 @@ public final class AsteroidCatalog {
         return results;
     }
 
-    private static void add(List<ItemStack> results, ResourceLocation id, int amount) {
+    private static void add(List<ItemStack> results, Identifier id, int amount) {
         Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
         if (item == Items.AIR || amount <= 0) return;
         int maximum = item.getDefaultMaxStackSize();

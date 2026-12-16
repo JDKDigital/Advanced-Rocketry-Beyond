@@ -18,37 +18,38 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 public final class RocketPropellantCategory implements IRecipeCategory<RocketPropellantCategory.Display> {
-    public static final RecipeType<Display> TYPE =
-            RecipeType.create("adv_rocketry", "rocket_propellant", Display.class);
+    public static final IRecipeType<Display> TYPE =
+            IRecipeType.create("adv_rocketry", "rocket_propellant", Display.class);
     private static final int ROW = 20;
 
     public record Use(RocketPartBlock.Fuel fuel, float multiplier) {}
 
-    public record Display(ResourceLocation id, Fluid fluid, List<Use> uses) {}
+    public record Display(Identifier id, Fluid fluid, List<Use> uses) {}
 
     public static List<Display> collect() {
         List<Display> displays = new ArrayList<>();
         BuiltInRegistries.FLUID.getDataMap(DataMaps.ROCKET_PROPELLANT).entrySet().stream()
-                .sorted(Map.Entry.comparingByKey(Comparator.comparing(key -> key.location())))
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(key -> key.identifier())))
                 .forEach(entry -> {
-                    Fluid fluid = BuiltInRegistries.FLUID.get(entry.getKey());
+                    Fluid fluid = BuiltInRegistries.FLUID.getValue(entry.getKey());
                     if (fluid == null || !fluid.isSource(fluid.defaultFluidState())) return;
                     var propellant = entry.getValue();
                     List<Use> uses = new ArrayList<>();
                     use(uses, RocketPartBlock.Fuel.MONOPROPELLANT, propellant.monopropellant());
                     use(uses, RocketPartBlock.Fuel.NUCLEAR, propellant.nuclear());
-                    if (!uses.isEmpty()) displays.add(new Display(entry.getKey().location(), fluid, List.copyOf(uses)));
+                    if (!uses.isEmpty())
+                        displays.add(new Display(entry.getKey().identifier(), fluid, List.copyOf(uses)));
                 });
         return displays;
     }
@@ -73,7 +74,7 @@ public final class RocketPropellantCategory implements IRecipeCategory<RocketPro
     }
 
     @Override
-    public RecipeType<Display> getRecipeType() {
+    public IRecipeType<Display> getRecipeType() {
         return TYPE;
     }
 
@@ -98,7 +99,7 @@ public final class RocketPropellantCategory implements IRecipeCategory<RocketPro
     }
 
     @Override
-    public ResourceLocation getRegistryName(Display display) {
+    public Identifier getIdentifier(Display display) {
         return display.id();
     }
 
@@ -114,18 +115,19 @@ public final class RocketPropellantCategory implements IRecipeCategory<RocketPro
             List<ItemStack> tanks = parts(use.fuel(), RocketPartBlock.Kind.TANK);
             List<ItemStack> engines = parts(use.fuel(), RocketPartBlock.Kind.ENGINE);
             if (!tanks.isEmpty())
-                builder.addSlot(RecipeIngredientRole.CATALYST, 6, y)
+                builder.addSlot(RecipeIngredientRole.INPUT, 6, y)
                         .setBackground(ProcessingCategory.SLOT, -1, -1)
                         .addItemStacks(tanks);
             if (!engines.isEmpty())
-                builder.addSlot(RecipeIngredientRole.CATALYST, 26, y)
+                builder.addSlot(RecipeIngredientRole.INPUT, 26, y)
                         .setBackground(ProcessingCategory.SLOT, -1, -1)
                         .addItemStacks(engines);
         }
     }
 
     @Override
-    public void draw(Display display, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(
+            Display display, IRecipeSlotsView slots, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         UiTheme.panel(graphics, 0, 0, getWidth(), getHeight());
         var font = Minecraft.getInstance().font;
         MissionJei.text(
@@ -138,7 +140,7 @@ public final class RocketPropellantCategory implements IRecipeCategory<RocketPro
                 UiTheme.MUTED);
         for (int i = 0; i < display.uses().size(); i++) {
             Use use = display.uses().get(i);
-            graphics.drawString(
+            graphics.text(
                     font,
                     Texts.translate(
                             "gui.adv_rocketry.jei.rocket_propellant."

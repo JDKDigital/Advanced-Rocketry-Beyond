@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "P": {
-      "item": "adv_rocketry:jointed_reeds"
-    }
+    "P": "adv_rocketry:jointed_reeds"
   },
   "pattern": [
     "PPP"

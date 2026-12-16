@@ -5,7 +5,8 @@
   "automatic_culling": false,
   "parent": "minecraft:item/generated",
   "textures": {
-    "particle": "adv_rocketry:item/basic_laser_gun_model"
+    "particle": "adv_rocketry:item/basic_laser_gun_model",
+    "texture": "adv_rocketry:item/basic_laser_gun_model"
   },
   "display": {
     "firstperson_righthand": {

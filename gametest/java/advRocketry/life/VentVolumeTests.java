@@ -1,14 +1,12 @@
 package advRocketry.life;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class VentVolumeTests {
     @GameTest(template = "empty", batch = "pressure", timeoutTicks = 600)
     public static void overlappingVentsShareBudgetThroughBreachAndRepair(GameTestHelper h) {

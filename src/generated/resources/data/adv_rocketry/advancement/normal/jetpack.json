@@ -17,7 +17,6 @@
       "translate": "advancement.rocketMan.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:jetpack"
     },
     "title": {

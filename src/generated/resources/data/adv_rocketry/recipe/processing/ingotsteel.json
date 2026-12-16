@@ -4,11 +4,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:charcoal"
+      "ingredient": "minecraft:charcoal"
     },
     {
       "count": 1,
-      "tag": "c:ingots/iron"
+      "ingredient": "#c:ingots/iron"
     }
   ],
   "machine": "electric_arc_furnace",

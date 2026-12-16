@@ -17,7 +17,6 @@
       "translate": "advancement.flattening.desc"
     },
     "icon": {
-      "count": 1,
       "id": "minecraft:piston"
     },
     "title": {

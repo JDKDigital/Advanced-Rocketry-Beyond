@@ -1,7 +1,6 @@
 package advRocketry.util;
 
 import advRocketry.AdvancedRocketryConfig;
-import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
@@ -9,8 +8,7 @@ import net.minecraft.world.level.ChunkPos;
 
 /** Short leases for remote work; renewed only while requested and never saved across restarts. */
 public final class RemoteChunks {
-    private static final TicketType<String> TICKET =
-            TicketType.create("advanced_rocketry_remote", Comparator.<String>naturalOrder(), 60);
+    private static final TicketType TICKET = new TicketType(60L, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION);
 
     private RemoteChunks() {}
 
@@ -22,7 +20,7 @@ public final class RemoteChunks {
         for (int x = minX; x <= maxX; x++)
             for (int z = minZ; z <= maxZ; z++) {
                 ChunkPos chunk = new ChunkPos(x, z);
-                if (enabled) level.getChunkSource().addRegionTicket(TICKET, chunk, 2, system + ":" + owner, true);
+                if (enabled) level.getChunkSource().addTicketWithRadius(TICKET, chunk, 2);
                 loaded &= level.hasChunk(x, z);
             }
         return loaded;

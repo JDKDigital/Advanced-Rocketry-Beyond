@@ -7,32 +7,40 @@ import advRocketry.Main;
 import advRocketry.orbit.Mission;
 import advRocketry.orbit.Satellite;
 import advRocketry.orbit.Station;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 
 /** World-scoped galaxy state, replacing the original singleton and dimension.dat file. */
 public final class GalaxyData extends SavedData {
     public static final int EARTH_ID = 0;
     public static final int SPACE_ID = -2;
-    public static final ResourceLocation LUNA = ResourceLocation.fromNamespaceAndPath(Main.MODID, "luna");
+    public static final Identifier LUNA = Identifier.fromNamespaceAndPath(Main.MODID, "luna");
     public final Map<Integer, Star> stars = new LinkedHashMap<>();
-    public final Map<ResourceLocation, Integer> starDefinitions = new LinkedHashMap<>();
-    public final Map<ResourceLocation, Integer> planetIds = new LinkedHashMap<>();
+    public final Map<Identifier, Integer> starDefinitions = new LinkedHashMap<>();
+    public final Map<Identifier, Integer> planetIds = new LinkedHashMap<>();
     public final Map<Integer, Planet> planets = new LinkedHashMap<>() {
         @Override
         public Planet put(Integer key, Planet value) {
@@ -114,12 +122,12 @@ public final class GalaxyData extends SavedData {
             super.clear();
         }
     };
-    private volatile Map<ResourceLocation, Planet> dimensionIndex;
+    private volatile Map<Identifier, Planet> dimensionIndex;
     public final Map<Long, Satellite> satellites = new LinkedHashMap<>();
     public final Map<String, String> pendingElevatorUnlinks = new LinkedHashMap<>();
     public final Map<Long, Station> stations = new LinkedHashMap<>();
     public final Map<Long, Mission> miningMissions = new LinkedHashMap<>();
-    public final Map<ResourceLocation, Set<Long>> beacons = new LinkedHashMap<>();
+    public final Map<Identifier, Set<Long>> beacons = new LinkedHashMap<>();
     public final Map<String, Long> wirelessNetworks = new LinkedHashMap<>();
     private long nextSatellite = 1;
     private long nextStation = 1;
@@ -148,29 +156,46 @@ public final class GalaxyData extends SavedData {
     public boolean reachedMoon;
     public boolean reachedWarp;
 
+    public static final SavedDataType<GalaxyData> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(Main.MODID, "galaxy"),
+            level -> GalaxyDefinitions.create(
+                    GalaxyDefinitions.Definitions.of(level.registryAccess()),
+                    level.getServer().getWorldGenSettings().options().seed()),
+            level -> CompoundTag.CODEC.xmap(
+                    tag -> load(tag, level.registryAccess()),
+                    galaxy -> galaxy.save(new CompoundTag(), level.registryAccess())));
+
+    private static final Set<MinecraftServer> MIGRATED = Collections.newSetFromMap(new WeakHashMap<>());
+
     public static GalaxyData get(MinecraftServer server) {
-        return server.overworld()
-                .getDataStorage()
-                .computeIfAbsent(
-                        new Factory<>(
-                                () -> GalaxyDefinitions.create(
-                                        GalaxyDefinitions.Definitions.of(server.registryAccess()),
-                                        server.getWorldData().worldGenOptions().seed()),
-                                GalaxyData::load),
-                        "advanced_rocketry_galaxy");
+        if (MIGRATED.add(server)) migrateLegacyFile(server);
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    private static void migrateLegacyFile(MinecraftServer server) {
+        Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
+        Path legacy = data.resolve("advanced_rocketry_galaxy.dat");
+        Path current = TYPE.id().withSuffix(".dat").resolveAgainst(data);
+        if (!Files.exists(legacy) || Files.exists(current)) return;
+        try {
+            Files.createDirectories(current.getParent());
+            Files.copy(legacy, current);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     public Planet planet(Level level) {
-        Planet planet = byDimension(level.dimension().location());
+        Planet planet = byDimension(level.dimension().identifier());
         return planet != null ? planet : planets.get(EARTH_ID);
     }
 
     public Planet find(Level level) {
-        return byDimension(level.dimension().location());
+        return byDimension(level.dimension().identifier());
     }
 
-    public Planet byDimension(ResourceLocation key) {
-        Map<ResourceLocation, Planet> index = dimensionIndex;
+    public Planet byDimension(Identifier key) {
+        Map<Identifier, Planet> index = dimensionIndex;
         if (index == null) {
             index = new HashMap<>();
             for (Planet planet : planets.values()) index.putIfAbsent(planet.dimension, planet);
@@ -180,13 +205,13 @@ public final class GalaxyData extends SavedData {
     }
 
     public Planet ensureExternalPlanet(ServerLevel level) {
-        Planet existing = byDimension(level.dimension().location());
+        Planet existing = byDimension(level.dimension().identifier());
         if (existing != null) return existing;
         int id = -3;
         while (planets.containsKey(id)) id--;
-        Planet external = new Planet(id, level.dimension().location().toString());
-        external.location = level.dimension().location();
-        external.dimension = level.dimension().location();
+        Planet external = new Planet(id, level.dimension().identifier().toString());
+        external.location = level.dimension().identifier();
+        external.dimension = level.dimension().identifier();
         planets.put(id, external);
         setDirty();
         return external;
@@ -215,7 +240,7 @@ public final class GalaxyData extends SavedData {
         return id;
     }
 
-    public int planetId(ResourceLocation key) {
+    public int planetId(Identifier key) {
         Integer existing = planetIds.get(key);
         if (existing != null) return existing;
         int id = Math.max(
@@ -232,7 +257,7 @@ public final class GalaxyData extends SavedData {
         return id;
     }
 
-    public int starId(ResourceLocation key) {
+    public int starId(Identifier key) {
         Integer existing = starDefinitions.get(key);
         if (existing != null) return existing;
         int id = Math.max(
@@ -249,7 +274,7 @@ public final class GalaxyData extends SavedData {
         return id;
     }
 
-    public void generate(ResourceLocation starKey, Star star, int terrestrial, int giants, Random random) {
+    public void generate(Identifier starKey, Star star, int terrestrial, int giants, Random random) {
         for (int i = 0; i < giants; i++) {
             Planet giant = randomPlanet(starKey.withSuffix("/giant_" + i), star, 150, 180, 125, 100, 100, 75, random);
             giant.gasGiant = true;
@@ -288,7 +313,7 @@ public final class GalaxyData extends SavedData {
     }
 
     private Planet randomPlanet(
-            ResourceLocation key,
+            Identifier key,
             Star star,
             int atmosphere,
             int distance,
@@ -329,7 +354,7 @@ public final class GalaxyData extends SavedData {
         planet.terrain = planet.volcanoes
                 ? TerrainType.VOLCANIC
                 : planet.atmosphere <= 25 ? TerrainType.MOON : TerrainType.TERRESTRIAL;
-        if (planet.volcanoes) planet.ocean = ResourceLocation.withDefaultNamespace("lava");
+        if (planet.volcanoes) planet.ocean = Identifier.withDefaultNamespace("lava");
         selectBiomes(planet, random);
         planets.put(id, planet);
         return planet;
@@ -347,7 +372,6 @@ public final class GalaxyData extends SavedData {
         return (int) (temperature * Math.max(1, 1.125 * Math.pow(atmosphere / 100d, .25)));
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag starTags = new ListTag();
         stars.values().forEach(star -> starTags.add(star.save()));
@@ -392,50 +416,50 @@ public final class GalaxyData extends SavedData {
 
     public static GalaxyData load(CompoundTag tag, HolderLookup.Provider registries) {
         GalaxyData galaxy = new GalaxyData();
-        for (Tag entry : tag.getList("stars", Tag.TAG_COMPOUND)) {
+        for (Tag entry : tag.getListOrEmpty("stars")) {
             Star star = Star.load((CompoundTag) entry);
             galaxy.stars.put(star.id(), star);
         }
-        CompoundTag starKeys = tag.getCompound("star_definitions");
-        for (String key : starKeys.getAllKeys())
-            galaxy.starDefinitions.put(ResourceLocation.parse(key), starKeys.getInt(key));
-        CompoundTag planetKeys = tag.getCompound("planet_ids");
-        for (String key : planetKeys.getAllKeys())
-            galaxy.planetIds.put(ResourceLocation.parse(key), planetKeys.getInt(key));
-        for (Tag entry : tag.getList("planets", Tag.TAG_COMPOUND)) {
+        CompoundTag starKeys = tag.getCompoundOrEmpty("star_definitions");
+        for (String key : starKeys.keySet())
+            galaxy.starDefinitions.put(Identifier.parse(key), starKeys.getIntOr(key, 0));
+        CompoundTag planetKeys = tag.getCompoundOrEmpty("planet_ids");
+        for (String key : planetKeys.keySet()) galaxy.planetIds.put(Identifier.parse(key), planetKeys.getIntOr(key, 0));
+        for (Tag entry : tag.getListOrEmpty("planets")) {
             Planet planet = Planet.load((CompoundTag) entry);
             galaxy.planets.put(planet.id, planet);
         }
-        galaxy.nextSatellite = Math.max(1, tag.getLong("next_satellite"));
-        galaxy.nextStation = Math.max(1, tag.getLong("next_station"));
-        galaxy.nextMiningMission = Math.max(1, tag.getLong("next_mining_mission"));
-        galaxy.nextWirelessNetwork = Math.max(1, tag.getLong("next_wireless_network"));
-        galaxy.reachedMoon = tag.getBoolean("reached_moon");
-        galaxy.reachedWarp = tag.getBoolean("reached_warp");
-        CompoundTag satellites = tag.getCompound("satellites");
-        satellites.getAllKeys().forEach(key -> {
-            Satellite satellite = Satellite.load(satellites.getCompound(key));
+        galaxy.nextSatellite = Math.max(1, tag.getLongOr("next_satellite", 0L));
+        galaxy.nextStation = Math.max(1, tag.getLongOr("next_station", 0L));
+        galaxy.nextMiningMission = Math.max(1, tag.getLongOr("next_mining_mission", 0L));
+        galaxy.nextWirelessNetwork = Math.max(1, tag.getLongOr("next_wireless_network", 0L));
+        galaxy.reachedMoon = tag.getBooleanOr("reached_moon", false);
+        galaxy.reachedWarp = tag.getBooleanOr("reached_warp", false);
+        CompoundTag satellites = tag.getCompoundOrEmpty("satellites");
+        satellites.keySet().forEach(key -> {
+            Satellite satellite = Satellite.load(satellites.getCompoundOrEmpty(key));
             satellite.id = Long.parseLong(key);
             galaxy.satellites.put(satellite.id, satellite);
         });
-        CompoundTag unlinks = tag.getCompound("elevator_unlinks");
-        for (String key : unlinks.getAllKeys()) galaxy.pendingElevatorUnlinks.put(key, unlinks.getString(key));
-        CompoundTag stations = tag.getCompound("stations");
-        stations.getAllKeys()
-                .forEach(key -> galaxy.stations.put(Long.parseLong(key), Station.load(stations.getCompound(key))));
-        CompoundTag missions = tag.getCompound("mining_missions");
-        missions.getAllKeys().forEach(key -> {
-            Mission mission = Mission.load(missions.getCompound(key));
+        CompoundTag unlinks = tag.getCompoundOrEmpty("elevator_unlinks");
+        for (String key : unlinks.keySet()) galaxy.pendingElevatorUnlinks.put(key, unlinks.getStringOr(key, ""));
+        CompoundTag stations = tag.getCompoundOrEmpty("stations");
+        stations.keySet()
+                .forEach(key ->
+                        galaxy.stations.put(Long.parseLong(key), Station.load(stations.getCompoundOrEmpty(key))));
+        CompoundTag missions = tag.getCompoundOrEmpty("mining_missions");
+        missions.keySet().forEach(key -> {
+            Mission mission = Mission.load(missions.getCompoundOrEmpty(key));
             if (mission != null) galaxy.miningMissions.put(Long.parseLong(key), mission);
         });
-        CompoundTag beaconTags = tag.getCompound("beacons");
-        for (String key : beaconTags.getAllKeys()) {
+        CompoundTag beaconTags = tag.getCompoundOrEmpty("beacons");
+        for (String key : beaconTags.keySet()) {
             Set<Long> positions = new LinkedHashSet<>();
-            for (long pos : beaconTags.getLongArray(key)) positions.add(pos);
-            galaxy.beacons.put(ResourceLocation.parse(key), positions);
+            for (long pos : beaconTags.getLongArray(key).orElse(new long[0])) positions.add(pos);
+            galaxy.beacons.put(Identifier.parse(key), positions);
         }
-        CompoundTag wirelessTags = tag.getCompound("wireless_networks");
-        for (String key : wirelessTags.getAllKeys()) galaxy.wirelessNetworks.put(key, wirelessTags.getLong(key));
+        CompoundTag wirelessTags = tag.getCompoundOrEmpty("wireless_networks");
+        for (String key : wirelessTags.keySet()) galaxy.wirelessNetworks.put(key, wirelessTags.getLongOr(key, 0L));
         return galaxy;
     }
 }

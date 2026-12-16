@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit_plate"
+      "ingredient": "adv_rocketry:advanced_circuit_plate"
     }
   ],
   "machine": "cutting_machine",

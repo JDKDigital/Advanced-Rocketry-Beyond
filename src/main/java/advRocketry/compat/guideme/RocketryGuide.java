@@ -12,13 +12,13 @@ import guideme.compiler.TagCompiler;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 /** Loaded only on the client, after the optional GuideME dependency is found. */
 public final class RocketryGuide {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Main.MODID, "guide");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(Main.MODID, "guide");
 
     private RocketryGuide() {}
 

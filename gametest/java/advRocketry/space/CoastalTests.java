@@ -1,18 +1,16 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("coastal_review")
-@PrefixGameTestTemplate(false)
 public final class CoastalTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void oceanSpiresStayAnchoredAndRejectObstacles(GameTestHelper h) {

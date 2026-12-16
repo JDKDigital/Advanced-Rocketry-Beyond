@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -70,7 +71,7 @@ public final class RailgunLogic {
                         destinationPos,
                         16,
                         "remoteTargets",
-                        source.dimension().location() + "/railgun/"
+                        source.dimension().identifier() + "/railgun/"
                                 + controller.getBlockPos().asLong())
                 || !sameSystem(source, controller.getBlockPos(), destination, destinationPos)
                 || !(destination.getBlockEntity(destinationPos) instanceof OrbitalBlockEntity receiver)
@@ -93,7 +94,7 @@ public final class RailgunLogic {
                 remaining = output.inventory.insertItem(target, remaining, false);
             controller.energy.consume(cost, false);
             BlockPos emitter = emitter(controller);
-            RailgunCargoEntity cargo = OrbitalRegistry.RAILGUN_CARGO.get().create(source);
+            RailgunCargoEntity cargo = OrbitalRegistry.RAILGUN_CARGO.get().create(source, EntitySpawnReason.TRIGGERED);
             if (cargo != null) {
                 cargo.setDisplay(moved);
                 cargo.setPos(emitter.getX() + .5, emitter.getY() + MUZZLE_HEIGHT, emitter.getZ() + .5);
@@ -108,7 +109,7 @@ public final class RailgunLogic {
                     ProcessingRegistry.RAILGUN_SOUND.get(),
                     SoundSource.BLOCKS,
                     1f,
-                    .975f + source.random.nextFloat() * .05f);
+                    .975f + source.getRandom().nextFloat() * .05f);
             controller.status = Texts.translate("status.adv_rocketry.railgun.transferred_items", moved.getCount());
             controller.setChanged();
             return;

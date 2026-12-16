@@ -8,17 +8,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -37,6 +36,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -102,13 +102,15 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
     @Override
     protected BlockState updateShape(
             BlockState state,
-            Direction side,
-            BlockState neighbor,
-            LevelAccessor level,
+            LevelReader level,
+            ScheduledTickAccess ticks,
             BlockPos pos,
-            BlockPos neighborPos) {
-        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        return super.updateShape(state, side, neighbor, level, pos, neighborPos);
+            Direction side,
+            BlockPos neighborPos,
+            BlockState neighbor,
+            RandomSource random) {
+        if (state.getValue(WATERLOGGED)) ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, level, ticks, pos, side, neighborPos, neighbor, random);
     }
 
     @Override
@@ -126,7 +128,7 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && state.getValue(ENDPOINT) && type == TransportRegistry.ENTITY.get()
+        return !level.isClientSide() && state.getValue(ENDPOINT) && type == TransportRegistry.ENTITY.get()
                 ? (world, pos, current, be) -> TransportNetworks.tick((TransportBlockEntity) be)
                 : null;
     }
@@ -134,13 +136,13 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        if (!state.is(old.getBlock()) && !level.isClientSide) level.scheduleTick(pos, this, 1);
+        if (!state.is(old.getBlock()) && !level.isClientSide()) level.scheduleTick(pos, this, 1);
     }
 
     @Override
     protected void neighborChanged(
-            BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moved) {
-        if (!level.isClientSide) {
+            BlockState state, Level level, BlockPos pos, Block neighbor, Orientation orientation, boolean moved) {
+        if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof TransportBlockEntity pipe) {
                 if (neighbor instanceof ButtonBlock
                         || neighbor instanceof LeverBlock
@@ -193,7 +195,7 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -201,9 +203,7 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
-        return stack.getItem() instanceof BlockItem
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return stack.getItem() instanceof BlockItem ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -214,18 +214,12 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
                 buf.writeBlockPos(pos);
                 buf.writeEnum(kind);
             });
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-        if (!state.is(next.getBlock())) {
-            if (!level.isClientSide
-                    && level.getBlockEntity(pos) instanceof TransportBlockEntity pipe
-                    && !pipe.pendingItem.isEmpty())
-                Containers.dropItemStack(level, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, pipe.pendingItem);
-            TransportNetworks.invalidate(level, pos);
-        }
-        super.onRemove(state, level, pos, next, moved);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+        TransportNetworks.invalidate(level, pos);
+        super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 }

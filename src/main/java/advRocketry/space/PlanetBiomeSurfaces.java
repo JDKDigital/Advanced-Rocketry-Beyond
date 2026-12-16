@@ -23,13 +23,13 @@ public final class PlanetBiomeSurfaces {
     private PlanetBiomeSurfaces() {}
 
     public static List<SurfaceRules.RuleSource> rules(RegistryAccess registries, List<Holder<Biome>> biomes) {
-        var settings = registries.registryOrThrow(Registries.NOISE_SETTINGS);
+        var settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS);
         var ops = registries.createSerializationContext(JsonOps.INSTANCE);
         Map<ResourceKey<NoiseGeneratorSettings>, List<ResourceKey<Biome>>> groups = new LinkedHashMap<>();
         List<SurfaceRules.RuleSource> result = new ArrayList<>();
         for (Holder<Biome> biome : biomes) {
             var key = biome.unwrapKey().orElseThrow();
-            if (key.location().getNamespace().equals(Main.MODID)) continue;
+            if (key.identifier().getNamespace().equals(Main.MODID)) continue;
             var dimension = biome.is(BiomeTags.IS_NETHER)
                     ? NoiseGeneratorSettings.NETHER
                     : biome.is(BiomeTags.IS_END) ? NoiseGeneratorSettings.END : NoiseGeneratorSettings.OVERWORLD;
@@ -38,8 +38,7 @@ public final class PlanetBiomeSurfaces {
         for (var group : groups.entrySet()) {
             JsonElement encoded = SurfaceRules.RuleSource.CODEC
                     .encodeStart(
-                            ops,
-                            settings.getHolderOrThrow(group.getKey()).value().surfaceRule())
+                            ops, settings.getOrThrow(group.getKey()).value().surfaceRule())
                     .getOrThrow();
             JsonElement filtered = withoutBedrock(encoded);
             if (filtered == null) continue;

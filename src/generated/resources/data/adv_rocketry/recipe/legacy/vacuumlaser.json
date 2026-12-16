@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "adv_rocketry:ruby_crystal_block"
-    },
-    "l": {
-      "item": "adv_rocketry:lens_block"
-    },
-    "p": {
-      "tag": "c:plates/aluminum"
-    },
-    "s": {
-      "item": "adv_rocketry:block_structure_block"
-    }
+    "c": "adv_rocketry:ruby_crystal_block",
+    "l": "adv_rocketry:lens_block",
+    "p": "#c:plates/aluminum",
+    "s": "adv_rocketry:block_structure_block"
   },
   "pattern": [
     " l ",
@@ -21,7 +13,6 @@
     "psp"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:vacuum_laser"
   }
 }

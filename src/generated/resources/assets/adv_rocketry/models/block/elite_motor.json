@@ -5,6 +5,7 @@
   "loader": "neoforge:obj",
   "model": "adv_rocketry:models/libvulpes/elitemotor.obj",
   "textures": {
-    "particle": "adv_rocketry:block/motor/elitemotor"
+    "particle": "adv_rocketry:block/motor/elitemotor",
+    "texture": "adv_rocketry:block/motor/elitemotor"
   }
 }

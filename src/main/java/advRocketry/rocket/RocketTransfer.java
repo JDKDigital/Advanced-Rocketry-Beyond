@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
 final class RocketTransfer {
@@ -45,8 +45,8 @@ final class RocketTransfer {
         Vec3 location = new Vec3(rocket.getX(), Math.max(1024, AdvancedRocketryConfig.orbitHeight()), rocket.getZ());
         destination.getChunkAt(BlockPos.containing(location));
         rocket.transit.release();
-        Entity transferred = rocket.changeDimension(new DimensionTransition(
-                destination, location, Vec3.ZERO, 0, 0, DimensionTransition.PLACE_PORTAL_TICKET));
+        Entity transferred = rocket.teleport(
+                new TeleportTransition(destination, location, Vec3.ZERO, 0, 0, TeleportTransition.PLACE_PORTAL_TICKET));
         if (transferred instanceof RocketEntity moved) moved.transit.update();
         else {
             rocket.navigation = null;
@@ -109,13 +109,13 @@ final class RocketTransfer {
         rocket.navigation = null;
         rocket.sync(RocketEntity.NAVIGATION, new CompoundTag());
         rocket.transit.release();
-        Entity transferred = rocket.changeDimension(new DimensionTransition(
+        Entity transferred = rocket.teleport(new TeleportTransition(
                 destination,
                 new Vec3(x, top + (target.id == GalaxyData.SPACE_ID ? 100 : 200), z),
                 Vec3.ZERO,
                 0,
                 0,
-                DimensionTransition.PLACE_PORTAL_TICKET));
+                TeleportTransition.PLACE_PORTAL_TICKET));
         if (transferred == null) {
             rocket.structure.destination = target.id;
             if (previousNavigation == null) abortTransfer(rocket, level);

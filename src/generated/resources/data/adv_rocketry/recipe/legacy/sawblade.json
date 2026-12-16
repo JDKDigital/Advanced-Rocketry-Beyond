@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "b": {
-      "item": "adv_rocketry:iron_saw_blade"
-    },
-    "p": {
-      "tag": "c:plates/iron"
-    },
-    "s": {
-      "tag": "c:rods/iron"
-    }
+    "b": "adv_rocketry:iron_saw_blade",
+    "p": "#c:plates/iron",
+    "s": "#c:rods/iron"
   },
   "pattern": [
     "s s",
@@ -18,7 +12,6 @@
     "p p"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:saw_blade_assembly"
   }
 }

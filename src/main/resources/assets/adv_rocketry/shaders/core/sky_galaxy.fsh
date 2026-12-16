@@ -1,7 +1,12 @@
-#version 150
-uniform vec4 ColorModulator;
-uniform vec3 Center;
-uniform vec3 Strength;
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
+
+layout(std140) uniform GalaxyData {
+    vec4 GalaxyCenter;
+    vec4 GalaxyStrength;
+};
+
 in vec3 direction;
 out vec4 fragColor;
 float hash(vec3 p) { p=fract(p*.3183099+vec3(.13,.71,.37)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -11,6 +16,8 @@ float noise(vec3 p) {
 }
 float fbm(vec3 p) { float n=0.0,a=.5; for(int i=0;i<5;i++){n+=a*noise(p);p=p*2.03+vec3(3.1,7.3,1.9);a*=.5;} return n; }
 void main() {
+    vec3 Center = GalaxyCenter.xyz;
+    vec3 Strength = GalaxyStrength.xyz;
     vec3 d=normalize(direction);
     float broad=fbm(d*7.0);
     float fine=fbm(d*48.0+vec3(broad*4.0));

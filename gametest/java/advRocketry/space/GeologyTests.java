@@ -1,23 +1,21 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("geology_review")
-@PrefixGameTestTemplate(false)
 public final class GeologyTests {
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void aridChunksRetainCustomOresAndDrySurface(GameTestHelper h) {
@@ -28,7 +26,7 @@ public final class GeologyTests {
         p.volcanoes = false;
         p.geodes = false;
         p.biomes.add(BiomeMaterials.id("hotdryrock"));
-        p.ores.add(new PlanetOres.Entry(ResourceLocation.withDefaultNamespace("diamond_ore"), 20, 50, 12, 16));
+        p.ores.add(new PlanetOres.Entry(Identifier.withDefaultNamespace("diamond_ore"), 20, 50, 12, 16));
         var level = PlanetRuntime.create(h.getLevel().getServer(), p);
         var generator = (PlanetTerrain) level.getChunkSource().getGenerator();
         int ore = 0;
@@ -97,7 +95,7 @@ public final class GeologyTests {
         Planet p = new Planet(9900, "Volcanic geology");
         p.terrain = TerrainType.VOLCANIC;
         p.temperature = 600;
-        p.ocean = ResourceLocation.withDefaultNamespace("lava");
+        p.ocean = Identifier.withDefaultNamespace("lava");
         p.structures = false;
         p.volcanoes = false;
         p.geodes = false;
@@ -135,8 +133,8 @@ public final class GeologyTests {
         p.generationVersion = 3;
         h.assertTrue(PlanetLandforms.profile(p).equals("temperate"), "Saved old planet changed profile");
         p.generationVersion = 4;
-        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var biome = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("hotdryrock")));
+        var registry = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var biome = registry.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("hotdryrock")));
         var source = PlanetBiomeSource.forPlanet(List.of(biome), List.of(), 78123, p, registry);
         var ops = h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         var restored = PlanetBiomeSource.CODEC
@@ -147,8 +145,11 @@ public final class GeologyTests {
                 .getOrThrow();
         h.assertTrue(
                 source.possibleBiomes().stream()
-                        .noneMatch(b ->
-                                b.unwrapKey().orElseThrow().location().getPath().equals("lush_caves")),
+                        .noneMatch(b -> b.unwrapKey()
+                                .orElseThrow()
+                                .identifier()
+                                .getPath()
+                                .equals("lush_caves")),
                 "Lush cave in arid palette");
         for (int x = -512; x <= 512; x += 16) {
             int top = (int) PlanetGeology.height(78123, "arid", 63, 1, x, 0);

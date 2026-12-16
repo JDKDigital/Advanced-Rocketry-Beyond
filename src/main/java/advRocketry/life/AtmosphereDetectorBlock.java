@@ -44,7 +44,7 @@ public final class AtmosphereDetectorBlock extends Block implements EntityBlock 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == LifeSupportRegistry.DETECTOR_ENTITY.get()
+        return !level.isClientSide() && type == LifeSupportRegistry.DETECTOR_ENTITY.get()
                 ? (world, pos, blockState, entity) -> ((AtmosphereDetectorBlockEntity) entity).tick()
                 : null;
     }
@@ -55,11 +55,10 @@ public final class AtmosphereDetectorBlock extends Block implements EntityBlock 
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof AtmosphereDetectorBlockEntity detector) {
             detector.cycle();
-            serverPlayer.displayClientMessage(
-                    Texts.translate("message.adv_rocketry.atmosphere_detector_block.detecting", detector.target()),
-                    true);
+            serverPlayer.sendOverlayMessage(
+                    Texts.translate("message.adv_rocketry.atmosphere_detector_block.detecting", detector.target()));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

@@ -4,11 +4,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "adv_rocketry:station_id_chip"
+      "ingredient": "adv_rocketry:station_id_chip"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:tracking_circuit"
+      "ingredient": "adv_rocketry:tracking_circuit"
     }
   ],
   "machine": "precision_assembler",

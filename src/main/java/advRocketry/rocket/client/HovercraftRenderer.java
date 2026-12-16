@@ -8,20 +8,27 @@ import advRocketry.processing.client.ObjModel;
 import advRocketry.rocket.HovercraftEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
 /** Renders the original MIT hovercraft mesh and texture. */
-public final class HovercraftRenderer extends EntityRenderer<HovercraftEntity> {
-    private static final ResourceLocation MODEL =
-            ResourceLocation.fromNamespaceAndPath(Main.MODID, "multiblock/legacy/hovercraft.obj");
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/legacy/advancedrocketry/models/hovercraft.png");
+public final class HovercraftRenderer extends EntityRenderer<HovercraftEntity, HovercraftRenderer.State> {
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(Main.MODID, "multiblock/legacy/hovercraft.obj");
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(Main.MODID, "textures/legacy/advancedrocketry/models/hovercraft.png");
     private static ObjModel model;
+
+    public static final class State extends EntityRenderState {
+        float yaw;
+    }
 
     public HovercraftRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -32,25 +39,25 @@ public final class HovercraftRenderer extends EntityRenderer<HovercraftEntity> {
     }
 
     @Override
-    public void render(
-            HovercraftEntity craft,
-            float yaw,
-            float partialTick,
-            PoseStack pose,
-            MultiBufferSource buffers,
-            int light) {
-        if (model == null) model = new ObjModel(MODEL);
-        pose.pushPose();
-        pose.translate(0, 1, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
-        model.renderAll(
-                pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY, -1);
-        pose.popPose();
-        super.render(craft, yaw, partialTick, pose, buffers, light);
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
-    public ResourceLocation getTextureLocation(HovercraftEntity craft) {
-        return TEXTURE;
+    public void extractRenderState(HovercraftEntity craft, State state, float partialTick) {
+        super.extractRenderState(craft, state, partialTick);
+        state.yaw = Mth.rotLerp(partialTick, craft.yRotO, craft.getYRot());
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (model == null) model = new ObjModel(MODEL);
+        pose.pushPose();
+        pose.translate(0, 1, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+        model.submitAll(
+                collector, RenderTypes.entityCutout(TEXTURE), pose, state.lightCoords, OverlayTexture.NO_OVERLAY, -1);
+        pose.popPose();
+        super.submit(state, pose, collector, camera);
     }
 }

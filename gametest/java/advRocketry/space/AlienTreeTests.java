@@ -1,16 +1,14 @@
 package advRocketry.space;
 
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class AlienTreeTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void alienTreeBranchesReachEveryQuadrantAndCanopySurvivesTranslation(GameTestHelper helper) {

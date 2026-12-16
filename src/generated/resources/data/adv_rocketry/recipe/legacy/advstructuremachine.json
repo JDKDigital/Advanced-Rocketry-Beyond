@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "tag": "c:plates/titanium"
-    },
-    "x": {
-      "tag": "c:rods/titanium"
-    }
+    "p": "#c:plates/titanium",
+    "x": "#c:rods/titanium"
   },
   "pattern": [
     "xpx",

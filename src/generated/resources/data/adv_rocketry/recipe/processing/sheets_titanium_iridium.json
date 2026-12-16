@@ -4,13 +4,13 @@
   "fluid_inputs": [
     {
       "amount": 100,
-      "tag": "c:water"
+      "ingredient": "#c:water"
     }
   ],
   "inputs": [
     {
       "count": 1,
-      "tag": "c:plates/titanium_iridium"
+      "ingredient": "#c:plates/titanium_iridium"
     }
   ],
   "machine": "rolling_machine",

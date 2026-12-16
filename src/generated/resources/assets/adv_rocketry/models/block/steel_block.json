@@ -2,6 +2,7 @@
   "parent": "minecraft:block/cube_all",
   "loader": "adv_rocketry:connected",
   "textures": {
+    "all": "adv_rocketry:block/ctm/machine_steel/base",
     "base": "adv_rocketry:block/ctm/machine_steel/base",
     "center": "adv_rocketry:block/ctm/machine_steel/center",
     "corner": "adv_rocketry:block/ctm/machine_steel/corner",

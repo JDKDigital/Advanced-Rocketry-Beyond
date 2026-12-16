@@ -24,9 +24,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -42,7 +43,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /** Original orbital laser footprint and default 10,000-FE void-drill ore table. */
 @EventBusSubscriber(modid = Main.MODID)
@@ -193,10 +194,10 @@ public final class OrbitalLaserLogic {
                     column,
                     1,
                     "remoteTargets",
-                    level.dimension().location() + "/laser/"
+                    level.dimension().identifier() + "/laser/"
                             + controller.getBlockPos().asLong())) return;
             if (controller.laser.depth == 0) {
-                int top = surface.getMinBuildHeight();
+                int top = surface.getMinY();
                 for (int x = -1; x <= 1; x++)
                     for (int z = -1; z <= 1; z++)
                         top = Math.max(
@@ -259,7 +260,7 @@ public final class OrbitalLaserLogic {
                                 ? existing
                                 : null;
         if (node == null) {
-            node = OrbitalRegistry.LASER_NODE.get().create(target);
+            node = OrbitalRegistry.LASER_NODE.get().create(target, EntitySpawnReason.TRIGGERED);
             if (node == null) return;
             controller.laser.nodeId = node.getUUID();
             controller.laser.node = node;
@@ -273,7 +274,7 @@ public final class OrbitalLaserLogic {
     }
 
     static void clearLights(ServerLevel level, int x, int z) {
-        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++)
+        for (int y = level.getMinY(); y <= level.getMaxY(); y++)
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++) {
                     BlockPos pos = new BlockPos(x + dx, y, z + dz);
@@ -301,7 +302,7 @@ public final class OrbitalLaserLogic {
             return true;
         }
         ServerLevel target = PlanetRuntime.create(stationLevel.getServer(), planet);
-        if (controller.laser.depth <= target.getMinBuildHeight()) {
+        if (controller.laser.depth <= target.getMinY()) {
             controller.laser.running = false;
             clearLights(controller);
             controller.laser.depth = 0;
@@ -319,8 +320,7 @@ public final class OrbitalLaserLogic {
                     continue;
                 }
                 if (state.getDestroySpeed(target, pos) < 0 || state.hasBlockEntity()) continue;
-                BlockEvent.BreakEvent event =
-                        new BlockEvent.BreakEvent(target, pos, state, FakePlayerFactory.getMinecraft(target));
+                BreakBlockEvent event = new BreakBlockEvent(target, pos, state, FakePlayerFactory.getMinecraft(target));
                 if (NeoForge.EVENT_BUS.post(event).isCanceled()) continue;
                 List<ItemStack> drops = state.getDrops(new LootParams.Builder(target)
                         .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
@@ -342,11 +342,11 @@ public final class OrbitalLaserLogic {
     }
 
     private static ItemStack output(ServerLevel level, Planet planet) {
-        if (level.random.nextInt(10) != 0) return new ItemStack(Blocks.COBBLESTONE, 5);
+        if (level.getRandom().nextInt(10) != 0) return new ItemStack(Blocks.COBBLESTONE, 5);
         List<ItemStack> ores = orePalette(planet);
         return ores.isEmpty()
                 ? new ItemStack(Blocks.COBBLESTONE, 5)
-                : ores.get(level.random.nextInt(ores.size())).copy();
+                : ores.get(level.getRandom().nextInt(ores.size())).copy();
     }
 
     @SubscribeEvent
@@ -358,7 +358,7 @@ public final class OrbitalLaserLogic {
         Palette cached = PALETTES.get(planet.id);
         if (cached != null && cached.planetOres().equals(planet.laserOres)) return cached.ores();
         List<ItemStack> ores = new ArrayList<>();
-        Set<ResourceLocation> selected = new LinkedHashSet<>();
+        Set<Identifier> selected = new LinkedHashSet<>();
         for (var item : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.LASER_DRILL_ORES))
             addOre(ores, selected, new ItemStack(item));
         for (IdOrTag entry : planet.laserOres) addOre(ores, selected, entry.stack());
@@ -366,7 +366,7 @@ public final class OrbitalLaserLogic {
         return List.copyOf(ores);
     }
 
-    private static void addOre(List<ItemStack> ores, Set<ResourceLocation> selected, ItemStack stack) {
+    private static void addOre(List<ItemStack> ores, Set<Identifier> selected, ItemStack stack) {
         if (!stack.isEmpty() && selected.add(BuiltInRegistries.ITEM.getKey(stack.getItem()))) ores.add(stack);
     }
 

@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/mineral_bloom"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/mineral_bloom"
     }
   }

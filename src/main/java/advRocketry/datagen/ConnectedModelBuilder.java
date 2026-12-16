@@ -3,36 +3,39 @@ package advRocketry.datagen;
 import advRocketry.client.model.ConnectedModelLoader;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.neoforged.neoforge.client.model.generators.CustomLoaderBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.client.model.generators.template.CustomLoaderBuilder;
 
-final class ConnectedModelBuilder<T extends ModelBuilder<T>> extends CustomLoaderBuilder<T> {
+final class ConnectedModelBuilder extends CustomLoaderBuilder {
     private final JsonArray connectWith = new JsonArray();
     private int tint = -1;
     private float height = 16;
 
-    ConnectedModelBuilder<T> height(float value) {
+    ConnectedModelBuilder() {
+        super(ConnectedModelLoader.ID, false);
+    }
+
+    ConnectedModelBuilder height(float value) {
         height = value;
         return this;
     }
 
-    private ConnectedModelBuilder(T parent, ExistingFileHelper files) {
-        super(ConnectedModelLoader.ID, parent, files, false);
-    }
-
-    static <T extends ModelBuilder<T>> ConnectedModelBuilder<T> begin(T parent, ExistingFileHelper files) {
-        return new ConnectedModelBuilder<>(parent, files);
-    }
-
-    ConnectedModelBuilder<T> tint(int tint) {
+    ConnectedModelBuilder tint(int tint) {
         this.tint = tint;
         return this;
     }
 
-    ConnectedModelBuilder<T> connectWith(String block) {
+    ConnectedModelBuilder connectWith(String block) {
         connectWith.add(block);
         return this;
+    }
+
+    @Override
+    protected CustomLoaderBuilder copyInternal() {
+        ConnectedModelBuilder builder = new ConnectedModelBuilder();
+        builder.tint = tint;
+        builder.height = height;
+        builder.connectWith.addAll(connectWith);
+        return builder;
     }
 
     @Override

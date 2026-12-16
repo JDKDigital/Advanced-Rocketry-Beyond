@@ -24,6 +24,7 @@ import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.space.TerrainType;
 import advRocketry.util.ServerDrivenEntity;
+import advRocketry.util.TagIo;
 import advRocketry.util.Texts;
 import advRocketry.util.TicketedTransit;
 import java.util.ArrayList;
@@ -32,23 +33,26 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
@@ -56,6 +60,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
@@ -78,12 +84,12 @@ public final class RocketEntity extends ServerDrivenEntity {
             rocket -> rocket.flight() != 0 || rocket.asteroidRcs(),
             () -> AdvancedRocketryConfig.chunkLoading("rockets"));
     static final EntityDataAccessor<CompoundTag> SHIP =
-            SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.COMPOUND_TAG);
+            SynchedEntityData.defineId(RocketEntity.class, RocketDataSerializers.COMPOUND_TAG);
     static final EntityDataAccessor<Integer> FLIGHT =
             SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.INT);
     RocketStructure structure = new RocketStructure();
     int propellant;
-    ResourceLocation primaryFluid = RocketFuelRegistry.defaultFluid(RocketPartBlock.Fuel.MONOPROPELLANT);
+    Identifier primaryFluid = RocketFuelRegistry.defaultFluid(RocketPartBlock.Fuel.MONOPROPELLANT);
     double primaryFuelCarry;
     private int selectedGas;
     boolean deployable;
@@ -117,7 +123,7 @@ public final class RocketEntity extends ServerDrivenEntity {
 
     double verticalSpeed;
     static final EntityDataAccessor<CompoundTag> NAVIGATION =
-            SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.COMPOUND_TAG);
+            SynchedEntityData.defineId(RocketEntity.class, RocketDataSerializers.COMPOUND_TAG);
     SpaceNavigation navigation;
     static final EntityDataAccessor<Boolean> ASTEROID_RCS =
             SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.BOOLEAN);
@@ -163,11 +169,11 @@ public final class RocketEntity extends ServerDrivenEntity {
     @Nullable
     public SpaceNavigation navigation() {
         CompoundTag data = entityData.get(NAVIGATION);
-        return level().isClientSide ? data.isEmpty() ? null : SpaceNavigation.load(data) : navigation;
+        return level().isClientSide() ? data.isEmpty() ? null : SpaceNavigation.load(data) : navigation;
     }
 
     public void spaceControls(Player pilot, int forward, int turn, int vertical, boolean toggleRcs) {
-        if (level().isClientSide || getFirstPassenger() != pilot) return;
+        if (level().isClientSide() || getFirstPassenger() != pilot) return;
         if (flight() == 0
                 && level() instanceof ServerLevel level
                 && GalaxyData.get(level.getServer()).planet(level).terrain == TerrainType.ASTEROID) {
@@ -255,8 +261,10 @@ public final class RocketEntity extends ServerDrivenEntity {
     public BlockPos selectedLandingPad(long stationId) {
         var cell = guidanceCell();
         if (cell == null) return null;
-        var pads = cell.data().getCompound("station_landing_pads");
-        return pads.contains(Long.toString(stationId)) ? BlockPos.of(pads.getLong(Long.toString(stationId))) : null;
+        var pads = cell.data().getCompoundOrEmpty("station_landing_pads");
+        return pads.contains(Long.toString(stationId))
+                ? BlockPos.of(pads.getLongOr(Long.toString(stationId), 0L))
+                : null;
     }
 
     public boolean selectLandingPad(@Nullable BlockPos pos) {
@@ -275,7 +283,7 @@ public final class RocketEntity extends ServerDrivenEntity {
                                 this))) return false;
         var cell = guidanceCell();
         if (cell == null) return false;
-        var pads = cell.data().getCompound("station_landing_pads");
+        var pads = cell.data().getCompoundOrEmpty("station_landing_pads");
         if (pos == null) pads.remove(Long.toString(id));
         else pads.putLong(Long.toString(id), pos.asLong());
         cell.data().put("station_landing_pads", pads);
@@ -314,7 +322,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         var cell = guidanceCell();
         if (cell == null) return ItemStack.EMPTY;
         ItemStackHandler inventory = new ItemStackHandler(1);
-        inventory.deserializeNBT(registryAccess(), cell.data().getCompound("guidance_inventory"));
+        TagIo.load(inventory, registryAccess(), cell.data().getCompoundOrEmpty("guidance_inventory"));
         return inventory.getStackInSlot(0).copy();
     }
 
@@ -324,7 +332,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         if (cell == null) return false;
         ItemStackHandler inventory = new ItemStackHandler(1);
         inventory.setStackInSlot(0, chip.copyWithCount(chip.isEmpty() ? 0 : 1));
-        cell.data().put("guidance_inventory", inventory.serializeNBT(registryAccess()));
+        cell.data().put("guidance_inventory", TagIo.save(inventory, registryAccess()));
         if (PlanetIdChipItem.programmed(chip)) {
             structure.destination = PlanetIdChipItem.planet(chip);
             structure.stationId = 0;
@@ -379,7 +387,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             if (member == null || !member.isAlive()) continue;
             if (member.level() == level && !member.isPassenger()) {
                 member.teleportTo(getX(), getY(), getZ());
-                if (member.startRiding(this, true)) return false;
+                if (member.startRiding(this, true, true)) return false;
             }
             awaitingCrew.clear();
             crewWait = 0;
@@ -426,7 +434,7 @@ public final class RocketEntity extends ServerDrivenEntity {
 
     public void initialize(RocketStructure structure, BlockPos origin) {
         this.structure = structure;
-        moveTo(origin.getX() + structure.width / 2d, origin.getY(), origin.getZ() + structure.depth / 2d, 0, 0);
+        snapTo(origin.getX() + structure.width / 2d, origin.getY(), origin.getZ() + structure.depth / 2d, 0, 0);
         RocketStructure.StoredFuel stored = structure.storedFuel(registryAccess());
         primaryFluid = stored.primaryFluid();
         propellant = Math.clamp(stored.primaryAmount(), 0, Math.max(0, structure.capacity));
@@ -454,7 +462,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         if (structure != null && (accessor.equals(FLIGHT) || accessor.equals(ASTEROID_RCS)))
             setBoundingBox(makeBoundingBox());
         if (accessor.equals(SHIP)
-                && level().isClientSide
+                && level().isClientSide()
                 && !entityData.get(SHIP).isEmpty()) {
             structure = RocketStructure.load(entityData.get(SHIP));
             refreshDimensions();
@@ -468,10 +476,10 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     @Override
-    protected AABB makeBoundingBox() {
-        if (structure == null) return super.makeBoundingBox();
+    protected AABB makeBoundingBox(Vec3 position) {
+        if (structure == null) return super.makeBoundingBox(position);
         AABB local = cellBounds();
-        if (flight() != 3 && !asteroidRcs()) return local.move(getX(), getY(), getZ());
+        if (flight() != 3 && !asteroidRcs()) return local.move(position.x, position.y, position.z);
         double minX = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
         double maxX = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
         for (double x : new double[] {local.minX, local.maxX})
@@ -483,7 +491,12 @@ public final class RocketEntity extends ServerDrivenEntity {
                 maxZ = Math.max(maxZ, corner.z);
             }
         return new AABB(
-                getX() + minX, getY() - local.maxZ, getZ() + minZ, getX() + maxX, getY() - local.minZ, getZ() + maxZ);
+                position.x + minX,
+                position.y - local.maxZ,
+                position.z + minZ,
+                position.x + maxX,
+                position.y - local.minZ,
+                position.z + maxZ);
     }
 
     private AABB cellBounds() {
@@ -508,6 +521,11 @@ public final class RocketEntity extends ServerDrivenEntity {
     @Override
     public boolean isPickable() {
         return true;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
@@ -543,7 +561,7 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (player.getItemInHand(hand)
                         .is(ProcessingRegistry.PART_ITEMS.get("atm_analyzer").get())
                 && structure.intakePower > 0) {
@@ -552,50 +570,48 @@ public final class RocketEntity extends ServerDrivenEntity {
                 if (giant != null) {
                     var gases = GasGiantGases.harvestable(giant);
                     selectedGas = (selectedGas + 1) % gases.size();
-                    player.displayClientMessage(
-                            Texts.translate("message.adv_rocketry.rocket.collecting", gases.get(selectedGas)), true);
+                    player.sendOverlayMessage(
+                            Texts.translate("message.adv_rocketry.rocket.collecting", gases.get(selectedGas)));
                 }
             }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         if (player.getItemInHand(hand).getItem() instanceof LinkerItem) {
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 ItemStack linker = player.getItemInHand(hand);
                 LinkTarget data = LinkerItem.target(linker);
                 if (data.position().isPresent()
                         && data.position().get().dimension().equals(level().dimension())
                         && level().getBlockEntity(data.position().get().pos()) instanceof RocketInfrastructure port) {
                     if (!port.link(this)) {
-                        player.displayClientMessage(
-                                Component.translatable("message.adv_rocketry.rocket.rocket_must_be_landed_and_within"),
-                                true);
+                        player.sendOverlayMessage(
+                                Component.translatable("message.adv_rocketry.rocket.rocket_must_be_landed_and_within"));
                         return InteractionResult.FAIL;
                     }
                     LinkerItem.setTarget(linker, LinkTarget.EMPTY);
-                    player.displayClientMessage(
-                            Component.translatable("message.adv_rocketry.rocket.rocket_infrastructure_linked"), true);
+                    player.sendOverlayMessage(
+                            Component.translatable("message.adv_rocketry.rocket.rocket_infrastructure_linked"));
                     return InteractionResult.SUCCESS;
                 }
                 LinkerItem.setTarget(linker, data.withRocket(getUUID()));
-                player.displayClientMessage(
-                        Texts.translate("message.adv_rocketry.rocket.selected_rocket", getUUID()), true);
+                player.sendOverlayMessage(Texts.translate("message.adv_rocketry.rocket.selected_rocket", getUUID()));
             }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (FluidUtil.tryEmptyContainer(player.getItemInHand(hand), fluids, Integer.MAX_VALUE, player, false)
-                    .isSuccess()) return InteractionResult.sidedSuccess(true);
+                    .isSuccess()) return InteractionResult.SUCCESS;
         } else if (FluidUtil.interactWithFluidHandler(player, hand, fluids)) return InteractionResult.SUCCESS;
         if (!player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if ((player.isShiftKeyDown() || structure.seats == 0)
                     && flight() == 0
                     && player instanceof ServerPlayer serverPlayer) RocketConsoleMenu.open(serverPlayer, this, 0);
             else if (!player.startRiding(this))
-                player.displayClientMessage(
-                        Component.translatable("message.adv_rocketry.rocket.the_rocket_needs_an_available_seat"), true);
+                player.sendOverlayMessage(
+                        Component.translatable("message.adv_rocketry.rocket.the_rocket_needs_an_available_seat"));
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     public boolean launch(Player pilot) {
@@ -626,7 +642,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             return;
         }
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide()) return;
         if (!(level() instanceof ServerLevel serverLevel)) return;
         transit.ticked(serverLevel);
         transit.update();
@@ -821,32 +837,32 @@ public final class RocketEntity extends ServerDrivenEntity {
         tag.putDouble("launch_z", launchZ);
         if (builderPos != null) tag.putLong("builder_pos", builderPos.asLong());
         ListTag cargo = new ListTag();
-        for (ItemStack stack : missionCargo) cargo.add(stack.save(registryAccess()));
+        for (ItemStack stack : missionCargo) cargo.add(TagIo.save(stack, registryAccess()));
         tag.put("mission_cargo", cargo);
     }
 
     private void readState(CompoundTag tag) {
         RocketStructure.migrateLegacyPropellant(tag);
-        structure = RocketStructure.load(tag.getCompound("ship"));
-        propellant = Math.clamp(tag.getInt("propellant"), 0, structure.capacity);
+        structure = RocketStructure.load(tag.getCompoundOrEmpty("ship"));
+        propellant = Math.clamp(tag.getIntOr("propellant", 0), 0, structure.capacity);
         primaryFluid = savedFluid(tag, "primary_fluid", structure.fuel);
-        primaryFuelCarry = Math.clamp(tag.getDouble("primary_fuel_carry"), 0, 1);
-        selectedGas = tag.getInt("selected_gas");
-        deployable = tag.getBoolean("deployable");
-        Direction direction = Direction.byName(tag.getString("forward_direction"));
+        primaryFuelCarry = Math.clamp(tag.getDoubleOr("primary_fuel_carry", 0D), 0, 1);
+        selectedGas = tag.getIntOr("selected_gas", 0);
+        deployable = tag.getBooleanOr("deployable", false);
+        Direction direction = Direction.byName(tag.getStringOr("forward_direction", ""));
         forwardDirection = direction != null && direction.getAxis().isHorizontal() ? direction : Direction.NORTH;
-        launchX = tag.getDouble("launch_x");
-        launchY = tag.contains("launch_y") ? tag.getDouble("launch_y") : getY();
-        launchZ = tag.getDouble("launch_z");
-        builderPos = tag.contains("builder_pos") ? BlockPos.of(tag.getLong("builder_pos")) : null;
+        launchX = tag.getDoubleOr("launch_x", 0D);
+        launchY = tag.contains("launch_y") ? tag.getDoubleOr("launch_y", 0D) : getY();
+        launchZ = tag.getDoubleOr("launch_z", 0D);
+        builderPos = tag.contains("builder_pos") ? BlockPos.of(tag.getLongOr("builder_pos", 0L)) : null;
         missionCargo.clear();
-        for (Tag entry : tag.getList("mission_cargo", Tag.TAG_COMPOUND))
-            ItemStack.parse(registryAccess(), entry).ifPresent(missionCargo::add);
+        for (Tag entry : tag.getListOrEmpty("mission_cargo"))
+            TagIo.parseItem(registryAccess(), entry).ifPresent(missionCargo::add);
     }
 
     public CompoundTag miningSnapshot() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("source_rocket", getUUID());
+        TagIo.putUuid(tag, "source_rocket", getUUID());
         writeState(tag);
         tag.putDouble("y", getY());
         tag.putDouble("x", getX());
@@ -855,18 +871,18 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     public static RocketEntity returnFromMission(ServerLevel level, CompoundTag mission, List<ItemStack> harvest) {
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.TRIGGERED);
         if (rocket == null) throw new IllegalStateException("Rocket entity registration failed");
-        rocket.missionSource = mission.hasUUID("source_rocket") ? mission.getUUID("source_rocket") : null;
+        rocket.missionSource = TagIo.hasUuid(mission, "source_rocket") ? TagIo.uuid(mission, "source_rocket") : null;
         rocket.readState(mission);
         rocket.missionCargo.addAll(harvest);
-        double x = mission.getDouble("x"), z = mission.getDouble("z");
+        double x = mission.getDoubleOr("x", 0D), z = mission.getDoubleOr("z", 0D);
         if (rocket.deployable && mission.contains("launch_y")) {
             rocket.entityData.set(FLIGHT, 2);
             rocket.entityData.set(SHIP, rocket.structure.save(false));
             rocket.setPos(
                     rocket.launchX + rocket.forwardDirection.getStepX() * 64d,
-                    mission.getDouble("y"),
+                    mission.getDoubleOr("y", 0D),
                     rocket.launchZ + rocket.forwardDirection.getStepZ() * 64d);
             rocket.refreshDimensions();
             return rocket;
@@ -878,10 +894,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         rocket.entityData.set(FLIGHT, 2);
         rocket.entityData.set(SHIP, rocket.structure.save(false));
         int returnHeight = GalaxyData.get(level.getServer()).planet(level).id == GalaxyData.SPACE_ID ? 100 : 200;
-        rocket.setPos(
-                x,
-                Math.min(level.getMaxBuildHeight() - rocket.structure.height - 1, rocket.landingY + returnHeight),
-                z);
+        rocket.setPos(x, Math.min(level.getMaxY() - rocket.structure.height, rocket.landingY + returnHeight), z);
         rocket.refreshDimensions();
         return rocket;
     }
@@ -891,7 +904,7 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     int findLandingHeight(ServerLevel level, double centerX, double centerZ) {
-        int floor = level.getMinBuildHeight() + 1;
+        int floor = level.getMinY() + 1;
         int top = floor;
         BlockPos origin = BlockPos.containing(centerX - structure.width / 2d, 0, centerZ - structure.depth / 2d);
         for (int x = 0; x < structure.width; x++)
@@ -923,16 +936,22 @@ public final class RocketEntity extends ServerDrivenEntity {
         RocketDisassembly.disassemble(this, player);
     }
 
-    private static ResourceLocation savedFluid(CompoundTag tag, String key, RocketPartBlock.Fuel type) {
-        ResourceLocation saved = ResourceLocation.tryParse(tag.getString(key));
+    private static Identifier savedFluid(CompoundTag tag, String key, RocketPartBlock.Fuel type) {
+        Identifier saved = Identifier.tryParse(tag.getStringOr(key, ""));
         return saved != null && BuiltInRegistries.FLUID.containsKey(saved)
                 ? saved
                 : RocketFuelRegistry.defaultFluid(type);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        if (missionSource != null) tag.putUUID("mission_source", missionSource);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        var tag = new CompoundTag();
+        saveTag(tag);
+        output.store(tag);
+    }
+
+    private void saveTag(CompoundTag tag) {
+        if (missionSource != null) TagIo.putUuid(tag, "mission_source", missionSource);
         writeState(tag);
         tag.putDouble("horizontal_speed", horizontalSpeed);
         tag.putBoolean("coasting", entityData.get(COASTING));
@@ -954,35 +973,43 @@ public final class RocketEntity extends ServerDrivenEntity {
                 .filter(Player.class::isInstance)
                 .map(Entity::getUUID)
                 .toList();
-        for (UUID id : members.isEmpty() ? awaitingCrew : members) crew.add(NbtUtils.createUUID(id));
+        for (UUID id : members.isEmpty() ? awaitingCrew : members)
+            crew.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id)));
         tag.put("crew", crew);
         tag.putInt("crew_wait", members.isEmpty() ? crewWait : 0);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        missionSource = tag.hasUUID("mission_source") ? tag.getUUID("mission_source") : null;
+    protected void readAdditionalSaveData(ValueInput input) {
+        loadTag(TagIo.read(input));
+    }
+
+    private void loadTag(CompoundTag tag) {
+        missionSource = TagIo.hasUuid(tag, "mission_source") ? TagIo.uuid(tag, "mission_source") : null;
         readState(tag);
-        horizontalSpeed = tag.getDouble("horizontal_speed");
-        entityData.set(COASTING, tag.getBoolean("coasting"));
-        entityData.set(FLIGHT, tag.getInt("flight"));
-        freeLaunch = tag.getBoolean("free_launch");
-        entityData.set(ASTEROID_RCS, tag.getBoolean("asteroid_rcs"));
-        asteroidVelocity = new Vec3(tag.getDouble("rcs_vx"), tag.getDouble("rcs_vy"), tag.getDouble("rcs_vz"));
-        navigation =
-                tag.contains("space_navigation") ? SpaceNavigation.load(tag.getCompound("space_navigation")) : null;
+        horizontalSpeed = tag.getDoubleOr("horizontal_speed", 0D);
+        entityData.set(COASTING, tag.getBooleanOr("coasting", false));
+        entityData.set(FLIGHT, tag.getIntOr("flight", 0));
+        freeLaunch = tag.getBooleanOr("free_launch", false);
+        entityData.set(ASTEROID_RCS, tag.getBooleanOr("asteroid_rcs", false));
+        asteroidVelocity =
+                new Vec3(tag.getDoubleOr("rcs_vx", 0D), tag.getDoubleOr("rcs_vy", 0D), tag.getDoubleOr("rcs_vz", 0D));
+        navigation = tag.contains("space_navigation")
+                ? SpaceNavigation.load(tag.getCompoundOrEmpty("space_navigation"))
+                : null;
         entityData.set(NAVIGATION, navigation == null ? new CompoundTag() : navigation.save());
-        verticalSpeed = tag.getDouble("vertical_speed");
-        landingY = tag.getInt("landing_y");
-        transferHeight = tag.contains("transfer_height") && tag.getInt("transfer_height") > 0
-                ? tag.getInt("transfer_height")
+        verticalSpeed = tag.getDoubleOr("vertical_speed", 0D);
+        landingY = tag.getIntOr("landing_y", 0);
+        transferHeight = tag.contains("transfer_height") && tag.getIntOr("transfer_height", 0) > 0
+                ? tag.getIntOr("transfer_height", 0)
                 : AdvancedRocketryConfig.orbitHeight();
-        overridePlanet = tag.contains("override_planet") ? tag.getInt("override_planet") : Integer.MIN_VALUE;
-        overrideX = tag.getDouble("override_x");
-        overrideZ = tag.getDouble("override_z");
+        overridePlanet = tag.contains("override_planet") ? tag.getIntOr("override_planet", 0) : Integer.MIN_VALUE;
+        overrideX = tag.getDoubleOr("override_x", 0D);
+        overrideZ = tag.getDoubleOr("override_z", 0D);
         awaitingCrew.clear();
-        for (Tag id : tag.getList("crew", Tag.TAG_INT_ARRAY)) awaitingCrew.add(NbtUtils.loadUUID(id));
-        crewWait = tag.getInt("crew_wait");
+        for (Tag id : tag.getListOrEmpty("crew"))
+            id.asIntArray().ifPresent(ints -> awaitingCrew.add(UUIDUtil.uuidFromIntArray(ints)));
+        crewWait = tag.getIntOr("crew_wait", 0);
         entityData.set(SHIP, structure.save(false));
         refreshDimensions();
     }
@@ -995,7 +1022,9 @@ public final class RocketEntity extends ServerDrivenEntity {
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            return tank == 0 ? new FluidStack(BuiltInRegistries.FLUID.get(primaryFluid), propellant) : FluidStack.EMPTY;
+            return tank == 0
+                    ? new FluidStack(BuiltInRegistries.FLUID.getValue(primaryFluid), propellant)
+                    : FluidStack.EMPTY;
         }
 
         @Override
@@ -1015,7 +1044,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             if (flight() != 0 || !isFluidValid(0, stack)) return 0;
             int filled = Math.clamp(structure.capacity - propellant, 0, stack.getAmount());
             if (action.execute() && filled > 0) {
-                ResourceLocation fluid = RocketFuelRegistry.fluidId(stack);
+                Identifier fluid = RocketFuelRegistry.fluidId(stack);
                 if (!fluid.equals(primaryFluid)) primaryFuelCarry = 0;
                 primaryFluid = fluid;
                 propellant += filled;

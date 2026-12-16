@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:ores/aluminum"
+      "ingredient": "#c:ores/aluminum"
     }
   ],
   "machine": "plate_press",

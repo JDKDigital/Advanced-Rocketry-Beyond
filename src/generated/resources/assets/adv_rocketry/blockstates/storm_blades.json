@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/storm_blades"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/storm_blades"
     }
   }

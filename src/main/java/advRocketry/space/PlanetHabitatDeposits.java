@@ -15,13 +15,13 @@ final class PlanetHabitatDeposits {
 
     static void generate(ChunkAccess chunk, Planet planet, long seed) {
         if (planet.generationVersion < 9 || planet.terrain == TerrainType.SPACE) return;
-        RandomSource random =
-                RandomSource.create(PlanetSeeds.column(seed ^ 0x48AB17D3L, chunk.getPos().x, chunk.getPos().z));
+        RandomSource random = RandomSource.create(PlanetSeeds.column(
+                seed ^ 0x48AB17D3L, chunk.getPos().x(), chunk.getPos().z()));
         // Four narrow probes per chunk keep cave searches bounded without favoring surface biomes.
         for (int attempt = 0; attempt < 4; attempt++) {
             int x = chunk.getPos().getMinBlockX() + 2 + random.nextInt(12);
             int z = chunk.getPos().getMinBlockZ() + 2 + random.nextInt(12);
-            for (int y = chunk.getMaxBuildHeight() - 2; y > chunk.getMinBuildHeight(); y--) {
+            for (int y = chunk.getMaxY() - 1; y > chunk.getMinY(); y--) {
                 BlockPos center = new BlockPos(x, y, z);
                 if (chunk.getBlockState(center).isAir() || !exposed(chunk, center)) continue;
                 BlockState reward = reward(chunk, center);
@@ -31,7 +31,7 @@ final class PlanetHabitatDeposits {
                         if (Math.abs(dx) + Math.abs(dz) == 2 && random.nextBoolean()) continue;
                         BlockPos pos = center.offset(dx, 0, dz);
                         if (exposed(chunk, pos) && reward.equals(reward(chunk, pos)))
-                            chunk.setBlockState(pos, reward, false);
+                            chunk.setBlockState(pos, reward, 3);
                     }
                 break; // At most one small deposit per probe.
             }

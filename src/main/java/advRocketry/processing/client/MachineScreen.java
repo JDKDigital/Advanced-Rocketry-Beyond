@@ -8,7 +8,7 @@ import advRocketry.client.ui.UiButton;
 import advRocketry.client.ui.UiTheme;
 import advRocketry.processing.MachineMenu;
 import advRocketry.util.Texts;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -23,9 +23,7 @@ public final class MachineScreen extends ModContainerScreen<MachineMenu> {
     private Button next;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 300;
-        imageHeight = 232;
+        super(menu, inventory, title, 300, 232);
         inventoryLabelY = 138;
         inventoryLabelX = 69;
     }
@@ -54,8 +52,8 @@ public final class MachineScreen extends ModContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
         UiTheme.progress(
                 graphics, leftPos + PROGRESS_X, topPos + PROGRESS_Y, PROGRESS_WIDTH, PROGRESS_HEIGHT, menu.progress());
     }
@@ -74,7 +72,7 @@ public final class MachineScreen extends ModContainerScreen<MachineMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         for (int i = menu.page() * 4; i < Math.min(menu.ports().size(), menu.page() * 4 + 4); i++) {
             var port = menu.ports().get(i);
@@ -96,18 +94,18 @@ public final class MachineScreen extends ModContainerScreen<MachineMenu> {
             drawText(graphics, UiTheme.fit(font, resource(i), 130), x, y + 32, UiTheme.MUTED, false);
         }
         if (menu.pageCount() > 1)
-            graphics.drawCenteredString(font, (menu.page() + 1) + "/" + menu.pageCount(), 248, 120, UiTheme.MUTED);
+            graphics.centeredText(font, (menu.page() + 1) + "/" + menu.pageCount(), 248, 120, UiTheme.MUTED);
         drawText(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, UiTheme.MUTED, false);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         for (int i = menu.page() * 4; i < Math.min(menu.ports().size(), menu.page() * 4 + 4); i++) {
             int x = leftPos + 12 + i % 2 * 146, y = topPos + 58 + i % 4 / 2 * 44;
             Component text = resource(i);
             if (font.width(text) > 130 && mouseX >= x && mouseX < x + 130 && mouseY >= y && mouseY < y + 10)
-                graphics.renderTooltip(font, text, mouseX, mouseY);
+                graphics.setTooltipForNextFrame(font, text, mouseX, mouseY);
         }
     }
 

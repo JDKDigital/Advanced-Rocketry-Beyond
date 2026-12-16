@@ -13,12 +13,15 @@ import advRocketry.rocket.RocketRegistry;
 import advRocketry.rocket.RocketStructure;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.util.IdOrTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -26,11 +29,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class StationTests {
     @GameTest(template = "empty")
     public static void holographicSelectorTargetsStationWarpAndHonorsRedstone(GameTestHelper helper) {
@@ -342,16 +342,16 @@ public final class StationTests {
         structure.capacity = 10000;
         structure.destination = GalaxyData.SPACE_ID;
         structure.stationId = stationId;
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, helper.absolutePos(new BlockPos(8, 990, 8)));
         rocket.fluids.fill(
                 new FluidStack(
                         ProcessingFluids.DEFINITIONS.get("rocket_fuel").source.get(), 10000),
                 IFluidHandler.FluidAction.EXECUTE);
-        CompoundTag saved = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag saved = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         saved.putInt("flight", 1);
         saved.putDouble("vertical_speed", 5);
-        rocket.load(saved);
+        EntityTags.load(rocket, rocket.level().registryAccess(), saved);
         level.addFreshEntity(rocket);
         var uuid = rocket.getUUID();
         helper.succeedWhen(() -> {

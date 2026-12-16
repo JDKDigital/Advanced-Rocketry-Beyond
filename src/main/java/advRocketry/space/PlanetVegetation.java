@@ -150,7 +150,7 @@ public final class PlanetVegetation extends Feature<NoneFeatureConfiguration> {
         for (int attempt = 0; attempt < 26; attempt++) {
             int x = ox + random.nextInt(16), z = oz + random.nextInt(16);
             int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 9;
-            for (int y = level.getMinBuildHeight() + 7; y < top; y++) {
+            for (int y = level.getMinY() + 7; y < top; y++) {
                 BlockPos pos = new BlockPos(x, y, z);
                 if (watershed
                         && living
@@ -216,9 +216,9 @@ public final class PlanetVegetation extends Feature<NoneFeatureConfiguration> {
     private static String biome(WorldGenLevel level, BlockPos pos) {
         return level.getBiome(pos)
                 .unwrapKey()
-                .filter(k -> k.location().getNamespace().equals(Main.MODID)
-                        || k.location().toString().equals("minecraft:lush_caves"))
-                .map(k -> k.location().getPath())
+                .filter(k -> k.identifier().getNamespace().equals(Main.MODID)
+                        || k.identifier().toString().equals("minecraft:lush_caves"))
+                .map(k -> k.identifier().getPath())
                 .orElse("");
     }
 
@@ -370,7 +370,7 @@ public final class PlanetVegetation extends Feature<NoneFeatureConfiguration> {
             int radius) {
         BlockState ground = level.getBlockState(base.below());
         if (!natural(ground)) return false;
-        if (base.getY() + height + 3 >= level.getMaxBuildHeight()) return false;
+        if (base.getY() + height + 3 > level.getMaxY()) return false;
         // Validate the whole footprint before writing; no half trees or clipped crowns.
         for (int y = 0; y <= height + 2; y++)
             for (int x = -radius - 3; x <= radius + 3; x++)
@@ -567,7 +567,7 @@ public final class PlanetVegetation extends Feature<NoneFeatureConfiguration> {
                     shape.add(floor.relative(lean, shift).offset(x, y, z));
                 }
         }
-        for (BlockPos at : shape) if (at.getY() >= level.getMaxBuildHeight() || !oceanSpace(level, at)) return false;
+        for (BlockPos at : shape) if (at.getY() > level.getMaxY() || !oceanSpace(level, at)) return false;
         for (BlockPos at : shape)
             level.setBlock(
                     at,

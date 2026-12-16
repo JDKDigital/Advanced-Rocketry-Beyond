@@ -13,7 +13,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,7 +26,7 @@ public final class ProjectorBlueprint {
 
     private ProjectorBlueprint() {}
 
-    public static List<Material> materials(RegistryAccess registries, ResourceLocation id) {
+    public static List<Material> materials(RegistryAccess registries, Identifier id) {
         Multiblock multiblock = Multiblocks.get(registries, id);
         if (multiblock == null) return List.of();
         Map<Character, Integer> counts = new LinkedHashMap<>();
@@ -42,7 +42,7 @@ public final class ProjectorBlueprint {
         return materials;
     }
 
-    public static List<Cell> cells(RegistryAccess registries, ResourceLocation id, BlockPos origin, Direction facing) {
+    public static List<Cell> cells(RegistryAccess registries, Identifier id, BlockPos origin, Direction facing) {
         Multiblock multiblock = Multiblocks.get(registries, id);
         if (multiblock == null) return List.of();
         List<Cell> cells = new ArrayList<>();

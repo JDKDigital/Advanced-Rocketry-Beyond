@@ -3,25 +3,30 @@ package advRocketry.rocket;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestPlayers;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class RocketRestartTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void crewedLunarAscentSurvivesReconnect(GameTestHelper helper) {
@@ -46,36 +51,36 @@ public final class RocketRestartTests {
                 new CompoundTag()));
         structure.cells.add(new RocketStructure.Cell(
                 new BlockPos(0, 1, 0), RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(moon);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(moon, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, pad);
         moon.addFreshEntity(rocket);
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "restart-test"), false);
         var pilot = new ServerPlayer(server, moon, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, pilot, cookie);
         pilot.setGameMode(GameType.CREATIVE);
-        if (pilot.level() != moon) pilot.teleportTo(moon, rocket.getX(), rocket.getY(), rocket.getZ(), 0, 0);
+        if (pilot.level() != moon)
+            pilot.teleportTo(moon, rocket.getX(), rocket.getY(), rocket.getZ(), Set.of(), 0F, 0F, true);
         helper.assertTrue(pilot.startRiding(rocket), "Pilot could not board");
         helper.assertTrue(rocket.launch(pilot), "Lunar launch rejected");
         for (int i = 0; i < 20; i++) rocket.tick();
         UUID rocketId = rocket.getUUID();
         System.out.println("RESTART_TEST before flight=" + rocket.flight() + " y=" + rocket.getY()
-                + " level=" + rocket.level().dimension().location()
-                + " playerLevel=" + pilot.level().dimension().location());
+                + " level=" + rocket.level().dimension().identifier()
+                + " playerLevel=" + pilot.level().dimension().identifier());
         server.getPlayerList().saveAll();
         server.getPlayerList().remove(pilot);
         channel.finishAndReleaseAll();
         System.out.println("RESTART_TEST removed=" + rocket.isRemoved() + " reason=" + rocket.getRemovalReason());
-        var returning = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         connection = new Connection(PacketFlow.SERVERBOUND);
         channel = new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
-        server.getPlayerList().placeNewPlayer(connection, returning, cookie);
+        TestPlayers.mockConnection(connection);
+        var returning = TestPlayers.reconnect(server, connection, cookie);
         var vehicle = returning.getVehicle();
         System.out.println("RESTART_TEST after vehicle=" + vehicle + " playerLevel="
-                + returning.level().dimension().location() + " rocketInLevel="
+                + returning.level().dimension().identifier() + " rocketInLevel="
                 + (moon.getEntity(rocketId) != null));
         helper.assertTrue(
                 vehicle instanceof RocketEntity restored && restored.getUUID().equals(rocketId),
@@ -106,7 +111,7 @@ public final class RocketRestartTests {
                 new CompoundTag()));
         structure.cells.add(new RocketStructure.Cell(
                 new BlockPos(0, 1, 0), RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(moon);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(moon, EntitySpawnReason.COMMAND);
         rocket.initialize(structure, pad);
         moon.addFreshEntity(rocket);
         return rocket;
@@ -117,7 +122,7 @@ public final class RocketRestartTests {
         var player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
+        TestPlayers.mockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);
         return player;
@@ -127,28 +132,33 @@ public final class RocketRestartTests {
     public static void crashedCrewedRocketWaitsForAndReboardsItsPilot(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         RocketEntity rocket = lunarRocket(helper, new BlockPos(9100, 120, 9100));
-        var moon = (net.minecraft.server.level.ServerLevel) rocket.level();
+        var moon = (ServerLevel) rocket.level();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "crash-test"), false);
         ServerPlayer pilot = join(helper, cookie);
-        pilot.teleportTo(moon, rocket.getX(), rocket.getY(), rocket.getZ(), 0, 0);
+        pilot.teleportTo(moon, rocket.getX(), rocket.getY(), rocket.getZ(), Set.of(), 0F, 0F, true);
         helper.assertTrue(pilot.startRiding(rocket), "Pilot could not board");
         helper.assertTrue(rocket.launch(pilot), "Lunar launch rejected");
         for (int i = 0; i < 10; i++) rocket.tick();
         helper.assertTrue(rocket.shouldBeSaved(), "Piloted rocket is still excluded from chunk saves");
         CompoundTag chunkCopy = new CompoundTag();
-        helper.assertTrue(rocket.save(chunkCopy), "Piloted rocket refused to serialize");
+        helper.assertTrue(
+                EntityTags.saveInto(rocket, chunkCopy, rocket.level().registryAccess()),
+                "Piloted rocket refused to serialize");
         server.getPlayerList().saveAll();
         server.getPlayerList().remove(pilot);
         helper.assertTrue(rocket.isRemoved(), "Logout left the rocket loaded");
-        RocketEntity restored =
-                (RocketEntity) net.minecraft.world.entity.EntityType.loadEntityRecursive(chunkCopy, moon, e -> e);
+        RocketEntity restored = (RocketEntity) EntityTags.loadEntity(chunkCopy, moon);
         helper.assertTrue(restored != null && moon.addFreshEntity(restored), "Chunk copy failed to load");
         double heldY = restored.getY();
         for (int i = 0; i < 20; i++) restored.tick();
         helper.assertTrue(
                 restored.getY() == heldY && restored.flight() == 1 && !restored.isRemoved(),
                 "Crewless reloaded rocket kept flying; y " + heldY + " -> " + restored.getY());
-        ServerPlayer returning = join(helper, cookie);
+        var returningConnection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(returningConnection);
+        TestPlayers.mockConnection(returningConnection);
+        ServerPlayer returning = TestPlayers.reconnect(server, returningConnection, cookie);
+        returning.setGameMode(GameType.CREATIVE);
         helper.assertTrue(
                 !(returning.getVehicle() instanceof RocketEntity other) || other == restored,
                 "Login created a second rocket");
@@ -165,14 +175,14 @@ public final class RocketRestartTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void rolledBackCrewElsewhereLandsTheRocket(GameTestHelper helper) {
         RocketEntity rocket = lunarRocket(helper, new BlockPos(9200, 120, 9200));
-        var moon = (net.minecraft.server.level.ServerLevel) rocket.level();
+        var moon = (ServerLevel) rocket.level();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "rollback-test"), false);
-        CompoundTag tag = rocket.saveWithoutId(new CompoundTag());
+        CompoundTag tag = EntityTags.saveWithoutId(rocket, rocket.level().registryAccess());
         tag.putInt("flight", 1);
-        net.minecraft.nbt.ListTag crew = new net.minecraft.nbt.ListTag();
-        crew.add(net.minecraft.nbt.NbtUtils.createUUID(cookie.gameProfile().getId()));
+        ListTag crew = new ListTag();
+        crew.add(new IntArrayTag(UUIDUtil.uuidToIntArray(cookie.gameProfile().id())));
         tag.put("crew", crew);
-        rocket.load(tag);
+        EntityTags.load(rocket, rocket.level().registryAccess(), tag);
         rocket.tick();
         helper.assertTrue(rocket.flight() == 1, "Rocket did not hold while its crew was offline");
         ServerPlayer member = join(helper, cookie);
@@ -190,9 +200,8 @@ public final class RocketRestartTests {
     public static void duplicateRocketUuidIsDiscarded(GameTestHelper helper) {
         RocketEntity rocket = lunarRocket(helper, new BlockPos(9300, 120, 9300));
         CompoundTag tag = new CompoundTag();
-        rocket.save(tag);
-        RocketEntity copy = (RocketEntity)
-                net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, helper.getLevel(), e -> e);
+        EntityTags.saveInto(rocket, tag, rocket.level().registryAccess());
+        RocketEntity copy = (RocketEntity) EntityTags.loadEntity(tag, helper.getLevel());
         helper.getLevel().addFreshEntity(copy);
         copy.tick();
         helper.assertTrue(copy.isRemoved(), "Duplicate rocket UUID in another level survived");

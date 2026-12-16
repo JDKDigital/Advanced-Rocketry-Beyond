@@ -1,26 +1,22 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("marine_review")
-@PrefixGameTestTemplate(false)
 public final class MarineTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void oceanOnlyPaletteKeepsDryLandAndDepthBoundaries(GameTestHelper h) {
         var access = h.getLevel().registryAccess();
-        var registry = access.registryOrThrow(Registries.BIOME);
-        var deep = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.parse("marine_review:trench")));
-        var shallow = registry.getHolderOrThrow(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.parse("marine_review:reef")));
+        var registry = access.lookupOrThrow(Registries.BIOME);
+        var deep = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse("marine_review:trench")));
+        var shallow = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse("marine_review:reef")));
         Planet p = new Planet(9860, "Marine test");
         p.caves = false;
         long seed = 78123;
@@ -59,9 +55,9 @@ public final class MarineTests {
     public static void waterHabitatsRejectLavaVacuumAndSpace(GameTestHelper h) {
         Planet p = new Planet(9861, "Water eligibility");
         h.assertTrue(PlanetMarineHabitat.supportsWater(p), "Temperate water rejected");
-        p.ocean = ResourceLocation.withDefaultNamespace("lava");
+        p.ocean = Identifier.withDefaultNamespace("lava");
         h.assertTrue(!PlanetMarineHabitat.supportsWater(p), "Lava accepted");
-        p.ocean = ResourceLocation.withDefaultNamespace("water");
+        p.ocean = Identifier.withDefaultNamespace("water");
         p.atmosphere = 0;
         h.assertTrue(!PlanetMarineHabitat.supportsWater(p), "Vacuum accepted");
         p.atmosphere = 100;

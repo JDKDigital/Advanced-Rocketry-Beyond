@@ -1,8 +1,9 @@
 package advRocketry.client.effects;
 
+import advRocketry.client.Submit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 
@@ -10,14 +11,34 @@ public final class MachineIndicators {
     private MachineIndicators() {}
 
     public static void render(
-            PoseStack pose, MultiBufferSource buffers, Direction front, boolean active, float progress, Vec3 position) {
+            SubmitNodeCollector collector,
+            PoseStack pose,
+            Direction front,
+            boolean active,
+            float progress,
+            Vec3 position) {
         var profile = EffectProfiles.get("materials");
         if (!front.getAxis().isHorizontal() || !EffectGeometry.visible(position, profile)) return;
         if (!EffectGeometry.reserve()) return;
-        var glow = buffers.getBuffer(EffectRenderTypes.GLOW);
         Vec3 center = new Vec3(.5 + front.getStepX() * .506, 0, .5 + front.getStepZ() * .506);
         Vec3 tangent = new Vec3(front.getStepZ(), 0, -front.getStepX());
         int trim = profile.argb(active ? .45f : .12f);
+        Submit.draw(
+                collector,
+                pose,
+                EffectRenderTypes.GLOW,
+                (local, glow) -> strips(local, glow, profile, center, tangent, trim, active, progress));
+    }
+
+    private static void strips(
+            PoseStack pose,
+            VertexConsumer glow,
+            EffectProfile profile,
+            Vec3 center,
+            Vec3 tangent,
+            int trim,
+            boolean active,
+            float progress) {
         for (int side = -1; side <= 1; side += 2) {
             double x = side * .39;
             double inner = side * .24;

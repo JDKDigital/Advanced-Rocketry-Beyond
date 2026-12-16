@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "tag": "c:storage_blocks/titanium_iridium"
-    }
+    "#c:storage_blocks/titanium_iridium"
   ],
   "result": {
     "count": 9,

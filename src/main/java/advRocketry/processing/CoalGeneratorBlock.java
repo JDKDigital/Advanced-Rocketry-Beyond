@@ -4,10 +4,10 @@
 package advRocketry.processing;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -32,13 +32,13 @@ public final class CoalGeneratorBlock extends GeneratorBlock implements EntityBl
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == MachinePorts.COAL_GENERATOR_ENTITY.get()
+        return !level.isClientSide() && type == MachinePorts.COAL_GENERATOR_ENTITY.get()
                 ? (world, pos, blockState, entity) -> ((CoalGeneratorBlockEntity) entity).tick()
                 : null;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
+    protected InteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
             Level level,
@@ -47,15 +47,15 @@ public final class CoalGeneratorBlock extends GeneratorBlock implements EntityBl
             InteractionHand hand,
             BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof CoalGeneratorBlockEntity generator) || !generator.accepts(stack))
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!level.isClientSide) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!level.isClientSide()) {
             ItemStack offered = stack.copyWithCount(1);
             if (generator.fuel.insertItem(0, offered, true).isEmpty()) {
                 generator.fuel.insertItem(0, offered, false);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
         }
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -64,7 +64,7 @@ public final class CoalGeneratorBlock extends GeneratorBlock implements EntityBl
         if (level.getBlockEntity(pos) instanceof CoalGeneratorBlockEntity generator) {
             if (player instanceof ServerPlayer serverPlayer)
                 serverPlayer.openMenu(generator, buffer -> buffer.writeBlockPos(pos));
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
@@ -75,20 +75,9 @@ public final class CoalGeneratorBlock extends GeneratorBlock implements EntityBl
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof CoalGeneratorBlockEntity generator
                 ? generator.energyStored() * 15 / 10000
                 : 0;
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
-        if (state.getBlock() != replacement.getBlock()
-                && level.getBlockEntity(pos) instanceof CoalGeneratorBlockEntity generator) {
-            ItemStack fuel = generator.fuel.getStackInSlot(0).copy();
-            generator.fuel.setStackInSlot(0, ItemStack.EMPTY);
-            popResource(level, pos, fuel);
-        }
-        super.onRemove(state, level, pos, replacement, moved);
     }
 }

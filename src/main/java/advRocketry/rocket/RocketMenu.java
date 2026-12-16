@@ -91,7 +91,7 @@ public final class RocketMenu extends ModMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        if (!stillValid(player) || player.level().isClientSide) return false;
+        if (!stillValid(player) || player.level().isClientSide()) return false;
         if (button == 3 && entity.kind() == RocketPartBlock.Kind.GUIDANCE) {
             if (getSlot(0).hasItem()) return false;
             entity.cycleDestination();

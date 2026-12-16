@@ -17,7 +17,6 @@
       "translate": "advancement.etchASketch.desc"
     },
     "icon": {
-      "count": 1,
       "id": "adv_rocketry:precision_laser_etcher"
     },
     "title": {

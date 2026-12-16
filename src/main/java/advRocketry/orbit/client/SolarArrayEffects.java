@@ -1,27 +1,32 @@
 package advRocketry.orbit.client;
 
+import advRocketry.client.Submit;
 import advRocketry.client.effects.EffectGeometry;
+import advRocketry.client.effects.EffectProfile;
 import advRocketry.client.effects.EffectProfiles;
 import advRocketry.client.effects.EffectRenderTypes;
 import advRocketry.orbit.OrbitalBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
 /** Animated full-bright surfaces aligned to the array's existing lamps and connecting bar. */
 final class SolarArrayEffects {
     private SolarArrayEffects() {}
 
-    static void render(OrbitalBlockEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    static void render(OrbitalBlockEntity entity, float partialTick, SubmitNodeCollector collector, PoseStack pose) {
         if (!entity.formed || entity.powerMadeLastTick <= 0 || entity.getLevel() == null) return;
         var profile = EffectProfiles.get("solar_array");
         if (!EffectGeometry.visible(Vec3.atCenterOf(entity.getBlockPos()), profile) || !EffectGeometry.reserve())
             return;
         double time = EffectGeometry.time(entity.getLevel(), partialTick, profile);
-        VertexConsumer glow = buffers.getBuffer(EffectRenderTypes.EMISSIVE);
+        Submit.draw(collector, pose, EffectRenderTypes.EMISSIVE, (local, glow) -> draw(local, glow, profile, time));
+    }
+
+    private static void draw(PoseStack pose, VertexConsumer glow, EffectProfile profile, double time) {
         // The output blocks use batteryrf: three 2-pixel columns, 6/4/2 pixels high.
         // Match their existing green pixels rather than washing out the surrounding steel.
         for (int port = -2; port <= 0; port += 2) {
@@ -85,7 +90,7 @@ final class SolarArrayEffects {
                 .setColor(color)
                 .setUv(0, 0)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
+                .setLight(LightCoordsUtil.FULL_BRIGHT)
                 .setNormal(pose.last(), 0, 1, 0);
     }
 }

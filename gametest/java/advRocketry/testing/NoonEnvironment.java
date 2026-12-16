@@ -1,0 +1,27 @@
+package advRocketry.testing;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.WorldClocks;
+
+public final class NoonEnvironment implements TestEnvironmentDefinition<Long> {
+    public static final MapCodec<NoonEnvironment> CODEC = MapCodec.unit(NoonEnvironment::new);
+
+    @Override
+    public Long setup(ServerLevel level) {
+        var clocks = level.getServer().clockManager();
+        var clock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+        long previous = clocks.getTotalTicks(clock);
+        clocks.setTotalTicks(clock, previous - Math.floorMod(previous, 24000L) + 24000L + 6000L);
+        return previous;
+    }
+
+    @Override
+    public void teardown(ServerLevel level, Long previous) {}
+
+    @Override
+    public MapCodec<NoonEnvironment> codec() {
+        return CODEC;
+    }
+}

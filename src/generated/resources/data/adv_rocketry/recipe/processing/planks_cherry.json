@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "minecraft:cherry_logs"
+      "ingredient": "#minecraft:cherry_logs"
     }
   ],
   "machine": "cutting_machine",

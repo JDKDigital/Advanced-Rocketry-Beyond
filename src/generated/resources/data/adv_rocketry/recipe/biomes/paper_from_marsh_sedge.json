@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "P": {
-      "item": "adv_rocketry:marsh_sedge"
-    }
+    "P": "adv_rocketry:marsh_sedge"
   },
   "pattern": [
     "PPP"

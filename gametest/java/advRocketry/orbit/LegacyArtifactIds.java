@@ -5,7 +5,7 @@ package advRocketry.orbit;
 
 import advRocketry.Main;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Original XML item/metadata IDs resolved to their native registry variants. */
 public final class LegacyArtifactIds {
@@ -48,7 +48,7 @@ public final class LegacyArtifactIds {
 
     private LegacyArtifactIds() {}
 
-    public static ResourceLocation resolve(ResourceLocation original, int metadata) {
+    public static Identifier resolve(Identifier original, int metadata) {
         String namespace = original.getNamespace();
         String name = original.getPath();
         if ((namespace.equals("libvulpes") || namespace.equals("advancedrocketry"))
@@ -72,9 +72,9 @@ public final class LegacyArtifactIds {
             String product = name.equals("metal0") ? "block" : name.equals("coil0") ? "coil" : name.substring(7);
             if (product.equals("gem")) product = "crystal";
             String material = materials[metadata];
-            ResourceLocation resolved = ResourceLocation.fromNamespaceAndPath(Main.MODID, material + "_" + product);
+            Identifier resolved = Identifier.fromNamespaceAndPath(Main.MODID, material + "_" + product);
             if (material.equals("copper") && (product.equals("ingot") || product.equals("block")))
-                resolved = ResourceLocation.withDefaultNamespace("copper_" + product);
+                resolved = Identifier.withDefaultNamespace("copper_" + product);
             return BuiltInRegistries.ITEM.containsKey(resolved) ? resolved : null;
         }
         if (namespace.equals("libvulpes") && name.equals("ore0")) {
@@ -88,14 +88,14 @@ public final class LegacyArtifactIds {
                         case 10 -> Main.MODID + ":iridium_ore";
                         default -> null;
                     };
-            return ore == null ? null : ResourceLocation.parse(ore);
+            return ore == null ? null : Identifier.parse(ore);
         }
         if (namespace.equals("minecraft")) {
             if (name.equals("wool") && metadata >= 0 && metadata < WOOL.length)
-                return ResourceLocation.withDefaultNamespace(WOOL[metadata] + "_wool");
+                return Identifier.withDefaultNamespace(WOOL[metadata] + "_wool");
             if (name.equals("dye") && metadata >= 0 && metadata < DYES.length)
-                return ResourceLocation.withDefaultNamespace(DYES[metadata]);
-            if (name.equals("coal") && metadata == 1) return ResourceLocation.withDefaultNamespace("charcoal");
+                return Identifier.withDefaultNamespace(DYES[metadata]);
+            if (name.equals("coal") && metadata == 1) return Identifier.withDefaultNamespace("charcoal");
             if (metadata != 0) return null;
             name = switch (name) {
                 case "netherbrick" -> "nether_brick";
@@ -103,7 +103,7 @@ public final class LegacyArtifactIds {
                 case "stonebrick" -> "stone_bricks";
                 default -> name;
             };
-            return ResourceLocation.withDefaultNamespace(name);
+            return Identifier.withDefaultNamespace(name);
         }
         if (!namespace.equals("advancedrocketry") && !namespace.equals("libvulpes"))
             return metadata == 0 ? original : null;
@@ -158,7 +158,7 @@ public final class LegacyArtifactIds {
                     case "satelliteprimaryfunction#5" -> "satellite_biome_changer";
                     default -> null;
                 };
-        if (variant != null) return ResourceLocation.fromNamespaceAndPath(Main.MODID, variant);
+        if (variant != null) return Identifier.fromNamespaceAndPath(Main.MODID, variant);
         if (metadata != 0) return null;
         String resolved =
                 switch (name) {
@@ -283,6 +283,6 @@ public final class LegacyArtifactIds {
                     case "wirelesstransciever" -> "wireless_transceiver";
                     default -> name;
                 };
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, resolved);
+        return Identifier.fromNamespaceAndPath(Main.MODID, resolved);
     }
 }

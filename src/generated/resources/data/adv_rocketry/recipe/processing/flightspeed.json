@@ -4,19 +4,19 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:gems/diamond"
+      "ingredient": "#c:gems/diamond"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit"
+      "ingredient": "adv_rocketry:advanced_circuit"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:control_circuit_board"
+      "ingredient": "adv_rocketry:control_circuit_board"
     },
     {
       "count": 1,
-      "item": "minecraft:fire_charge"
+      "ingredient": "minecraft:fire_charge"
     }
   ],
   "machine": "precision_assembler",

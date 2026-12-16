@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "x": {
-      "item": "minecraft:bucket"
-    },
-    "y": {
-      "item": "adv_rocketry:block_structure_block"
-    }
+    "x": "minecraft:bucket",
+    "y": "adv_rocketry:block_structure_block"
   },
   "pattern": [
     "x",
     "y"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:block_fluid_input_block"
   }
 }

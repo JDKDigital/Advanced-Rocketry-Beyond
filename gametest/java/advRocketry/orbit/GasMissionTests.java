@@ -9,21 +9,23 @@ import advRocketry.rocket.RocketStructure;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.testing.EntityTags;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class GasMissionTests {
     @GameTest(template = "empty")
     public static void pressurizedCargoUsesConfiguredTankCapacity(GameTestHelper helper) {
@@ -43,12 +45,13 @@ public final class GasMissionTests {
         snapshot.putDouble("x", pos.getX() + .5);
         snapshot.putDouble("z", pos.getZ() + .5);
         Mission mission = new Mission(Mission.Kind.GAS, snapshot);
-        mission.gas = ResourceLocation.parse("adv_rocketry:oxygen");
+        mission.gas = Identifier.parse("adv_rocketry:oxygen");
         RocketEntity returned = GasMission.createReturn(level, mission);
         helper.assertTrue(returned != null, "Pressurized cargo mission did not return");
-        CompoundTag berthed = returned.saveWithoutId(new CompoundTag());
+        CompoundTag berthed =
+                EntityTags.saveWithoutId(returned, returned.level().registryAccess());
         berthed.putInt("flight", 0);
-        returned.load(berthed);
+        EntityTags.load(returned, returned.level().registryAccess(), berthed);
         FluidTank recovered = new FluidTank(64000);
         helper.assertTrue(
                 returned.moveCargoFluid(recovered, true) == 64000
@@ -95,7 +98,7 @@ public final class GasMissionTests {
                 BlockPos.ZERO.above(),
                 MachinePorts.BLOCK_FLUID_INPUT_BLOCK.get().defaultBlockState(),
                 new CompoundTag()));
-        RocketEntity source = RocketRegistry.ROCKET.get().create(space);
+        RocketEntity source = RocketRegistry.ROCKET.get().create(space, EntitySpawnReason.COMMAND);
         helper.assertTrue(source != null, "Gas collection rocket could not be created");
         source.initialize(ship, pos);
         helper.assertTrue(GasMission.possible(space, source), "Gas collection rocket was not eligible");
@@ -107,18 +110,18 @@ public final class GasMissionTests {
                 player.getItemInHand(InteractionHand.MAIN_HAND)
                         .is(ProcessingRegistry.PART_ITEMS.get("atm_analyzer").get()),
                 "Mock player did not hold the analyzer");
-        source.interact(player, InteractionHand.MAIN_HAND);
+        source.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
         helper.assertTrue(source.selectedGas() == 1, "Analyzer did not select the next gas");
-        CompoundTag programmed = source.saveWithoutId(new CompoundTag());
-        helper.assertTrue(programmed.getInt("selected_gas") == 1, "Rocket save omitted selected gas");
-        source.load(programmed);
+        CompoundTag programmed = EntityTags.saveWithoutId(source, source.level().registryAccess());
+        helper.assertTrue(programmed.getIntOr("selected_gas", 0) == 1, "Rocket save omitted selected gas");
+        EntityTags.load(source, source.level().registryAccess(), programmed);
         helper.assertTrue(source.selectedGas() == 1, "Selected gas was not saved on the rocket");
         helper.assertTrue(
                 GasMission.begin(space, source),
                 "Uncrewed intake rocket could not start gas mission from gas-giant orbit");
         long missionId = galaxy.miningMissions.entrySet().stream()
                 .filter(entry -> entry.getValue().kind == Mission.Kind.GAS
-                        && Math.abs(entry.getValue().rocket.getDouble("x") - pos.getX() - .5) < 1)
+                        && Math.abs(entry.getValue().rocket.getDoubleOr("x", 0D) - pos.getX() - .5) < 1)
                 .findFirst()
                 .orElseThrow()
                 .getKey();
@@ -128,8 +131,10 @@ public final class GasMissionTests {
         RocketEntity returned = GasMission.createReturn(space, gasMission);
         helper.assertTrue(returned != null && returned.selectedGas() == 1, "Gas mission return lost the selected gas");
         FluidTank tank = new FluidTank(64000);
-        tank.readFromNBT(
-                space.registryAccess(), returned.structure().cells.get(1).data().getCompound("fluid"));
+        TagIo.load(
+                tank,
+                space.registryAccess(),
+                returned.structure().cells.get(1).data().getCompoundOrEmpty("fluid"));
         helper.assertTrue(
                 tank.getFluidAmount() == 16000 && returned.propellant() == 0,
                 "Returned rocket lost gas cargo or retained propellant");

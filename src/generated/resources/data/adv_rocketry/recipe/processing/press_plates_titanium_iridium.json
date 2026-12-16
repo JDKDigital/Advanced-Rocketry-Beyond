@@ -4,7 +4,7 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:storage_blocks/titanium_iridium"
+      "ingredient": "#c:storage_blocks/titanium_iridium"
     }
   ],
   "machine": "plate_press",

@@ -13,8 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
@@ -35,14 +35,14 @@ public final class BiomeChangerLogic {
             return Component.translatable("message.adv_rocketry.biome_changer.no_biome_changer_in_orbit");
         if (record.powerStorage < ENERGY_PER_CELL)
             return Component.translatable("message.adv_rocketry.biome_changer.needs_satellite_storage");
-        ResourceLocation biome = ResourceLocation.tryParse(biomeName);
+        Identifier biome = Identifier.tryParse(biomeName);
         if (biome == null
-                || !level.registryAccess().registryOrThrow(Registries.BIOME).containsKey(biome))
+                || !level.registryAccess().lookupOrThrow(Registries.BIOME).containsKey(biome))
             return Component.translatable("message.adv_rocketry.biome_changer.sneak_use_to_select");
         if (record.biomeJob != null)
             return Component.translatable("message.adv_rocketry.biome_changer.already_working");
         record.biomeJob = new Satellite.BiomeJob(
-                level.dimension().location(),
+                level.dimension().identifier(),
                 biome,
                 Math.floorDiv(center.getX() - 16, 4) * 4,
                 Math.floorDiv(center.getZ() - 16, 4) * 4);
@@ -57,8 +57,8 @@ public final class BiomeChangerLogic {
             Satellite.BiomeJob job = record.biomeJob;
             if (job == null) continue;
             SatelliteLogic.advance(galaxy, entry.getKey(), server.overworld().getGameTime());
-            ResourceLocation dimension = job.dimension;
-            ResourceLocation biomeId = job.biome;
+            Identifier dimension = job.dimension;
+            Identifier biomeId = job.biome;
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
             if (level == null) {
                 Planet planet = galaxy.byDimension(dimension);
@@ -66,19 +66,16 @@ public final class BiomeChangerLogic {
             }
             if (level == null) continue;
             Holder<Biome> biome = level.registryAccess()
-                    .registryOrThrow(Registries.BIOME)
-                    .getHolder(ResourceKey.create(Registries.BIOME, biomeId))
+                    .lookupOrThrow(Registries.BIOME)
+                    .get(ResourceKey.create(Registries.BIOME, biomeId))
                     .orElse(null);
             if (biome == null) continue;
             for (int changed = 0; changed < 10 && job.index < CELLS; changed++) {
                 if (record.energy < ENERGY_PER_CELL) break;
-                BlockPos cell = job.cell(level.getMinBuildHeight());
+                BlockPos cell = job.cell(level.getMinY());
                 if (!RemoteChunks.ready(level, cell, 3, "biomeJobs", "satellite/" + entry.getKey())) break;
                 if (FillBiomeCommand.fill(
-                                level,
-                                cell,
-                                new BlockPos(cell.getX() + 3, level.getMaxBuildHeight() - 1, cell.getZ() + 3),
-                                biome)
+                                level, cell, new BlockPos(cell.getX() + 3, level.getMaxY(), cell.getZ() + 3), biome)
                         .right()
                         .isPresent()) break;
                 record.energy -= ENERGY_PER_CELL;

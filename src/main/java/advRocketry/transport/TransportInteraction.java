@@ -4,6 +4,7 @@
 package advRocketry.transport;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.DyeItem;
@@ -27,14 +28,14 @@ public final class TransportInteraction {
             boolean dye = stack.getItem() instanceof DyeItem;
             boolean clear = player.isShiftKeyDown() && stack.is(Items.WATER_BUCKET);
             if (wrench || dye || clear && configured.kind() != TransportRegistry.Kind.FLUID) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     if (wrench) {
                         var hit = event.getHitVec().getLocation();
                         double x = hit.x - event.getPos().getX() - .5;
                         double y = hit.y - event.getPos().getY() - .5;
                         double z = hit.z - event.getPos().getZ() - .5;
                         var side = Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z))) > .126
-                                ? Direction.getNearest(x, y, z)
+                                ? Direction.getApproximateNearest(x, y, z)
                                 : event.getFace();
                         if (side != null)
                             configured.modes[side.ordinal()] = configured.modes[side.ordinal()]
@@ -42,15 +43,14 @@ public final class TransportInteraction {
                                     ? TransportBlockEntity.INSERT
                                     : TransportBlockEntity.DISABLED;
                     } else
-                        configured.channel =
-                                dye ? ((DyeItem) stack.getItem()).getDyeColor().getId() : -1;
+                        configured.channel = dye ? stack.get(DataComponents.DYE).getId() : -1;
                     configured.changed();
                     for (var side : Direction.values())
                         if (level.hasChunkAt(event.getPos().relative(side))
                                 && level.getBlockEntity(event.getPos().relative(side))
                                         instanceof TransportBlockEntity other) other.refreshConnections();
                 }
-                event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+                event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
                 return;
             }
@@ -63,11 +63,11 @@ public final class TransportInteraction {
         boolean empty = stack.is(Items.BUCKET);
         var fluid = FluidUtil.getFluidContained(stack);
         if (!empty && (!(stack.getItem() instanceof BucketItem) || fluid.isEmpty())) return;
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (empty) TransportNetworks.voidFluid(pipe, player);
             else TransportNetworks.lockFluid(pipe, fluid.orElseThrow(), player);
         }
-        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
 }

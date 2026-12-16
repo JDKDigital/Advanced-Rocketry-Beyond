@@ -15,14 +15,14 @@ import advRocketry.util.Texts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class TransportScreen extends ModContainerScreen<TransportMenu> {
     private static final String[] MODES = {
@@ -40,15 +40,13 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
     private final List<UiButton> policies = new ArrayList<>();
 
     public TransportScreen(TransportMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 420;
-        imageHeight = 240;
+        super(menu, inventory, title, 420, 240);
         inventoryLabelX = 129;
         inventoryLabelY = 147;
     }
 
-    private static ResourceLocation icon(String name) {
-        return ResourceLocation.fromNamespaceAndPath(Main.MODID, "textures/gui/filter/" + name + ".png");
+    private static Identifier icon(String name) {
+        return Identifier.fromNamespaceAndPath(Main.MODID, "textures/gui/filter/" + name + ".png");
     }
 
     private UiButton button(int id, int x, int y, int width, Component text) {
@@ -99,7 +97,7 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
                             String[] parts = tag.getValue().split("=", 2);
                             if (parts.length != 2) return;
                             try {
-                                PacketDistributor.sendToServer(new TransportTagEdit(
+                                ClientPacketDistributor.sendToServer(new TransportTagEdit(
                                         menu.containerId, menu.value(13), Integer.parseInt(parts[0]) - 1, parts[1]));
                             } catch (NumberFormatException ignored) {
                             }
@@ -153,8 +151,8 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        super.extractLabels(graphics, mouseX, mouseY);
         drawText(
                 graphics,
                 Component.literal("Editing " + Direction.values()[Math.clamp(menu.value(13), 0, 5)].getName()),

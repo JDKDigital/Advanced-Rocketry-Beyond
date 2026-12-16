@@ -3,12 +3,12 @@
 
 package advRocketry.rocket;
 
+import advRocketry.util.TagIo;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -101,14 +101,14 @@ public final class RocketInfrastructureLink {
     }
 
     public void save(CompoundTag tag) {
-        if (rocketId != null) tag.putUUID("linked_rocket", rocketId);
+        if (rocketId != null) TagIo.putUuid(tag, "linked_rocket", rocketId);
         if (builderPos != null) tag.putLong("linked_builder", builderPos.asLong());
     }
 
     public void load(CompoundTag tag) {
-        String rocketKey = tag.hasUUID("linked_rocket") ? "linked_rocket" : "rocket";
+        String rocketKey = TagIo.hasUuid(tag, "linked_rocket") ? "linked_rocket" : "rocket";
         String builderKey = tag.contains("linked_builder") ? "linked_builder" : "builder";
-        rocketId = tag.hasUUID(rocketKey) ? tag.getUUID(rocketKey) : null;
-        builderPos = tag.contains(builderKey, Tag.TAG_LONG) ? BlockPos.of(tag.getLong(builderKey)) : null;
+        rocketId = TagIo.hasUuid(tag, rocketKey) ? TagIo.uuid(tag, rocketKey) : null;
+        builderPos = tag.contains(builderKey) ? BlockPos.of(tag.getLongOr(builderKey, 0L)) : null;
     }
 }

@@ -7,8 +7,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 
@@ -42,7 +42,7 @@ final class PlanetStructureSets {
 
     private static boolean matches(Holder<StructureSet> set, String entry) {
         if (entry.startsWith("#"))
-            return set.is(TagKey.create(Registries.STRUCTURE_SET, ResourceLocation.parse(entry.substring(1))));
-        return set.is(ResourceLocation.parse(entry));
+            return set.is(TagKey.create(Registries.STRUCTURE_SET, Identifier.parse(entry.substring(1))));
+        return set.is(Identifier.parse(entry));
     }
 }

@@ -10,7 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 
 public record IdOrTag(String id, int count) {
     private static final Codec<String> ID = Codec.STRING.validate(
-            value -> ResourceLocation.tryParse(value.startsWith("#") ? value.substring(1) : value) == null
+            value -> Identifier.tryParse(value.startsWith("#") ? value.substring(1) : value) == null
                     ? DataResult.error(() -> "Invalid id or tag: " + value)
                     : DataResult.success(value));
     private static final Codec<IdOrTag> FULL = RecordCodecBuilder.create(instance -> instance.group(
@@ -39,8 +39,8 @@ public record IdOrTag(String id, int count) {
         return id.startsWith("#");
     }
 
-    public ResourceLocation location() {
-        return ResourceLocation.parse(tag() ? id.substring(1) : id);
+    public Identifier location() {
+        return Identifier.parse(tag() ? id.substring(1) : id);
     }
 
     public List<Item> items() {
@@ -52,7 +52,7 @@ public record IdOrTag(String id, int count) {
                             false)
                     .map(Holder::value)
                     .toList();
-        Item item = BuiltInRegistries.ITEM.get(location());
+        Item item = BuiltInRegistries.ITEM.getValue(location());
         return item == Items.AIR ? List.of() : List.of(item);
     }
 
@@ -65,7 +65,7 @@ public record IdOrTag(String id, int count) {
                             false)
                     .map(Holder::value)
                     .toList();
-        Block block = BuiltInRegistries.BLOCK.get(location());
+        Block block = BuiltInRegistries.BLOCK.getValue(location());
         return block == Blocks.AIR ? List.of() : List.of(block);
     }
 

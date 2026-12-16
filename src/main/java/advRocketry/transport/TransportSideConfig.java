@@ -1,10 +1,11 @@
 package advRocketry.transport;
 
+import advRocketry.util.TagIo;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,11 +40,11 @@ public final class TransportSideConfig {
     public static final class Entry {
         private final ItemStack icon;
         private final FluidStack fluid;
-        private final ResourceLocation tag;
+        private final Identifier tag;
         private final TagKey<Item> itemTag;
         private final TagKey<Fluid> fluidTag;
 
-        public Entry(ItemStack icon, FluidStack fluid, ResourceLocation tag) {
+        public Entry(ItemStack icon, FluidStack fluid, Identifier tag) {
             this.icon = icon;
             this.fluid = fluid;
             this.tag = tag;
@@ -59,7 +60,7 @@ public final class TransportSideConfig {
             return fluid;
         }
 
-        public ResourceLocation tag() {
+        public Identifier tag() {
             return tag;
         }
 
@@ -118,8 +119,8 @@ public final class TransportSideConfig {
         for (Entry entry : entries) {
             var saved = new CompoundTag();
             if (entry != null) {
-                if (!entry.icon.isEmpty()) saved.put("icon", entry.icon.save(registries));
-                if (!entry.fluid.isEmpty()) saved.put("fluid", entry.fluid.save(registries));
+                if (!entry.icon.isEmpty()) saved.put("icon", TagIo.save(entry.icon, registries));
+                if (!entry.fluid.isEmpty()) saved.put("fluid", TagIo.save(entry.fluid, registries));
                 if (entry.tag != null) saved.putString("tag", entry.tag.toString());
             }
             list.add(saved);
@@ -130,25 +131,25 @@ public final class TransportSideConfig {
 
     static TransportSideConfig load(CompoundTag tag, HolderLookup.Provider registries) {
         var config = new TransportSideConfig();
-        config.priority = Math.clamp(tag.getInt("priority"), -1000, 1000);
-        config.extractionLimit = tag.contains("limit") ? Math.max(1, tag.getInt("limit")) : Integer.MAX_VALUE;
-        config.insertRedstone = Math.clamp(tag.getInt("insert_redstone"), 0, 2);
-        config.extractRedstone = Math.clamp(tag.getInt("extract_redstone"), 0, 2);
-        config.retryCap = Math.clamp(tag.getInt("retry_cap"), 0, 80);
-        config.routing = Routing.values()[Math.clamp(tag.getInt("routing"), 0, Routing.values().length - 1)];
-        config.configured = tag.getBoolean("configured");
-        config.deny = tag.getBoolean("deny");
-        config.exact = !tag.contains("exact") || tag.getBoolean("exact");
-        config.sensor = tag.getBoolean("sensor");
-        config.disposal = tag.getBoolean("disposal");
-        var list = tag.getList("entries", 10);
+        config.priority = Math.clamp(tag.getIntOr("priority", 0), -1000, 1000);
+        config.extractionLimit = tag.contains("limit") ? Math.max(1, tag.getIntOr("limit", 0)) : Integer.MAX_VALUE;
+        config.insertRedstone = Math.clamp(tag.getIntOr("insert_redstone", 0), 0, 2);
+        config.extractRedstone = Math.clamp(tag.getIntOr("extract_redstone", 0), 0, 2);
+        config.retryCap = Math.clamp(tag.getIntOr("retry_cap", 0), 0, 80);
+        config.routing = Routing.values()[Math.clamp(tag.getIntOr("routing", 0), 0, Routing.values().length - 1)];
+        config.configured = tag.getBooleanOr("configured", false);
+        config.deny = tag.getBooleanOr("deny", false);
+        config.exact = !tag.contains("exact") || tag.getBooleanOr("exact", false);
+        config.sensor = tag.getBooleanOr("sensor", false);
+        config.disposal = tag.getBooleanOr("disposal", false);
+        var list = tag.getListOrEmpty("entries");
         for (int i = 0; i < Math.min(9, list.size()); i++) {
-            var saved = list.getCompound(i);
+            var saved = list.getCompoundOrEmpty(i);
             if (!saved.isEmpty())
                 config.entries[i] = new Entry(
-                        ItemStack.parseOptional(registries, saved.getCompound("icon")),
-                        FluidStack.parseOptional(registries, saved.getCompound("fluid")),
-                        saved.contains("tag") ? ResourceLocation.tryParse(saved.getString("tag")) : null);
+                        TagIo.item(registries, saved.getCompoundOrEmpty("icon")),
+                        TagIo.fluid(registries, saved.getCompoundOrEmpty("fluid")),
+                        saved.contains("tag") ? Identifier.tryParse(saved.getStringOr("tag", "")) : null);
         }
         return config;
     }

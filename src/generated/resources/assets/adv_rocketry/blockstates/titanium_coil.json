@@ -1,6 +1,11 @@
 {
   "variants": {
-    "": {
+    "assembled=false": {
+      "type": "adv_rocketry:connected",
+      "model": "adv_rocketry:block/titanium_coil"
+    },
+    "assembled=true": {
+      "type": "adv_rocketry:connected",
       "model": "adv_rocketry:block/titanium_coil"
     }
   }

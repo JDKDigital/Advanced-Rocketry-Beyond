@@ -38,10 +38,10 @@ public final class LandingPadLogic {
         if (!(level.getBlockEntity(pos) instanceof LandingPadBlockEntity)) return false;
         var column = new AABB(
                 pos.getX() - 1,
-                level.getMinBuildHeight(),
+                level.getMinY(),
                 pos.getZ() - 1,
                 pos.getX() + 2,
-                level.getMaxBuildHeight() + 2048,
+                level.getMaxY() + 2049,
                 pos.getZ() + 2);
         return !RocketEntity.occupiesLandingColumn(level, column, requester);
     }
@@ -71,7 +71,7 @@ public final class LandingPadLogic {
                     if (!(linker.getItem() instanceof LinkerItem)) continue;
                     GlobalPos link = LinkerItem.target(linker).position().orElse(null);
                     if (link == null) continue;
-                    Planet destination = galaxy.byDimension(link.dimension().location());
+                    Planet destination = galaxy.byDimension(link.dimension().identifier());
                     if (destination == null) continue;
                     BlockPos pos = link.pos();
                     long stationId = 0;

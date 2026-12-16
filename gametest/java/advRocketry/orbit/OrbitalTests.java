@@ -15,7 +15,10 @@ import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.space.Star;
 import advRocketry.space.TerraformBiomeLogic;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import advRocketry.util.IdOrTag;
+import advRocketry.util.TagIo;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
@@ -26,12 +29,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.QuartPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,30 +48,27 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class OrbitalTests {
     @GameTest(template = "empty")
     public static void externalTerraformingGetsDistinctSavedPlanet(GameTestHelper helper) {
         GalaxyData galaxy = GalaxyData.get(helper.getLevel().getServer());
         ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
-        Planet existing = galaxy.byDimension(nether.dimension().location());
+        Planet existing = galaxy.byDimension(nether.dimension().identifier());
         Planet external = galaxy.ensureExternalPlanet(nether);
         helper.assertTrue(
                 external.id <= -3
-                        && external.dimension.equals(nether.dimension().location())
+                        && external.dimension.equals(nether.dimension().identifier())
                         && galaxy.planet(nether) == external,
                 "External dimension reused Earth instead of getting its own terraforming state");
         GalaxyData loaded = GalaxyData.load(
                 galaxy.save(new CompoundTag(), helper.getLevel().registryAccess()),
                 helper.getLevel().registryAccess());
         helper.assertTrue(
-                loaded.byDimension(nether.dimension().location()) != null
-                        && loaded.byDimension(nether.dimension().location()).id == external.id,
+                loaded.byDimension(nether.dimension().identifier()) != null
+                        && loaded.byDimension(nether.dimension().identifier()).id == external.id,
                 "External dimension terraforming identity was not saved with the galaxy");
         if (existing == null) {
             galaxy.planets.remove(external.id);
@@ -118,7 +118,7 @@ public final class OrbitalTests {
                 "Incomplete observatory did not close its original moving casing");
         CompoundTag saved = observatory.saveWithFullMetadata(helper.getLevel().registryAccess());
         observatory.observation.openProgress = 0;
-        observatory.loadWithComponents(saved, helper.getLevel().registryAccess());
+        TagIo.load(observatory, saved, helper.getLevel().registryAccess());
         helper.assertTrue(observatory.observation.openProgress == 99, "Observatory casing position was lost on reload");
         helper.succeed();
     }
@@ -302,7 +302,7 @@ public final class OrbitalTests {
         helper.assertTrue(
                 moon.atmosphere == before + 1
                         && controller.terraformerRunning
-                        && controller.getUpdateTag(level.registryAccess()).getBoolean("terraformer_running"),
+                        && controller.getUpdateTag(level.registryAccess()).getBooleanOr("terraformer_running", false),
                 "Terraformer did not raise pressure or synchronize active operation");
         TerraformerLogic.control(controller, 31);
         helper.assertTrue(!controller.terraformerRunning, "Paused terraformer kept its sound active");
@@ -683,7 +683,7 @@ public final class OrbitalTests {
                         .getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(center.getY()), QuartPos.fromBlock(z))
                         .unwrapKey()
                         .orElseThrow()
-                        .location()
+                        .identifier()
                         .toString()
                         .equals("minecraft:desert"),
                 "Biome changer did not alter the world biome");
@@ -755,7 +755,7 @@ public final class OrbitalTests {
         port.energyStorage.receiveEnergy(60000, false);
         for (int tick = 0; tick < 60; tick++) SpaceElevatorLogic.collectEnergy(groundAnchor);
         helper.assertTrue(groundAnchor.energy.getEnergyStored() >= 50000, "Tether did not draw travel FE");
-        ElevatorCapsule capsule = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(ground);
+        ElevatorCapsule capsule = OrbitalRegistry.ELEVATOR_CAPSULE.get().create(ground, EntitySpawnReason.COMMAND);
         helper.assertTrue(capsule != null, "Capsule entity was not registered");
         capsule.setPos(pos.getX() + .5, pos.getY() + 2, pos.getZ() + .5);
         capsule.depart(stationAnchor);
@@ -791,7 +791,7 @@ public final class OrbitalTests {
         var block = OrbitalRegistry.SPACE_ELEVATOR.get().defaultBlockState();
         ground.setBlock(localPos, block, 2);
         var local = (OrbitalBlockEntity) ground.getBlockEntity(localPos);
-        local.elevatorDimension = space.dimension().location().toString();
+        local.elevatorDimension = space.dimension().identifier().toString();
         local.elevatorPosition = remotePos.asLong();
         local.elevatorStation = stationId;
         h.assertTrue(!space.hasChunkAt(remotePos), "Remote station must start unloaded");
@@ -806,7 +806,7 @@ public final class OrbitalTests {
                 "Pending unlink did not survive serialization");
         var remote = new OrbitalBlockEntity(remotePos, block);
         remote.setLevel(space);
-        remote.elevatorDimension = ground.dimension().location().toString();
+        remote.elevatorDimension = ground.dimension().identifier().toString();
         remote.elevatorPosition = localPos.asLong();
         remote.elevatorStation = stationId;
         remote.onLoad();
@@ -908,7 +908,7 @@ public final class OrbitalTests {
                 builder.inventory.getStackInSlot(0).isEmpty()
                         && SatelliteItem.modules(removed).getStackInSlot(0).is(sensor.getItem()),
                 "Removing the chassis left its components in the machine");
-        ItemStack restored = ItemStack.parse(level.registryAccess(), removed.save(level.registryAccess()))
+        ItemStack restored = TagIo.parseItem(level.registryAccess(), TagIo.save(removed, level.registryAccess()))
                 .orElseThrow();
         builder.inventory.setStackInSlot(7, restored);
         helper.assertTrue(
@@ -975,7 +975,7 @@ public final class OrbitalTests {
         ObservatoryLogic.selectNext(observatory);
         CompoundTag savedScan = observatory.saveWithFullMetadata(space.registryAccess());
         observatory.observation.options = new int[0];
-        observatory.loadWithComponents(savedScan, space.registryAccess());
+        TagIo.load(observatory, savedScan, space.registryAccess());
         helper.assertTrue(observatory.observation.options.length == 10, "Scan results were lost on reload");
         for (int tick = 0; tick < 100; tick++) observatory.tick();
         helper.assertTrue(
@@ -1031,12 +1031,12 @@ public final class OrbitalTests {
         AsteroidChipItem.addData(chip, ResearchType.COMPOSITION, 1000);
         var contents = new ItemStackHandler(1);
         contents.setStackInSlot(0, chip);
-        chipData.put("guidance_inventory", contents.serializeNBT(level.registryAccess()));
+        chipData.put("guidance_inventory", TagIo.save(contents, level.registryAccess()));
         ship.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO,
                 RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState(),
                 chipData));
-        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(rocket != null, "Rocket entity was not registered");
         BlockPos origin = helper.absolutePos(new BlockPos(5, 3, 5));
         rocket.initialize(ship, origin);
@@ -1088,7 +1088,7 @@ public final class OrbitalTests {
         var asteroid = AsteroidCatalog.Definition.CODEC
                 .parse(JsonOps.INSTANCE, json)
                 .getOrThrow()
-                .named(ResourceLocation.parse("test:custom"));
+                .named(Identifier.parse("test:custom"));
         helper.assertTrue(
                 asteroid.probability() == 2.5f
                         && asteroid.timeMultiplier() == 1.75f
@@ -1140,7 +1140,7 @@ public final class OrbitalTests {
     @GameTest(template = "empty")
     public static void solarArrayRotatesItsStructureWithController(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos center = helper.absolutePos(new BlockPos(8, 3, 8)).atY(200);
+        BlockPos center = helper.absolutePos(new BlockPos(8, 3, 8)).atY(230);
         for (int x = 0; x <= 21; x++) level.getChunkAt(center.offset(-x, 0, 0));
         level.setBlock(
                 center,
@@ -1158,7 +1158,9 @@ public final class OrbitalTests {
         array.tick();
         helper.assertTrue(
                 SolarArrayLogic.panels(array) == 1 && array.powerMadeLastTick > 0,
-                "Rotated solar array did not recognize its panel lane");
+                "Rotated solar array did not recognize its panel lane: panels=" + SolarArrayLogic.panels(array)
+                        + ", generated=" + array.powerMadeLastTick + ", state=" + array.getBlockState()
+                        + ", west=" + level.getBlockState(center.west()) + ", status=" + array.status);
         helper.succeed();
     }
 
@@ -1206,7 +1208,7 @@ public final class OrbitalTests {
                         + ", output="
                         + output.energyStorage.getEnergyStored()
                         + ", day="
-                        + level.isDay()
+                        + level.isBrightOutside()
                         + ", sky="
                         + level.canSeeSky(center.above())
                         + ", panels="
@@ -1401,7 +1403,7 @@ public final class OrbitalTests {
         CompoundTag savedBuilder = builder.saveWithFullMetadata(level.registryAccess());
         builder.builderProgress = 0;
         builder.inventory.setStackInSlot(10, ItemStack.EMPTY);
-        builder.loadWithComponents(savedBuilder, level.registryAccess());
+        TagIo.load(builder, savedBuilder, level.registryAccess());
         helper.assertTrue(
                 builder.builderProgress == 51 && SatelliteItem.assembled(builder.inventory.getStackInSlot(10)),
                 "Builder lost its unfinished job on reload");
@@ -1450,8 +1452,8 @@ public final class OrbitalTests {
                 "Copied satellite ID did not match its chassis");
         builder.inventory.setStackInSlot(8, programmedChip);
         CompoundTag olderInventory = builder.saveWithFullMetadata(level.registryAccess());
-        olderInventory.getCompound("inventory").putInt("Size", 10);
-        builder.loadWithComponents(olderInventory, level.registryAccess());
+        olderInventory.getCompoundOrEmpty("inventory").putInt("Size", 10);
+        TagIo.load(builder, olderInventory, level.registryAccess());
         helper.assertTrue(builder.inventory.getSlots() == 12, "Old builder save lost new slots");
         BlockPos hatchPos = helper.absolutePos(new BlockPos(5, 3, 3));
         level.setBlock(hatchPos, OrbitalRegistry.HATCH.get().defaultBlockState(), 2);
@@ -1532,7 +1534,7 @@ public final class OrbitalTests {
         var gated = AsteroidCatalog.Definition.CODEC
                 .parse(JsonOps.INSTANCE, json)
                 .getOrThrow()
-                .named(ResourceLocation.parse("test:gated"));
+                .named(Identifier.parse("test:gated"));
         helper.assertTrue(
                 gated.requiredArtifacts().size() == 2
                         && gated.requiredArtifacts().get(1).count() == 2
@@ -1569,7 +1571,7 @@ public final class OrbitalTests {
         observatory.artifacts.setStackInSlot(3, new ItemStack(Items.NETHER_STAR));
         CompoundTag saved = observatory.saveWithFullMetadata(helper.getLevel().registryAccess());
         observatory.artifacts.setStackInSlot(3, ItemStack.EMPTY);
-        observatory.loadWithComponents(saved, helper.getLevel().registryAccess());
+        TagIo.load(observatory, saved, helper.getLevel().registryAccess());
         helper.assertTrue(
                 observatory.artifactsInUse() == 4
                         && observatory.artifacts.getStackInSlot(3).is(Items.NETHER_STAR),

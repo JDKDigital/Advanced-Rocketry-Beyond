@@ -5,16 +5,18 @@ package advRocketry.life;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.util.TagBlockEntity;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** One damageable cartridge, with original fifteen-step comparator readout. */
-public final class CarbonScrubberBlockEntity extends BlockEntity {
+public final class CarbonScrubberBlockEntity extends TagBlockEntity {
     public final ItemStackHandler cartridge = new ItemStackHandler(1) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -68,14 +70,20 @@ public final class CarbonScrubberBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("cartridge", cartridge.serializeNBT(registries));
+    protected void saveTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveTag(tag, registries);
+        tag.put("cartridge", TagIo.save(cartridge, registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        cartridge.deserializeNBT(registries, tag.getCompound("cartridge"));
+    protected void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadTag(tag, registries);
+        TagIo.load(cartridge, registries, tag.getCompoundOrEmpty("cartridge"));
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) Block.popResource(level, pos, cartridge.extractItem(0, 1, false));
     }
 }

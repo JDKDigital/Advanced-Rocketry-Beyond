@@ -4,8 +4,8 @@
   "flip_v": true,
   "loader": "neoforge:obj",
   "model": "adv_rocketry:models/block/art/seat.obj",
-  "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "adv_rocketry:block/seat"
+    "particle": "adv_rocketry:block/seat",
+    "texture": "adv_rocketry:block/seat"
   }
 }

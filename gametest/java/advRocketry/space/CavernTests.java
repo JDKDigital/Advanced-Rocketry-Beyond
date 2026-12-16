@@ -1,16 +1,14 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("frontier_review")
-@PrefixGameTestTemplate(false)
 public final class CavernTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void vaultsRespectGravityToggleAndSavedFields(GameTestHelper h) {
@@ -72,7 +70,7 @@ public final class CavernTests {
                 String lower = "";
                 for (int y : new int[] {30, 100, 180}) {
                     var biome = generator.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, null);
-                    String name = biome.unwrapKey().orElseThrow().location().toString();
+                    String name = biome.unwrapKey().orElseThrow().identifier().toString();
                     habitats.add(name);
                     if (!lower.isEmpty() && !lower.equals(name)) layered++;
                     lower = name;

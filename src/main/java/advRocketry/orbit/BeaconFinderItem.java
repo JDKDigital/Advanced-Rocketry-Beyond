@@ -11,11 +11,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,19 +26,18 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class BeaconFinderItem extends Item {
     private static Payload client;
 
-    public record Payload(ResourceLocation dimension, List<BlockPos> positions) implements CustomPacketPayload {
+    public record Payload(Identifier dimension, List<BlockPos> positions) implements CustomPacketPayload {
         public Payload {
             positions = List.copyOf(positions);
         }
 
-        public static final Type<Payload> TYPE =
-                new Type<>(ResourceLocation.fromNamespaceAndPath(Main.MODID, "beacons"));
+        public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Main.MODID, "beacons"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = StreamCodec.of(
                 (buffer, payload) -> {
-                    buffer.writeResourceLocation(payload.dimension());
+                    buffer.writeIdentifier(payload.dimension());
                     buffer.writeCollection(payload.positions(), (output, position) -> output.writeBlockPos(position));
                 },
-                buffer -> new Payload(buffer.readResourceLocation(), buffer.readList(input -> input.readBlockPos())));
+                buffer -> new Payload(buffer.readIdentifier(), buffer.readList(input -> input.readBlockPos())));
 
         @Override
         public Type<Payload> type() {
@@ -50,7 +49,7 @@ public final class BeaconFinderItem extends Item {
         event.registrar("1").playToClient(Payload.TYPE, Payload.CODEC, (payload, context) -> client = payload);
     }
 
-    public static List<BlockPos> clientBeacons(ResourceLocation dimension) {
+    public static List<BlockPos> clientBeacons(Identifier dimension) {
         return client != null && client.dimension().equals(dimension) ? client.positions() : List.of();
     }
 
@@ -67,12 +66,11 @@ public final class BeaconFinderItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack finder = player.getItemInHand(hand);
-        if (!(level instanceof ServerLevel serverLevel))
-            return InteractionResultHolder.sidedSuccess(finder, level.isClientSide);
-        player.displayClientMessage(status(serverLevel, player.blockPosition()), true);
-        return InteractionResultHolder.success(finder);
+        if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.SUCCESS;
+        player.sendOverlayMessage(status(serverLevel, player.blockPosition()));
+        return InteractionResult.SUCCESS;
     }
 
     public static Component status(ServerLevel level, BlockPos origin) {

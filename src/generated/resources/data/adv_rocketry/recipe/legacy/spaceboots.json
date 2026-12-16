@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "tag": "c:plates/iron"
-    },
-    "r": {
-      "tag": "c:rods/iron"
-    },
-    "w": {
-      "tag": "minecraft:wool"
-    }
+    "p": "#c:plates/iron",
+    "r": "#c:rods/iron",
+    "w": "#minecraft:wool"
   },
   "pattern": [
     " r ",
@@ -18,7 +12,6 @@
     "p p"
   ],
   "result": {
-    "count": 1,
     "id": "adv_rocketry:space_boots"
   }
 }

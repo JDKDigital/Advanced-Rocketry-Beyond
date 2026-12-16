@@ -1,7 +1,9 @@
 {
   "parent": "minecraft:block/cube_all",
-  "render_type": "minecraft:translucent",
   "textures": {
-    "all": "adv_rocketry:block/terrain/strike_glass/side_3"
+    "all": {
+      "force_translucent": true,
+      "sprite": "adv_rocketry:block/terrain/strike_glass/side_3"
+    }
   }
 }

@@ -134,7 +134,7 @@ public final class TransportNetworks {
     private TransportNetworks() {}
 
     public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof Level level && !level.isClientSide) {
+        if (event.getLevel() instanceof Level level && !level.isClientSide()) {
             invalidate(level);
             DIRTY.remove(level);
             BUDGETS.remove(level);
@@ -142,7 +142,7 @@ public final class TransportNetworks {
     }
 
     public static void invalidate(Level level) {
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             var previous = CACHE.remove(level);
             if (previous != null)
                 for (var network : new HashSet<>(previous.values())) for (var node : network.nodes) node.wake();
@@ -152,7 +152,7 @@ public final class TransportNetworks {
     }
 
     public static void invalidate(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         // Oversized components are cached in bounded fragments; a topology change must clear all.
         if (OVERSIZED.contains(level)) {
             invalidate(level);
@@ -392,7 +392,7 @@ public final class TransportNetworks {
                         && result.get(end).pipe.side(result.get(end).side).priority
                                 == result.get(start).pipe.side(result.get(start).side).priority) end++;
                 int rotation = config.routing == TransportSideConfig.Routing.RANDOM
-                        ? source.pipe.getLevel().random.nextInt(end - start)
+                        ? source.pipe.getLevel().getRandom().nextInt(end - start)
                         : config.cursor;
                 Collections.rotate(result.subList(start, end), -Math.floorMod(rotation, end - start));
                 start = end;
@@ -748,6 +748,6 @@ public final class TransportNetworks {
     }
 
     private static void message(Player player, Component text) {
-        if (player != null) player.displayClientMessage(text, true);
+        if (player != null) player.sendOverlayMessage(text);
     }
 }

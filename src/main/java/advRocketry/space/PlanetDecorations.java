@@ -20,8 +20,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -42,15 +42,15 @@ public final class PlanetDecorations {
             Stream.concat(Stream.of("copper"), OreWorldgen.NAMES.stream()).toList();
 
     private static final ResourceKey<Biome> ALIEN_FOREST =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "alien_forest"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "alien_forest"));
     private static final ResourceKey<Biome> STORMLAND =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "stormland"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "stormland"));
     private static final ResourceKey<Biome> OCEAN_SPIRES =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "oceanspires"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "oceanspires"));
     private static final ResourceKey<Biome> MARSH =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "marsh"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "marsh"));
     private static final ResourceKey<Biome> DEEP_SWAMP =
-            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Main.MODID, "deepswamp"));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(Main.MODID, "deepswamp"));
 
     public static void generate(
             ChunkAccess chunk, Planet planet, long seed, BiFunction<Integer, Integer, Holder<Biome>> biomes) {
@@ -58,7 +58,7 @@ public final class PlanetDecorations {
             PlanetCraters.generate(chunk, planet, seed, biomes);
         if (planet.volcanoes && AdvancedRocketryConfig.generateVolcanoes()
                 || planet.geodes && AdvancedRocketryConfig.generateGeodes()) {
-            int cx = chunk.getPos().x, cz = chunk.getPos().z;
+            int cx = chunk.getPos().x(), cz = chunk.getPos().z();
             int range = Math.max(
                     5,
                     (AdvancedRocketryConfig.geodeBaseSize() + AdvancedRocketryConfig.geodeVariation() / 2 + 15) / 16);
@@ -102,16 +102,16 @@ public final class PlanetDecorations {
     private static void apolloLander(ChunkAccess chunk) {
         int x = 2347, z = 67;
         int antennaX = x + 10, antennaZ = z + 15;
-        if (chunk.getPos().x == antennaX >> 4 && chunk.getPos().z == antennaZ >> 4) {
+        if (chunk.getPos().x() == antennaX >> 4 && chunk.getPos().z() == antennaZ >> 4) {
             int antennaBase = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, antennaX & 15, antennaZ & 15);
             for (int height = 0; height <= 4; height++)
                 set(chunk, antennaX, antennaBase + height, antennaZ, Blocks.IRON_BARS.defaultBlockState());
             set(chunk, antennaX + 1, antennaBase + 4, antennaZ, Blocks.IRON_BARS.defaultBlockState());
             set(chunk, antennaX + 2, antennaBase + 4, antennaZ, Blocks.IRON_BARS.defaultBlockState());
         }
-        if (chunk.getPos().x != x >> 4 || chunk.getPos().z != z >> 4) return;
+        if (chunk.getPos().x() != x >> 4 || chunk.getPos().z() != z >> 4) return;
         int base = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
-        if (base < chunk.getMinBuildHeight() + 1) return;
+        if (base < chunk.getMinY() + 1) return;
         for (int offset = -3; offset <= 3; offset += 6) {
             BlockState slab = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
             set(chunk, x + offset, base - 1, z, slab);
@@ -145,8 +145,7 @@ public final class PlanetDecorations {
     }
 
     static void set(ChunkAccess chunk, int x, int y, int z, BlockState state, int floor) {
-        if (y >= chunk.getMinBuildHeight() + floor && y < chunk.getMaxBuildHeight())
-            chunk.setBlockState(new BlockPos(x, y, z), state, false);
+        if (y >= chunk.getMinY() + floor && y <= chunk.getMaxY()) chunk.setBlockState(new BlockPos(x, y, z), state, 3);
     }
 
     private static void volcano(ChunkAccess chunk, int cx, int cz, int size) {
@@ -161,7 +160,7 @@ public final class PlanetDecorations {
                         + 25
                         - 8 / Math.pow(1.09, radius - size / 2.6)
                         - Math.pow(1.7, radius - size * 0.9);
-                int top = Math.min(chunk.getMaxBuildHeight() - 1, (int) height);
+                int top = Math.min(chunk.getMaxY(), (int) height);
                 for (int y = 1; y <= Math.max(50, top); y++) {
                     double bulb = radius * radius + (y - 25) * (y - 25);
                     if (bulb < 23 * 23 || radius < 5 && y > 25 && y <= top) set(chunk, x, y, z, lava);
@@ -198,7 +197,7 @@ public final class PlanetDecorations {
     }
 
     private static void oceanSpires(ChunkAccess chunk, long seed) {
-        int cx = chunk.getPos().x, cz = chunk.getPos().z;
+        int cx = chunk.getPos().x(), cz = chunk.getPos().z();
         for (int nx = cx - 1; nx <= cx + 1; nx++)
             for (int nz = cz - 1; nz <= cz + 1; nz++) {
                 Random random = random(seed ^ 0x4fb2L, nx, nz);
@@ -230,7 +229,8 @@ public final class PlanetDecorations {
     }
 
     public static void ores(ChunkAccess chunk, Planet planet, long seed, Set<String> placed) {
-        Random random = random(seed ^ 0x51a7L, chunk.getPos().x, chunk.getPos().z);
+        Random random =
+                random(seed ^ 0x51a7L, chunk.getPos().x(), chunk.getPos().z());
         for (String name : ORES) {
             if (name.equals("copper") && planet.breathable() || placed.contains(name)) continue;
             for (int vein = 0; vein < AdvancedRocketryConfig.orePerChunk(name, planet.atmosphere == 0); vein++) {
@@ -262,8 +262,8 @@ public final class PlanetDecorations {
     }
 
     public static void flora(WorldGenLevel level, ChunkAccess chunk, long seed) {
-        RandomSource random =
-                RandomSource.create(PlanetSeeds.column(seed ^ 0x28af9L, chunk.getPos().x, chunk.getPos().z));
+        RandomSource random = RandomSource.create(PlanetSeeds.column(
+                seed ^ 0x28af9L, chunk.getPos().x(), chunk.getPos().z()));
         int originX = chunk.getPos().getMinBlockX();
         int originZ = chunk.getPos().getMinBlockZ();
         BlockPos center =

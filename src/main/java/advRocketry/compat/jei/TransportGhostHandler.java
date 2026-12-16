@@ -9,8 +9,8 @@ import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 final class TransportGhostHandler implements IGhostIngredientHandler<TransportScreen> {
     @Override
@@ -31,7 +31,7 @@ final class TransportGhostHandler implements IGhostIngredientHandler<TransportSc
 
                 @Override
                 public void accept(I value) {
-                    PacketDistributor.sendToServer(new TransportGhostEdit(
+                    ClientPacketDistributor.sendToServer(new TransportGhostEdit(
                             menu.containerId,
                             menu.value(13),
                             index,

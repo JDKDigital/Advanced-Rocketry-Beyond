@@ -6,8 +6,8 @@ import advRocketry.space.PlanetDefinition;
 import advRocketry.space.PlanetOres;
 import advRocketry.space.StarDefinition;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
@@ -21,7 +21,7 @@ public final class DataRegistries {
     private DataRegistries() {}
 
     private static <T> ResourceKey<Registry<T>> key(String name) {
-        return ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(Main.MODID, name));
+        return ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(Main.MODID, name));
     }
 
     public static void register(IEventBus bus) {

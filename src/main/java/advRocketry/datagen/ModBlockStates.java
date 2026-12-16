@@ -2,17 +2,18 @@ package advRocketry.datagen;
 
 import advRocketry.space.BiomeMaterials;
 import advRocketry.transport.TransportBlock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
+import net.minecraft.client.renderer.block.dispatch.multipart.CombinedCondition;
+import net.minecraft.client.renderer.block.dispatch.multipart.Condition;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 final class ModBlockStates extends ModBlockStateHelpers {
     private static final Map<String, int[]> FACING_POINTS_DOWN = Map.ofEntries(
@@ -63,13 +64,13 @@ final class ModBlockStates extends ModBlockStateHelpers {
             "dark_regolith",
             "volcanic_ash");
 
-    ModBlockStates(PackOutput output, ExistingFileHelper files) {
-        super(output, files);
+    ModBlockStates(BlockModelGenerators generators) {
+        super(generators);
     }
 
     private void terrain(String name, String parent, String renderType, boolean layered) {
         String folder = "block/terrain/" + name + "/";
-        ConfiguredModel[] variants = new ConfiguredModel[4];
+        String[] variants = new String[4];
         for (int index = 0; index < variants.length; index++) {
             String suffix = index == 0 ? "" : "_" + index;
             String path = "block/" + name + suffix;
@@ -95,10 +96,9 @@ final class ModBlockStates extends ModBlockStateHelpers {
                         true,
                         "all",
                         folder + "bottom" + suffix);
-            variants[index] = new ConfiguredModel(unchecked(path));
+            variants[index] = path;
         }
-        var states = getVariantBuilder(BuiltInRegistries.BLOCK.get(location(name)));
-        states.setModels(states.partialState(), variants);
+        weighted(name, variants);
     }
 
     private void connectedMachinePanel(String name, String folder) {
@@ -118,7 +118,7 @@ final class ModBlockStates extends ModBlockStateHelpers {
     }
 
     @Override
-    protected void registerStatesAndModels() {
+    void registerStatesAndModels() {
         for (String name : BiomeMaterials.ALL.keySet()) {
             String habitat = BiomeMaterials.PLANTS.get(name);
             if (LAYERED_TERRAIN.contains(name)) {
@@ -368,7 +368,7 @@ final class ModBlockStates extends ModBlockStateHelpers {
         obj("block/rocket_motor", "models/rocket/rocketmotor.obj", "block/rocket/rocketmotor");
         machineCabinet("rolling_machine");
         machineCabinet("satellite_builder");
-        obj("block/seat", "models/block/art/seat.obj", "block/seat").renderType("minecraft:cutout");
+        obj("block/seat", "models/block/art/seat.obj", "block/seat");
         machineCabinet("suit_workstation", true);
         machineCabinet("satellite_hatch");
         machineCabinet("satellite_terminal");
@@ -378,7 +378,7 @@ final class ModBlockStates extends ModBlockStateHelpers {
                 "minecraft:cutout",
                 true,
                 "all",
-                "item/sawbladeassembly");
+                "block/saw_blade_assembly");
         machineCabinet("solar_array");
         connected("block/solar_array_panel", "block/ctm/solar", -1, "adv_rocketry:solar_panel");
         connected("block/solar_panel", "block/ctm/solar", -1, "adv_rocketry:solar_array_panel");
@@ -758,9 +758,9 @@ final class ModBlockStates extends ModBlockStateHelpers {
         for (String name :
                 new String[] {"iridium_block", "tin_block", "titanium_aluminide_block", "titanium_iridium_block"})
             tintedIron("block/" + name);
-        models().getBuilder("block/laser_light")
-                .parent(unchecked("minecraft:block/block"))
-                .texture("particle", location("minecraft:block/glass"));
+        getBuilder("block/laser_light")
+                .parent("minecraft:block/block")
+                .texture("particle", textureLocation("minecraft:block/glass"));
         formed("centrifuge", "block/controlpanel");
         formed("chemical_reactor", "block/controlpanel");
         formed("crystallizer", "block/crystallizer");
@@ -774,13 +774,13 @@ final class ModBlockStates extends ModBlockStateHelpers {
     }
 
     private void formed(String name, String particle) {
-        models().getBuilder("block/" + name + "_formed").texture("particle", location(particle));
+        getBuilder("block/" + name + "_formed").texture("particle", textureLocation(particle));
     }
 
     private void tintedIron(String path) {
-        BlockModelBuilder builder = models().getBuilder(path)
-                .parent(unchecked("minecraft:block/cube_all"))
-                .texture("all", location("minecraft:block/iron_block"))
+        ModelJson builder = getBuilder(path)
+                .parent("minecraft:block/cube_all")
+                .texture("all", textureLocation("minecraft:block/iron_block"))
                 .texture("particle", "#all");
         builder.element()
                 .from(0, 0, 0)
@@ -792,12 +792,12 @@ final class ModBlockStates extends ModBlockStateHelpers {
         String[] parts = {"arm", "core", "straight"};
         for (String suffix : new String[] {"", "_active"})
             for (String part : parts)
-                models().getBuilder("block/transport/" + name + "_" + part + suffix)
-                        .parent(unchecked("block/transport/fiber_" + part))
-                        .texture("all", location("block/transport/jackets/" + name + suffix))
+                getBuilder("block/transport/" + name + "_" + part + suffix)
+                        .parent(location("block/transport/fiber_" + part).toString())
+                        .texture("all", textureLocation("block/transport/jackets/" + name + suffix))
                         .texture("particle", "#all");
-        Block block = BuiltInRegistries.BLOCK.get(location(name));
-        MultiPartBlockStateBuilder builder = getMultipartBuilder(block);
+        Block block = BuiltInRegistries.BLOCK.getValue(location(name));
+        MultiPartGenerator builder = multipart(block);
         String[] sides = {"north", "east", "south", "west", "up", "down"};
         int[][] sideRotations = {{0, 0}, {0, 90}, {0, 180}, {0, 270}, {270, 0}, {90, 0}};
         String[] order = {"north", "south", "east", "west", "up", "down"};
@@ -806,33 +806,38 @@ final class ModBlockStates extends ModBlockStateHelpers {
             String suffix = active ? "_active" : "";
             for (int side = 0; side < sides.length; side++)
                 for (boolean connected : new boolean[] {true, false}) {
-                    MultiPartBlockStateBuilder.PartBuilder part = builder.part()
-                            .modelFile(unchecked("block/transport/" + name + (connected ? "_arm" : "_core") + suffix))
-                            .rotationX(sideRotations[side][0])
-                            .rotationY(sideRotations[side][1])
-                            .addModel();
-                    part.nestedGroup()
-                            .condition(TransportBlock.ACTIVE, active)
-                            .condition(side(block, sides[side]), connected)
-                            .end();
+                    List<Condition> terms = new ArrayList<>();
+                    terms.add(BlockModelGenerators.condition()
+                            .term(TransportBlock.ACTIVE, active)
+                            .term(side(block, sides[side]), connected)
+                            .build());
                     for (int axis = 0; axis < 3; axis++) {
-                        MultiPartBlockStateBuilder.PartBuilder.ConditionGroup group =
-                                part.nestedGroup().useOr();
+                        List<Condition> alternatives = new ArrayList<>();
                         for (int index = 0; index < order.length; index++)
-                            group.condition(side(block, order[index]), index / 2 != axis);
+                            alternatives.add(BlockModelGenerators.condition()
+                                    .term(side(block, order[index]), index / 2 != axis)
+                                    .build());
+                        terms.add(new CombinedCondition(CombinedCondition.Operation.OR, alternatives));
                     }
+                    builder.with(
+                            new CombinedCondition(CombinedCondition.Operation.AND, terms),
+                            rotated(
+                                    "block/transport/" + name + (connected ? "_arm" : "_core") + suffix,
+                                    sideRotations[side][0],
+                                    sideRotations[side][1]));
                 }
         }
         for (boolean active : new boolean[] {false, true})
             for (int axis = 0; axis < 3; axis++) {
-                MultiPartBlockStateBuilder.PartBuilder part = builder.part()
-                        .modelFile(unchecked("block/transport/" + name + "_straight" + (active ? "_active" : "")))
-                        .rotationX(axisRotations[axis][0])
-                        .rotationY(axisRotations[axis][1])
-                        .addModel()
-                        .condition(TransportBlock.ACTIVE, active);
+                var condition = BlockModelGenerators.condition().term(TransportBlock.ACTIVE, active);
                 for (int index = 0; index < order.length; index++)
-                    part.condition(side(block, order[index]), index / 2 == axis);
+                    condition.term(side(block, order[index]), index / 2 == axis);
+                builder.with(
+                        condition,
+                        rotated(
+                                "block/transport/" + name + "_straight" + (active ? "_active" : ""),
+                                axisRotations[axis][0],
+                                axisRotations[axis][1]));
             }
     }
 
@@ -842,11 +847,10 @@ final class ModBlockStates extends ModBlockStateHelpers {
     }
 
     private void airlockFrame(String path, String texture, boolean upper) {
-        BlockModelBuilder builder = models().getBuilder(path)
-                .parent(unchecked("minecraft:block/block"))
-                .texture("door", location(texture))
-                .texture("particle", location(texture))
-                .renderType("minecraft:cutout")
+        ModelJson builder = getBuilder(path)
+                .parent("minecraft:block/block")
+                .texture("door", textureLocation(texture))
+                .texture("particle", textureLocation(texture))
                 .ao(false);
         airlockPost(builder, 0, 1, upper);
         airlockPost(builder, 15, 16, upper);
@@ -880,7 +884,7 @@ final class ModBlockStates extends ModBlockStateHelpers {
                 .end();
     }
 
-    private static void airlockPost(BlockModelBuilder builder, float from, float to, boolean upper) {
+    private static void airlockPost(ModelJson builder, float from, float to, boolean upper) {
         Direction end = upper ? Direction.UP : Direction.DOWN;
         float row = upper ? 0 : 15;
         var element = builder.element().from(0, 0, from).to(3, 16, to);
@@ -936,13 +940,13 @@ final class ModBlockStates extends ModBlockStateHelpers {
     }
 
     private void machineSlab(String name, boolean splitSides) {
-        BlockModelBuilder builder = models().getBuilder("block/" + name)
-                .parent(unchecked("minecraft:block/block"))
-                .texture("particle", location(machineFace(name, Direction.UP, splitSides)));
+        ModelJson builder = getBuilder("block/" + name)
+                .parent("minecraft:block/block")
+                .texture("particle", textureLocation(machineFace(name, Direction.UP, splitSides)));
         var element = builder.element().from(0, 0, 0).to(16, 8, 16);
         for (Direction direction : Direction.values()) {
             String key = direction.getSerializedName();
-            builder.texture(key, location(machineFace(name, direction, splitSides)));
+            builder.texture(key, textureLocation(machineFace(name, direction, splitSides)));
             var face = element.face(direction).texture("#" + key);
             if (direction.getAxis().isHorizontal()) face.uvs(0, 8, 16, 16);
             if (direction != Direction.UP) face.cullface(direction);

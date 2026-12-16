@@ -2,6 +2,7 @@
   "parent": "minecraft:block/cube_all",
   "loader": "adv_rocketry:connected",
   "textures": {
+    "all": "adv_rocketry:block/ctm/machine_titanium/base",
     "base": "adv_rocketry:block/ctm/machine_titanium/base",
     "center": "adv_rocketry:block/ctm/machine_titanium/center",
     "corner": "adv_rocketry:block/ctm/machine_titanium/corner",

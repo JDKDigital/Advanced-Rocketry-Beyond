@@ -21,20 +21,22 @@ import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.util.Texts;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     private static final int PICKER_ROW = 13;
@@ -45,30 +47,33 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     private int asteroidPreviewScroll;
     private Button artifactsBack;
     private Button artifactsForward;
-    private List<ResourceLocation> earthBiomes;
+    private List<Identifier> earthBiomes;
     private SurveyKey surveyKey;
     private List<SurveyRow> surveyRows = List.of();
     private EditBox dockingIdBox;
     private EditBox dockingTargetBox;
 
     public OrbitalScreen(OrbitalMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = menu.entity.observatory() ? 320 : 176;
-        imageHeight = menu.artifactStrip()
-                ? 277
-                : menu.entity.warpController()
-                                || menu.entity.builder()
-                                || menu.entity.observatory()
-                                || menu.entity.stationOrientationController()
-                        ? 245
-                        : menu.entity.areaGravityController()
-                                        || menu.entity.orbitalLaser()
-                                        || menu.entity.biomeScanner()
-                                        || menu.entity.astrobodyProcessor()
-                                        || menu.entity.atmosphereTerraformer()
-                                        || menu.entity.selectorControls()
-                                ? 220
-                                : 190;
+        super(
+                menu,
+                inventory,
+                title,
+                menu.entity.observatory() ? 320 : 176,
+                menu.artifactStrip()
+                        ? 277
+                        : menu.entity.warpController()
+                                        || menu.entity.builder()
+                                        || menu.entity.observatory()
+                                        || menu.entity.stationOrientationController()
+                                ? 245
+                                : menu.entity.areaGravityController()
+                                                || menu.entity.orbitalLaser()
+                                                || menu.entity.biomeScanner()
+                                                || menu.entity.astrobodyProcessor()
+                                                || menu.entity.atmosphereTerraformer()
+                                                || menu.entity.selectorControls()
+                                        ? 220
+                                        : 190);
     }
 
     @Override
@@ -341,7 +346,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
             addRenderableWidget(dockingTargetBox);
             addRenderableWidget(UiButton.builder(
                             Component.translatable("gui.adv_rocketry.orbital.save_ids"),
-                            button -> PacketDistributor.sendToServer(new DockingPortConfig(
+                            button -> ClientPacketDistributor.sendToServer(new DockingPortConfig(
                                     menu.entity.getBlockPos(), dockingIdBox.getValue(), dockingTargetBox.getValue())))
                     .bounds(leftPos + 8, topPos + 74, 160, 20)
                     .build());
@@ -389,15 +394,15 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
+        super.extractBg(graphics, partialTick, mouseX, mouseY);
 
         if (menu.entity.builder())
             UiTheme.progress(graphics, leftPos + 8, topPos + 125, 88, 7, menu.builderProgress() / 100d);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
         if (menu.entity.warpController()) {
             var planet = GalaxySync.clientPlanet(menu.warpDestination());
@@ -656,7 +661,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
                         25,
                         UiTheme.MUTED,
                         false);
-                List<ResourceLocation> biomes = planet.id == GalaxyData.EARTH_ID ? earthBiomes() : planet.biomes;
+                List<Identifier> biomes = planet.id == GalaxyData.EARTH_ID ? earthBiomes() : planet.biomes;
                 int first = scannerPage * 6;
                 for (int index = first; index < Math.min(first + 6, biomes.size()); index++)
                     drawText(graphics, biomes.get(index).toString(), 8, 39 + (index - first) * 11, UiTheme.TEXT, false);
@@ -814,7 +819,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
         drawText(graphics, playerInventoryTitle, 8, menu.entity.builder() ? 143 : 93, UiTheme.TEXT, false);
     }
 
-    private void renderAsteroidSurvey(GuiGraphics graphics, int candidate) {
+    private void renderAsteroidSurvey(GuiGraphicsExtractor graphics, int candidate) {
         drawText(
                 graphics,
                 Component.translatable("gui.adv_rocketry.orbital.estimated_cargo"),
@@ -841,7 +846,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
             AsteroidCatalog.SurveyEntry entry = surveyRow.entry();
             ItemStack stack = surveyRow.stack();
             int y = 42 + row * 36;
-            graphics.renderItem(stack, 184, y);
+            graphics.item(stack, 184, y);
             drawText(
                     graphics,
                     font.plainSubstrByWidth(stack.getHoverName().getString(), 108),
@@ -888,9 +893,9 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
                 false);
     }
 
-    private List<ResourceLocation> earthBiomes() {
+    private List<Identifier> earthBiomes() {
         if (earthBiomes == null)
-            earthBiomes = minecraft.level.registryAccess().registryOrThrow(Registries.BIOME).keySet().stream()
+            earthBiomes = minecraft.level.registryAccess().lookupOrThrow(Registries.BIOME).keySet().stream()
                     .sorted()
                     .toList();
         return earthBiomes;
@@ -964,19 +969,18 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (!targetPicker) return;
         List<Planet> targets = warpTargets();
         targetScroll = Math.clamp(targetScroll, 0, Math.max(0, targets.size() - PICKER_ROWS));
         int x = pickerLeft();
         int y = pickerTop();
         int width = pickerWidth();
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 400);
+        graphics.nextStratum();
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xa0000000);
         UiTheme.panel(graphics, x, y, width, pickerHeight(targets));
-        graphics.drawString(
+        graphics.text(
                 font,
                 Component.translatable("gui.adv_rocketry.orbital.select_target"),
                 x + 4,
@@ -984,7 +988,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
                 UiTheme.ACCENT,
                 false);
         if (targets.isEmpty())
-            graphics.drawString(
+            graphics.text(
                     font,
                     Component.translatable("gui.adv_rocketry.orbital.no_targets"),
                     x + 4,
@@ -996,7 +1000,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
             int top = y + 15 + row * PICKER_ROW;
             boolean hovered = mouseX >= x + 2 && mouseX < x + width - 2 && mouseY >= top && mouseY < top + PICKER_ROW;
             if (hovered) graphics.fill(x + 2, top, x + width - 2, top + PICKER_ROW, UiTheme.ACCENT_DIM);
-            graphics.drawString(
+            graphics.text(
                     font,
                     UiTheme.fit(font, Component.literal(planet.name), width - 12),
                     x + 6,
@@ -1010,12 +1014,13 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
             int offset = (track - thumb) * targetScroll / (targets.size() - PICKER_ROWS);
             graphics.fill(x + width - 4, y + 15 + offset, x + width - 2, y + 15 + offset + thumb, UiTheme.BORDER);
         }
-        graphics.pose().popPose();
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!targetPicker) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (!targetPicker) return super.mouseClicked(event, doubleClick);
+        double mouseX = event.x();
+        double mouseY = event.y();
         List<Planet> targets = warpTargets();
         int x = pickerLeft();
         int y = pickerTop();
@@ -1034,12 +1039,12 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (targetPicker && keyCode == 256) {
+    public boolean keyPressed(KeyEvent event) {
+        if (targetPicker && event.key() == 256) {
             targetPicker = false;
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

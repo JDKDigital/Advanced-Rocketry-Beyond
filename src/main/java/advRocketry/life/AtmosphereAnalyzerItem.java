@@ -12,10 +12,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** Original handheld atmosphere type, pressure and breathability readout. */
@@ -25,17 +24,16 @@ public final class AtmosphereAnalyzerItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack analyzer = player.getItemInHand(hand);
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (level instanceof ServerLevel serverLevel) {
             BlockPos position = player.blockPosition();
             AtmosphereDetectorBlockEntity.Target type = AtmosphereDetectorBlockEntity.atmosphere(serverLevel, position);
             Planet planet = GalaxyData.get(serverLevel.getServer()).planet(serverLevel);
             boolean pressurized = type == AtmosphereDetectorBlockEntity.Target.PRESSURIZED_AIR;
             float pressure = pressurized ? 1f : planet.atmosphere / 100f;
-            for (Component line : readout(type, pressure)) player.displayClientMessage(line, false);
+            for (Component line : readout(type, pressure)) player.sendSystemMessage(line);
         }
-        return InteractionResultHolder.sidedSuccess(analyzer, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     public static List<Component> readout(AtmosphereDetectorBlockEntity.Target type, float pressure) {

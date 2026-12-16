@@ -52,7 +52,7 @@ public record PlanetSkyState(
                 * (1 - smooth(planet.sky.clouds().height(), planet.sky.clouds().height() + 96, (float) height));
         int color = planet.sky.clouds().color();
         Vec3 cloud = color >= 0
-                ? Vec3.fromRGB24(color)
+                ? SkyDraw.rgb(color)
                 : switch (profile) {
                     case ASH -> new Vec3(.52, .43, .38);
                     case FROZEN -> new Vec3(.78, .88, 1);

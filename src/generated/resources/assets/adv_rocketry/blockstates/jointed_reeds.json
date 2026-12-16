@@ -1,6 +1,39 @@
 {
   "variants": {
-    "": {
+    "facing=down,waterlogged=false": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=down,waterlogged=true": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=east,waterlogged=false": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=east,waterlogged=true": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=north,waterlogged=false": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=south,waterlogged=true": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=up,waterlogged=false": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=up,waterlogged=true": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=west,waterlogged=false": {
+      "model": "adv_rocketry:block/jointed_reeds"
+    },
+    "facing=west,waterlogged=true": {
       "model": "adv_rocketry:block/jointed_reeds"
     }
   }

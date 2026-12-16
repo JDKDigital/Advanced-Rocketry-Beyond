@@ -4,19 +4,19 @@
   "inputs": [
     {
       "count": 2,
-      "tag": "c:rods/copper"
+      "ingredient": "#c:rods/copper"
     },
     {
       "count": 1,
-      "tag": "c:rods/titanium"
+      "ingredient": "#c:rods/titanium"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:advanced_circuit"
+      "ingredient": "adv_rocketry:advanced_circuit"
     },
     {
       "count": 2,
-      "tag": "adv_rocketry:silicon_wafers"
+      "ingredient": "#adv_rocketry:silicon_wafers"
     }
   ],
   "machine": "precision_assembler",

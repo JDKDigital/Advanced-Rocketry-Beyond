@@ -4,7 +4,7 @@
 package advRocketry.client.ui;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /** Shared native UI styling, following BBLib's dark-panel visual conventions. */
@@ -27,31 +27,31 @@ public final class UiTheme {
 
     private UiTheme() {}
 
-    public static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color) {
+    public static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
         graphics.fill(x, y, x + width, y + 1, color);
         graphics.fill(x, y + height - 1, x + width, y + height, color);
         graphics.fill(x, y, x + 1, y + height, color);
         graphics.fill(x + width - 1, y, x + width, y + height, color);
     }
 
-    public static void window(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void window(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, WINDOW);
         outline(graphics, x, y, width, height, BORDER);
         graphics.fill(x + 4, y + 4, x + width - 4, y + 19, HEADER);
         graphics.fill(x + 4, y + 19, x + width - 4, y + 20, ACCENT_DIM);
     }
 
-    public static void panel(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, WINDOW);
         outline(graphics, x, y, width, height, BORDER);
     }
 
-    public static void slot(GuiGraphics graphics, int x, int y) {
+    public static void slot(GuiGraphicsExtractor graphics, int x, int y) {
         graphics.fill(x - 1, y - 1, x + 17, y + 17, BORDER);
         graphics.fill(x, y, x + 16, y + 16, INSET);
     }
 
-    public static void progress(GuiGraphics graphics, int x, int y, int width, int height, double value) {
+    public static void progress(GuiGraphicsExtractor graphics, int x, int y, int width, int height, double value) {
         graphics.fill(x, y, x + width, y + height, INSET);
         int fill = Double.isFinite(value) ? (int) (Math.clamp(value, 0, 1) * width) : 0;
         if (fill > 0) {
@@ -61,13 +61,14 @@ public final class UiTheme {
         outline(graphics, x - 1, y - 1, width + 2, height + 2, BORDER);
     }
 
-    public static void hudPanel(GuiGraphics graphics, int x, int y, int width, int height, int accent) {
+    public static void hudPanel(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int accent) {
         graphics.fill(x, y, x + width, y + height, HUD_BACKGROUND);
         outline(graphics, x, y, width, height, BORDER);
         graphics.fill(x + 1, y + 1, x + 3, y + height - 1, accent);
     }
 
-    public static void meter(GuiGraphics graphics, int x, int y, int width, int height, double value, int color) {
+    public static void meter(
+            GuiGraphicsExtractor graphics, int x, int y, int width, int height, double value, int color) {
         graphics.fill(x, y, x + width, y + height, INSET);
         int fill = Double.isFinite(value) ? (int) Math.round(Math.clamp(value, 0, 1) * width) : 0;
         if (fill > 0) graphics.fill(x, y, x + fill, y + height, color);
@@ -86,7 +87,7 @@ public final class UiTheme {
         return tick / 10 % 2 == 0;
     }
 
-    public static void marker(GuiGraphics graphics, int x, int y, int color) {
+    public static void marker(GuiGraphicsExtractor graphics, int x, int y, int color) {
         for (int row = 0; row < 4; row++) graphics.fill(x - 3 + row, y + row, x + 4 - row, y + row + 1, color);
     }
 
@@ -97,7 +98,7 @@ public final class UiTheme {
                 : font.plainSubstrByWidth(value, Math.max(0, width - font.width("..."))) + "...";
     }
 
-    public static void title(GuiGraphics graphics, Font font, Component title, int x, int y, int width) {
-        graphics.drawString(font, fit(font, title, width), x, y, TEXT, false);
+    public static void title(GuiGraphicsExtractor graphics, Font font, Component title, int x, int y, int width) {
+        graphics.text(font, fit(font, title, width), x, y, TEXT, false);
     }
 }

@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -24,7 +24,7 @@ public final class PlanetTeleport {
 
     private PlanetTeleport() {}
 
-    static int teleport(CommandSourceStack source, ResourceLocation id) throws CommandSyntaxException {
+    static int teleport(CommandSourceStack source, Identifier id) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         GalaxyData galaxy = GalaxyData.get(source.getServer());
         Planet planet = galaxy.byDimension(id);
@@ -44,8 +44,8 @@ public final class PlanetTeleport {
         ServerLevel level = PlanetRuntime.create(source.getServer(), planet);
         level.getChunk(0, 0);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0);
-        if (y <= level.getMinBuildHeight()) y = Math.min(level.getMaxBuildHeight() - 2, 128);
-        player.teleportTo(level, 0.5, y, 0.5, Set.of(), player.getYRot(), player.getXRot());
+        if (y <= level.getMinY()) y = Math.min(level.getMaxY() - 1, 128);
+        player.teleportTo(level, 0.5, y, 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
         String name = planet.name;
         source.sendSuccess(() -> Texts.translate("message.adv_rocketry.tp.teleported", name), true);
         return 1;

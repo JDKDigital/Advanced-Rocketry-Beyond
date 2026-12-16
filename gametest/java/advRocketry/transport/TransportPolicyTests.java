@@ -2,11 +2,13 @@ package advRocketry.transport;
 
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -15,12 +17,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
-@PrefixGameTestTemplate(false)
 public final class TransportPolicyTests {
     private static TransportBlockEntity pipe(GameTestHelper h, TransportRegistry.Kind kind, int x) {
         var pos = h.absolutePos(new BlockPos(x, 2, 3));
@@ -182,15 +181,15 @@ public final class TransportPolicyTests {
         config.priority = 7;
         config.retryCap = 80;
         config.entries[0] = TransportSideConfig.Entry.stack(new ItemStack(Items.IRON_INGOT));
-        config.entries[1] = new TransportSideConfig.Entry(
-                ItemStack.EMPTY, FluidStack.EMPTY, ResourceLocation.parse("minecraft:planks"));
+        config.entries[1] =
+                new TransportSideConfig.Entry(ItemStack.EMPTY, FluidStack.EMPTY, Identifier.parse("minecraft:planks"));
         h.assertTrue(
                 config.accepts(new ItemStack(Items.OAK_PLANKS)) && !config.accepts(new ItemStack(Items.DIAMOND)),
                 "Tag filter mismatch");
         p.channel = 3;
         var tag = p.saveWithoutMetadata(h.getLevel().registryAccess());
         var loaded = new TransportBlockEntity(p.getBlockPos(), p.getBlockState());
-        loaded.loadWithComponents(tag, h.getLevel().registryAccess());
+        TagIo.load(loaded, tag, h.getLevel().registryAccess());
         h.assertTrue(
                 loaded.channel == 3
                         && loaded.side(Direction.WEST).priority == 7
@@ -287,8 +286,7 @@ public final class TransportPolicyTests {
         player.getAbilities().mayBuild = false;
         menu.setTag(player, 0, 0, "minecraft:logs");
         h.assertTrue(
-                p.sides[0].entries[0].tag().equals(ResourceLocation.parse("minecraft:planks")),
-                "Adventure edit accepted");
+                p.sides[0].entries[0].tag().equals(Identifier.parse("minecraft:planks")), "Adventure edit accepted");
         h.assertTrue(!menu.clickMenuButton(player, 32), "Adventure player enabled disposal");
         h.succeed();
     }

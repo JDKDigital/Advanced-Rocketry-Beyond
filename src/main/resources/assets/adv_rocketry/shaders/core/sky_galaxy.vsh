@@ -1,7 +1,14 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+
 in vec3 Position;
 in vec4 Color;
-uniform mat4 ModelViewMat;
-uniform mat4 ProjMat;
+
 out vec3 direction;
-void main() { direction=Position; gl_Position=ProjMat*ModelViewMat*vec4(Position,1.0); }
+
+void main() {
+    direction = Position;
+    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+}

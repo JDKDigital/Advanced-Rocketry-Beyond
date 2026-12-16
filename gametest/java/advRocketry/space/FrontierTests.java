@@ -1,19 +1,17 @@
 package advRocketry.space;
 
+import advRocketry.testing.GameTest;
+import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("frontier_review")
-@PrefixGameTestTemplate(false)
 public final class FrontierTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void frontierFieldsAreContinuousAndVersioned(GameTestHelper h) {
@@ -106,10 +104,9 @@ public final class FrontierTests {
         var level = PlanetRuntime.create(h.getLevel().getServer(), p);
         var generator = (PlanetTerrain) level.getChunkSource().getGenerator();
         long seed = generator.terrainSeed();
-        var registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        var registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
         var source = PlanetBiomeSource.forPlanet(
-                List.of(registry.getHolderOrThrow(
-                        ResourceKey.create(Registries.BIOME, BiomeMaterials.id("stormland")))),
+                List.of(registry.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("stormland")))),
                 List.of(),
                 seed,
                 p,

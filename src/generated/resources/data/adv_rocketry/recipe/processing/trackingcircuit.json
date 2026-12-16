@@ -4,15 +4,15 @@
   "inputs": [
     {
       "count": 1,
-      "tag": "c:dusts/redstone"
+      "ingredient": "#c:dusts/redstone"
     },
     {
       "count": 1,
-      "item": "minecraft:ender_eye"
+      "ingredient": "minecraft:ender_eye"
     },
     {
       "count": 1,
-      "item": "adv_rocketry:basic_circuit_plate"
+      "ingredient": "adv_rocketry:basic_circuit_plate"
     }
   ],
   "machine": "precision_assembler",

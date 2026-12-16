@@ -4,6 +4,7 @@
 package advRocketry.rocket.client;
 
 import advRocketry.Main;
+import advRocketry.client.ui.ModKeyCategory;
 import advRocketry.client.ui.UiTheme;
 import advRocketry.rocket.RocketControl;
 import advRocketry.rocket.RocketEntity;
@@ -21,9 +22,9 @@ import java.util.Map;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
@@ -31,16 +32,16 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public final class RocketClient {
-    private static final ResourceLocation HUD_LAYER = ResourceLocation.fromNamespaceAndPath(Main.MODID, "rocket_hud");
+    private static final Identifier HUD_LAYER = Identifier.fromNamespaceAndPath(Main.MODID, "rocket_hud");
     private static boolean jumping;
-    private static final KeyMapping RCS = new KeyMapping(
-            "key.adv_rocketry.rcs", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.adv_rocketry");
+    private static final KeyMapping RCS =
+            new KeyMapping("key.adv_rocketry.rcs", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, ModKeyCategory.MAIN);
     private static final KeyMapping DOWN = new KeyMapping(
-            "key.adv_rocketry.space_down", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, "key.categories.adv_rocketry");
+            "key.adv_rocketry.space_down", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, ModKeyCategory.MAIN);
     private static final Map<RocketEntity, RocketEngineSound> ENGINE_SOUNDS = new IdentityHashMap<>();
 
     private RocketClient() {}
@@ -97,7 +98,7 @@ public final class RocketClient {
                         RCS.getTranslatedKeyMessage()));
     }
 
-    private static void hud(GuiGraphics graphics, DeltaTracker delta) {
+    private static void hud(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft client = Minecraft.getInstance();
         List<Component> lines = hudLines(client);
         if (lines == null) return;
@@ -106,7 +107,7 @@ public final class RocketClient {
         width = Math.min(width, graphics.guiWidth() - 28);
         UiTheme.hudPanel(graphics, 6, 6, width + 14, lines.size() * 12 + 6, UiTheme.ACCENT);
         for (int line = 0; line < lines.size(); line++)
-            graphics.drawString(
+            graphics.text(
                     client.font,
                     UiTheme.fit(client.font, lines.get(line), width),
                     12,
@@ -129,14 +130,14 @@ public final class RocketClient {
     }
 
     public static void controls(MovementInputUpdateEvent event) {
-        boolean jump = event.getInput().jumping;
+        boolean jump = event.getInput().keyPresses.jump();
         boolean toggle = RCS.consumeClick();
         if (event.getEntity().getVehicle() instanceof RocketEntity rocket
                 && (rocket.flight() == 3 || rocket.asteroidRcs() || rocket.flight() == 0 && toggle)) {
             boolean active = Minecraft.getInstance().screen == null;
-            PacketDistributor.sendToServer(new SpaceFlightControl(
-                    active ? (int) Math.signum(event.getInput().forwardImpulse) : 0,
-                    active ? -(int) Math.signum(event.getInput().leftImpulse) : 0,
+            ClientPacketDistributor.sendToServer(new SpaceFlightControl(
+                    active ? (int) Math.signum(event.getInput().getMoveVector().y) : 0,
+                    active ? -(int) Math.signum(event.getInput().getMoveVector().x) : 0,
                     active ? (jump ? 1 : 0) - (DOWN.isDown() ? 1 : 0) : 0,
                     active && toggle));
             jumping = jump;
@@ -144,7 +145,7 @@ public final class RocketClient {
         }
         while (RCS.consumeClick()) {}
         if (jump && !jumping && event.getEntity().getVehicle() instanceof RocketEntity)
-            PacketDistributor.sendToServer(new RocketControl());
+            ClientPacketDistributor.sendToServer(new RocketControl());
         jumping = jump;
     }
 
