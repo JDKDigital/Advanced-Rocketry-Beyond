@@ -262,11 +262,18 @@ public final class HandlerBridge {
         }
     }
 
+    public abstract static class EnergyView implements IEnergyStorage {
+        protected abstract void restore(int energy);
+    }
+
     private static final class EnergyBridge extends SnapshotJournal<Integer> implements EnergyHandler {
         private final IEnergyStorage handler;
 
         private EnergyBridge(IEnergyStorage handler) {
             this.handler = handler;
+            if (!(handler instanceof EnergyStorage) && !(handler instanceof EnergyView))
+                throw new IllegalArgumentException("Energy handler "
+                        + handler.getClass().getName() + " has no buffer to restore after an aborted transfer");
         }
 
         @Override
@@ -282,10 +289,8 @@ public final class HandlerBridge {
                 var saved = new CompoundTag();
                 saved.putInt("energy", snapshot);
                 storage.deserialize(TagIo.input(RegistryAccess.EMPTY, saved));
-            } else {
-                int diff = handler.getEnergyStored() - snapshot;
-                if (diff > 0) handler.extractEnergy(diff, false);
-                else if (diff < 0) handler.receiveEnergy(-diff, false);
+            } else if (handler instanceof EnergyView view) {
+                view.restore(snapshot);
             }
         }
 

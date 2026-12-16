@@ -1,6 +1,7 @@
 package advRocketry.processing;
 
 import advRocketry.util.ClientSync;
+import advRocketry.util.HandlerBridge;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
 import java.util.Comparator;
@@ -34,7 +35,12 @@ public final class FuelGeneratorBlockEntity extends TagBlockEntity implements Me
             setChanged();
         }
     };
-    public final IEnergyStorage output = new IEnergyStorage() {
+    public final IEnergyStorage output = new HandlerBridge.EnergyView() {
+        @Override
+        protected void restore(int saved) {
+            energy = saved;
+        }
+
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
             return 0;

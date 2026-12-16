@@ -5,9 +5,11 @@ import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.orbit.PumpBlockEntity;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.util.TagIo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
@@ -129,6 +131,47 @@ public final class TransferRollbackTests {
         helper.assertTrue(
                 lower.tank.getFluidAmount() == capacity && upper.tank.getFluidAmount() == 500,
                 "Aborted drain changed the tank column");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void abortedEnergyTransfersLeaveBuffersUnchanged(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos coalPos = helper.absolutePos(new BlockPos(3, 3, 3));
+        BlockPos fuelPos = coalPos.south(2);
+        BlockPos inputPos = coalPos.south(4);
+        level.setBlock(coalPos, MachinePorts.COAL_GENERATOR.get().defaultBlockState(), 3);
+        level.setBlock(fuelPos, MachinePorts.FUEL_GENERATOR.get().defaultBlockState(), 3);
+        level.setBlock(inputPos, MachinePorts.BLOCK_ENERGY_INPUT_BLOCK.get().defaultBlockState(), 3);
+        var coal = (CoalGeneratorBlockEntity) level.getBlockEntity(coalPos);
+        var fuel = (FuelGeneratorBlockEntity) level.getBlockEntity(fuelPos);
+        var input = (PortBlockEntity) level.getBlockEntity(inputPos);
+        var tag = new CompoundTag();
+        tag.putInt("energy", 5000);
+        TagIo.load(coal, tag, level.registryAccess());
+        TagIo.load(fuel, tag, level.registryAccess());
+        helper.assertTrue(
+                coal.output.getEnergyStored() == 5000 && fuel.output.getEnergyStored() == 5000,
+                "Generators did not load their test charge");
+        for (BlockPos pos : new BlockPos[] {coalPos, fuelPos}) {
+            var energy = level.getCapability(Capabilities.Energy.BLOCK, pos, Direction.UP);
+            helper.assertTrue(energy != null, "Generator lost its energy capability");
+            try (var transaction = Transaction.openRoot()) {
+                helper.assertTrue(energy.extract(1000, transaction) == 1000, "Generator refused a test extract");
+            }
+            helper.assertTrue(energy.getAmountAsInt() == 5000, "Aborted extract drained the generator");
+            try (var transaction = Transaction.openRoot()) {
+                energy.extract(1000, transaction);
+                transaction.commit();
+            }
+            helper.assertTrue(energy.getAmountAsInt() == 4000, "Committed extract did not drain the generator");
+        }
+        var plug = level.getCapability(Capabilities.Energy.BLOCK, inputPos, Direction.UP);
+        helper.assertTrue(plug != null, "Power input lost its energy capability");
+        try (var transaction = Transaction.openRoot()) {
+            helper.assertTrue(plug.insert(1000, transaction) == 1000, "Power input refused a test insert");
+        }
+        helper.assertTrue(input.energyStorage.getEnergyStored() == 0, "Aborted insert charged the power input");
         helper.succeed();
     }
 }
