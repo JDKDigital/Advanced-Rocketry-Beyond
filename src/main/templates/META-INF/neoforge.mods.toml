@@ -13,20 +13,20 @@ description='''Port of the original MIT Advanced Rocketry and LibVulpes sources.
 [[dependencies.adv_rocketry]]
 modId="neoforge"
 type="required"
-versionRange="[26.1.2.109,)"
+versionRange="[26.3.0.119,)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.adv_rocketry]]
 modId="minecraft"
 type="required"
-versionRange="[26.1.2,26.2)"
+versionRange="[26.3,26.4)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.adv_rocketry]]
 modId="guideme"
 type="optional"
-versionRange="[26.1.12-beta,26.2)"
+versionRange="[26.3.7-alpha,26.4)"
 ordering="AFTER"
 side="BOTH"
