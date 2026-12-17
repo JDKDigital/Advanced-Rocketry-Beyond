@@ -408,6 +408,8 @@ public final class OrbitalTests {
         BlockPos second = first.east(32);
         OrbitalBlockEntity source = railgunFrame(level, first);
         OrbitalBlockEntity receiver = railgunFrame(level, second);
+        for (int x = second.getX() - 16 >> 4; x <= second.getX() + 16 >> 4; x++)
+            for (int z = second.getZ() - 16 >> 4; z <= second.getZ() + 16 >> 4; z++) level.getChunk(x, z);
         helper.assertTrue(
                 RailgunLogic.complete(source) && RailgunLogic.complete(receiver),
                 "Original eleven-layer railgun frame did not form");
