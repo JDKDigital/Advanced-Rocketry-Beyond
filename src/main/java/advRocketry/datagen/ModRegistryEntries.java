@@ -1,6 +1,5 @@
 package advRocketry.datagen;
 
-import advRocketry.AdvancedRocketryConfig;
 import advRocketry.DataRegistries;
 import advRocketry.Main;
 import advRocketry.orbit.AsteroidCatalog;
@@ -17,7 +16,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +27,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.EasingType;
 import net.minecraft.util.TriState;
 import net.minecraft.util.valueproviders.ConstantInt;
@@ -54,10 +53,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.carver.WorldCarver;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
@@ -67,17 +65,17 @@ import net.minecraft.world.timeline.Timeline;
 import net.minecraft.world.timeline.Timelines;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.BiomeModifiers;
+import net.neoforged.neoforge.data.event.DatapackRegistryGatherer;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 final class ModRegistryEntries {
     private ModRegistryEntries() {}
 
-    static RegistrySetBuilder builder() {
-        return new RegistrySetBuilder()
-                .add(Registries.WORLD_CLOCK, ModRegistryEntries::worldClocks)
+    static void gather(DatapackRegistryGatherer gatherer) {
+        gatherer.add(Registries.WORLD_CLOCK, ModRegistryEntries::worldClocks)
                 .add(Registries.TIMELINE, ModRegistryEntries::timelines)
                 .add(Registries.DIMENSION_TYPE, ModRegistryEntries::dimensionTypes)
-                .add(Registries.CONFIGURED_FEATURE, ModRegistryEntries::configuredFeatures)
+                .add(Registries.FEATURE, ModRegistryEntries::features)
                 .add(Registries.PLACED_FEATURE, ModRegistryEntries::placedFeatures)
                 .add(Registries.BIOME, ModRegistryEntries::biomes)
                 .add(Registries.ENCHANTMENT, ModRegistryEntries::enchantments)
@@ -115,6 +113,7 @@ final class ModRegistryEntries {
                 .addTimeMarker(ClockTimeMarkers.NIGHT, 13000, true)
                 .addTimeMarker(ClockTimeMarkers.MIDNIGHT, 18000, true)
                 .addTimeMarker(ClockTimeMarkers.WAKE_UP_FROM_SLEEP, 0)
+                .addTimeMarker(ClockTimeMarkers.ROLL_VILLAGE_SIEGE, 18000)
                 .addTrack(
                         EnvironmentAttributes.SUN_ANGLE,
                         track -> track.setEasing(skyAngleEase)
@@ -137,24 +136,24 @@ final class ModRegistryEntries {
                 .addModifierTrack(
                         EnvironmentAttributes.FOG_COLOR,
                         ColorModifier.MULTIPLY_RGB,
-                        track -> track.addKeyframe(133, -1)
-                                .addKeyframe(11867, -1)
-                                .addKeyframe(13670, Timelines.NIGHT_FOG_COLOR_MULTIPLIER)
-                                .addKeyframe(22330, Timelines.NIGHT_FOG_COLOR_MULTIPLIER))
+                        track -> track.addKeyframe(133, ARGB.vector3fFromRGB24(-1))
+                                .addKeyframe(11867, ARGB.vector3fFromRGB24(-1))
+                                .addKeyframe(13670, ARGB.vector3fFromRGB24(Timelines.NIGHT_FOG_COLOR_MULTIPLIER))
+                                .addKeyframe(22330, ARGB.vector3fFromRGB24(Timelines.NIGHT_FOG_COLOR_MULTIPLIER)))
                 .addModifierTrack(
                         EnvironmentAttributes.SKY_COLOR,
                         ColorModifier.MULTIPLY_RGB,
-                        track -> track.addKeyframe(133, -1)
-                                .addKeyframe(11867, -1)
-                                .addKeyframe(13670, -16777216)
-                                .addKeyframe(22330, -16777216))
+                        track -> track.addKeyframe(133, ARGB.vector3fFromRGB24(-1))
+                                .addKeyframe(11867, ARGB.vector3fFromRGB24(-1))
+                                .addKeyframe(13670, ARGB.vector3fFromRGB24(-16777216))
+                                .addKeyframe(22330, ARGB.vector3fFromRGB24(-16777216)))
                 .addModifierTrack(
                         EnvironmentAttributes.SKY_LIGHT_COLOR,
                         ColorModifier.MULTIPLY_RGB,
-                        track -> track.addKeyframe(730, -1)
-                                .addKeyframe(11270, -1)
-                                .addKeyframe(13140, Timelines.NIGHT_SKY_LIGHT_COLOR)
-                                .addKeyframe(22860, Timelines.NIGHT_SKY_LIGHT_COLOR))
+                        track -> track.addKeyframe(730, ARGB.vector3fFromRGB24(-1))
+                                .addKeyframe(11270, ARGB.vector3fFromRGB24(-1))
+                                .addKeyframe(13140, ARGB.vector3fFromRGB24(Timelines.NIGHT_SKY_LIGHT_COLOR))
+                                .addKeyframe(22860, ARGB.vector3fFromRGB24(Timelines.NIGHT_SKY_LIGHT_COLOR)))
                 .addModifierTrack(
                         EnvironmentAttributes.SKY_LIGHT_FACTOR,
                         FloatModifier.MULTIPLY,
@@ -171,38 +170,38 @@ final class ModRegistryEntries {
                                 .addKeyframe(22330, 0.26666668F))
                 .addTrack(
                         EnvironmentAttributes.SUNRISE_SUNSET_COLOR,
-                        track -> track.addKeyframe(71, 1609540403)
-                                .addKeyframe(310, 703969843)
-                                .addKeyframe(565, 117167155)
-                                .addKeyframe(730, 16770355)
-                                .addKeyframe(11270, 16770355)
-                                .addKeyframe(11397, 83679283)
-                                .addKeyframe(11522, 268028723)
-                                .addKeyframe(11690, 703969843)
-                                .addKeyframe(11929, 1609540403)
-                                .addKeyframe(12243, -1310226637)
-                                .addKeyframe(12358, -857440717)
-                                .addKeyframe(12512, -371166669)
-                                .addKeyframe(12613, -153261261)
-                                .addKeyframe(12732, -19242189)
-                                .addKeyframe(12841, -19440589)
-                                .addKeyframe(13035, -321760973)
-                                .addKeyframe(13252, -1043577037)
-                                .addKeyframe(13775, 918435635)
-                                .addKeyframe(13888, 532362547)
-                                .addKeyframe(14039, 163001139)
-                                .addKeyframe(14192, 11744051)
-                                .addKeyframe(21807, 11678515)
-                                .addKeyframe(21961, 163001139)
-                                .addKeyframe(22112, 532362547)
-                                .addKeyframe(22225, 918435635)
-                                .addKeyframe(22748, -1043577037)
-                                .addKeyframe(22965, -321760973)
-                                .addKeyframe(23159, -19440589)
-                                .addKeyframe(23272, -19242189)
-                                .addKeyframe(23488, -371166669)
-                                .addKeyframe(23642, -857440717)
-                                .addKeyframe(23757, -1310226637))
+                        track -> track.addKeyframe(71, ARGB.vector4fFromARGB32(1609540403))
+                                .addKeyframe(310, ARGB.vector4fFromARGB32(703969843))
+                                .addKeyframe(565, ARGB.vector4fFromARGB32(117167155))
+                                .addKeyframe(730, ARGB.vector4fFromARGB32(16770355))
+                                .addKeyframe(11270, ARGB.vector4fFromARGB32(16770355))
+                                .addKeyframe(11397, ARGB.vector4fFromARGB32(83679283))
+                                .addKeyframe(11522, ARGB.vector4fFromARGB32(268028723))
+                                .addKeyframe(11690, ARGB.vector4fFromARGB32(703969843))
+                                .addKeyframe(11929, ARGB.vector4fFromARGB32(1609540403))
+                                .addKeyframe(12243, ARGB.vector4fFromARGB32(-1310226637))
+                                .addKeyframe(12358, ARGB.vector4fFromARGB32(-857440717))
+                                .addKeyframe(12512, ARGB.vector4fFromARGB32(-371166669))
+                                .addKeyframe(12613, ARGB.vector4fFromARGB32(-153261261))
+                                .addKeyframe(12732, ARGB.vector4fFromARGB32(-19242189))
+                                .addKeyframe(12841, ARGB.vector4fFromARGB32(-19440589))
+                                .addKeyframe(13035, ARGB.vector4fFromARGB32(-321760973))
+                                .addKeyframe(13252, ARGB.vector4fFromARGB32(-1043577037))
+                                .addKeyframe(13775, ARGB.vector4fFromARGB32(918435635))
+                                .addKeyframe(13888, ARGB.vector4fFromARGB32(532362547))
+                                .addKeyframe(14039, ARGB.vector4fFromARGB32(163001139))
+                                .addKeyframe(14192, ARGB.vector4fFromARGB32(11744051))
+                                .addKeyframe(21807, ARGB.vector4fFromARGB32(11678515))
+                                .addKeyframe(21961, ARGB.vector4fFromARGB32(163001139))
+                                .addKeyframe(22112, ARGB.vector4fFromARGB32(532362547))
+                                .addKeyframe(22225, ARGB.vector4fFromARGB32(918435635))
+                                .addKeyframe(22748, ARGB.vector4fFromARGB32(-1043577037))
+                                .addKeyframe(22965, ARGB.vector4fFromARGB32(-321760973))
+                                .addKeyframe(23159, ARGB.vector4fFromARGB32(-19440589))
+                                .addKeyframe(23272, ARGB.vector4fFromARGB32(-19242189))
+                                .addKeyframe(23488, ARGB.vector4fFromARGB32(-371166669))
+                                .addKeyframe(23642, ARGB.vector4fFromARGB32(-857440717))
+                                .addKeyframe(23757, ARGB.vector4fFromARGB32(-1310226637)))
                 .addModifierTrack(
                         EnvironmentAttributes.STAR_BRIGHTNESS,
                         FloatModifier.MAXIMUM,
@@ -221,10 +220,10 @@ final class ModRegistryEntries {
                 .addModifierTrack(
                         EnvironmentAttributes.CLOUD_COLOR,
                         ColorModifier.MULTIPLY_ARGB,
-                        track -> track.addKeyframe(133, -1)
-                                .addKeyframe(11867, -1)
-                                .addKeyframe(13670, Timelines.NIGHT_CLOUD_COLOR_MULTIPLIER)
-                                .addKeyframe(22330, Timelines.NIGHT_CLOUD_COLOR_MULTIPLIER))
+                        track -> track.addKeyframe(133, ARGB.vector4fFromARGB32(-1))
+                                .addKeyframe(11867, ARGB.vector4fFromARGB32(-1))
+                                .addKeyframe(13670, ARGB.vector4fFromARGB32(Timelines.NIGHT_CLOUD_COLOR_MULTIPLIER))
+                                .addKeyframe(22330, ARGB.vector4fFromARGB32(Timelines.NIGHT_CLOUD_COLOR_MULTIPLIER)))
                 .addTrack(
                         EnvironmentAttributes.EYEBLOSSOM_OPEN,
                         track -> track.addKeyframe(12600, TriState.TRUE).addKeyframe(23401, TriState.FALSE))
@@ -258,11 +257,13 @@ final class ModRegistryEntries {
     private static void dimensionTypes(BootstrapContext<DimensionType> context) {
         var clocks = context.lookup(Registries.WORLD_CLOCK);
         var timelines = context.lookup(Registries.TIMELINE);
+        var infiniburn = context.lookup(Registries.BLOCK).getOrThrow(BlockTags.INFINIBURN_OVERWORLD);
         for (int slot = 0; slot < PlanetClock.SLOTS; slot++)
             context.register(
                     key(Registries.DIMENSION_TYPE, PlanetClock.typeName(slot)),
                     dimension(
                             false,
+                            infiniburn,
                             EnvironmentAttributeMap.builder()
                                     .set(EnvironmentAttributes.CAN_START_RAID, false)
                                     .set(EnvironmentAttributes.CAN_PILLAGER_PATROL_SPAWN, false)
@@ -274,16 +275,24 @@ final class ModRegistryEntries {
                 key(Registries.DIMENSION_TYPE, "space"),
                 dimension(
                         true,
+                        infiniburn,
                         EnvironmentAttributeMap.builder()
                                 .set(EnvironmentAttributes.SKY_LIGHT_LEVEL, 4f)
                                 .set(EnvironmentAttributes.SKY_LIGHT_FACTOR, Timelines.NIGHT_SKY_LIGHT_FACTOR)
-                                .set(EnvironmentAttributes.SKY_LIGHT_COLOR, Timelines.NIGHT_SKY_LIGHT_COLOR)
+                                .set(
+                                        EnvironmentAttributes.SKY_LIGHT_COLOR,
+                                        ARGB.vector3fFromRGB24(Timelines.NIGHT_SKY_LIGHT_COLOR))
                                 .set(EnvironmentAttributes.STAR_BRIGHTNESS, .5f)
                                 .set(EnvironmentAttributes.CAN_START_RAID, false)
                                 .set(EnvironmentAttributes.CAN_PILLAGER_PATROL_SPAWN, false)
                                 .set(
                                         EnvironmentAttributes.BED_RULE,
-                                        new BedRule(BedRule.Rule.ALWAYS, BedRule.Rule.ALWAYS, false, Optional.empty()))
+                                        new BedRule(
+                                                BedRule.Rule.ALWAYS,
+                                                BedRule.Rule.ALWAYS,
+                                                false,
+                                                false,
+                                                Optional.empty()))
                                 .build(),
                         HolderSet.empty(),
                         clocks.getOrThrow(key(Registries.WORLD_CLOCK, "space"))));
@@ -291,6 +300,7 @@ final class ModRegistryEntries {
 
     private static DimensionType dimension(
             boolean fixedTime,
+            HolderSet<Block> infiniburn,
             EnvironmentAttributeMap attributes,
             HolderSet<Timeline> timelines,
             Holder<WorldClock> clock) {
@@ -303,7 +313,7 @@ final class ModRegistryEntries {
                 -64,
                 384,
                 384,
-                BlockTags.INFINIBURN_OVERWORLD,
+                infiniburn,
                 0,
                 new DimensionType.MonsterSettings(ConstantInt.of(0), 0),
                 DimensionType.Skybox.OVERWORLD,
@@ -313,43 +323,37 @@ final class ModRegistryEntries {
                 Optional.of(clock));
     }
 
-    private static void configuredFeatures(BootstrapContext<ConfiguredFeature<?, ?>> context) {
-        context.register(
-                key(Registries.CONFIGURED_FEATURE, "planet_ecosystem"),
-                new ConfiguredFeature<>(PlanetVegetation.ECOSYSTEM.get(), NoneFeatureConfiguration.INSTANCE));
-        context.register(
-                key(Registries.CONFIGURED_FEATURE, "rootwood_tree"),
-                new ConfiguredFeature<>(PlanetVegetation.ROOTWOOD.get(), NoneFeatureConfiguration.INSTANCE));
+    private static void features(BootstrapContext<Feature> context) {
+        context.register(key(Registries.FEATURE, "planet_ecosystem"), PlanetVegetation.ECOSYSTEM);
+        context.register(key(Registries.FEATURE, "rootwood_tree"), PlanetVegetation.ROOTWOOD);
         for (String name : OreWorldgen.NAMES) {
             Block ore = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Main.MODID, name + "_ore"));
             context.register(
-                    key(Registries.CONFIGURED_FEATURE, name + "_ore"),
-                    new ConfiguredFeature<>(
-                            OreWorldgen.feature(name),
-                            new OreConfiguration(
-                                    List.of(
-                                            OreConfiguration.target(
-                                                    new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
-                                                    ore.defaultBlockState()),
-                                            OreConfiguration.target(
-                                                    new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES),
-                                                    ore.defaultBlockState())),
-                                    AdvancedRocketryConfig.oreClumpSize(name))));
+                    key(Registries.FEATURE, name + "_ore"),
+                    OreWorldgen.feature(
+                            name,
+                            List.of(
+                                    new BlockReplacement(
+                                            new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
+                                            ore.defaultBlockState()),
+                                    new BlockReplacement(
+                                            new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES),
+                                            ore.defaultBlockState()))));
         }
     }
 
     private static void placedFeatures(BootstrapContext<PlacedFeature> context) {
-        var features = context.lookup(Registries.CONFIGURED_FEATURE);
+        var features = context.lookup(Registries.FEATURE);
         context.register(
                 key(Registries.PLACED_FEATURE, "planet_ecosystem"),
                 new PlacedFeature(
-                        features.getOrThrow(key(Registries.CONFIGURED_FEATURE, "planet_ecosystem")),
+                        features.getOrThrow(key(Registries.FEATURE, "planet_ecosystem")),
                         List.of(BiomeFilter.biome())));
         for (String name : OreWorldgen.NAMES)
             context.register(
                     key(Registries.PLACED_FEATURE, name + "_ore"),
                     new PlacedFeature(
-                            features.getOrThrow(key(Registries.CONFIGURED_FEATURE, name + "_ore")),
+                            features.getOrThrow(key(Registries.FEATURE, name + "_ore")),
                             List.of(
                                     OreWorldgen.count(name),
                                     InSquarePlacement.spread(),
@@ -405,7 +409,7 @@ final class ModRegistryEntries {
 
     private static void biomes(BootstrapContext<Biome> context) {
         var placed = context.lookup(Registries.PLACED_FEATURE);
-        var carvers = context.lookup(Registries.CONFIGURED_CARVER);
+        var carvers = context.lookup(Registries.CARVER);
         for (BiomeSpec spec : BIOMES) {
             var generation = new BiomeGenerationSettings.Builder(placed, carvers);
             if (!spec.name().equals("space")) {
@@ -419,9 +423,10 @@ final class ModRegistryEntries {
                     .grassColorOverride(spec.grass())
                     .foliageColorOverride(spec.foliage());
             var attributes = EnvironmentAttributeMap.builder()
-                    .set(EnvironmentAttributes.FOG_COLOR, spec.fog())
-                    .set(EnvironmentAttributes.WATER_FOG_COLOR, 329011)
-                    .set(EnvironmentAttributes.SKY_COLOR, spec.sky());
+                    .set(EnvironmentAttributes.FOG_COLOR, ARGB.vector3fFromRGB24(spec.fog()))
+                    .set(EnvironmentAttributes.WATER_FOG_COLOR, ARGB.vector3fFromRGB24(329011))
+                    .set(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(spec.sky()))
+                    .set(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, spec.creatures());
             switch (spec.name()) {
                 case "root_caverns", "fungal_caverns" -> {
                     attributes.set(
@@ -466,9 +471,7 @@ final class ModRegistryEntries {
                             .downfall(spec.downfall())
                             .specialEffects(effects.build())
                             .putAttributes(attributes)
-                            .mobSpawnSettings(new MobSpawnSettings.Builder()
-                                    .creatureGenerationProbability(spec.creatures())
-                                    .build())
+                            .mobSpawnSettings(new MobSpawnSettings.Builder().build())
                             .generationSettings(generation.build())
                             .build());
         }
@@ -479,7 +482,7 @@ final class ModRegistryEntries {
     private static void cryogenicBiome(
             BootstrapContext<Biome> context,
             HolderGetter<PlacedFeature> placed,
-            HolderGetter<ConfiguredWorldCarver<?>> carvers,
+            HolderGetter<WorldCarver> carvers,
             String name,
             int sky,
             int fog) {
@@ -493,9 +496,9 @@ final class ModRegistryEntries {
                                 .waterColor(0x405764)
                                 .build())
                         .putAttributes(EnvironmentAttributeMap.builder()
-                                .set(EnvironmentAttributes.SKY_COLOR, sky)
-                                .set(EnvironmentAttributes.FOG_COLOR, fog)
-                                .set(EnvironmentAttributes.WATER_FOG_COLOR, 0x243841))
+                                .set(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(sky))
+                                .set(EnvironmentAttributes.FOG_COLOR, ARGB.vector3fFromRGB24(fog))
+                                .set(EnvironmentAttributes.WATER_FOG_COLOR, ARGB.vector3fFromRGB24(0x243841)))
                         .mobSpawnSettings(new MobSpawnSettings.Builder().build())
                         .generationSettings(new BiomeGenerationSettings.Builder(placed, carvers).build())
                         .build());

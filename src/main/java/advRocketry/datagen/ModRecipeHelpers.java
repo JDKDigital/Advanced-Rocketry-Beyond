@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,9 +42,9 @@ abstract class ModRecipeHelpers {
     private static HolderGetter<Item> items;
     private static HolderGetter<Fluid> fluids;
 
-    static void bind(HolderLookup.Provider registries) {
-        items = registries.lookupOrThrow(Registries.ITEM);
-        fluids = registries.lookupOrThrow(Registries.FLUID);
+    static void bind(RecipeOutput output) {
+        items = output.lookup(Registries.ITEM);
+        fluids = output.lookup(Registries.FLUID);
     }
 
     static ResourceKey<Recipe<?>> key(String path) {

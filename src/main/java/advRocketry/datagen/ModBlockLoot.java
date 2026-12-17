@@ -4,9 +4,9 @@ import advRocketry.Main;
 import advRocketry.ModComponents;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.loot.BlockLootSubProvider;
+import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Items;
@@ -16,11 +16,11 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 public final class ModBlockLoot extends BlockLootSubProvider {
-    public ModBlockLoot(HolderLookup.Provider registries) {
-        super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
+    public ModBlockLoot(LootTableSubProvider.Context output) {
+        super(Set.of(), FeatureFlags.REGISTRY.allFlags(), output);
     }
 
     private static Block block(String path) {
@@ -41,7 +41,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                             block,
                             LootTable.lootTable()
                                     .withPool(LootPool.lootPool()
-                                            .setRolls(ConstantValue.exactly(1))
+                                            .setRolls(ContextIntProviders.exactly(1))
                                             .add(LootItem.lootTableItem(block)
                                                     .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(
                                                                     LootContextParams.BLOCK_ENTITY)

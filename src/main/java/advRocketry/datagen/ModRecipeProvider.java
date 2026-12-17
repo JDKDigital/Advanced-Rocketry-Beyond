@@ -1,37 +1,20 @@
 package advRocketry.datagen;
 
 import advRocketry.Main;
-import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
 
 final class ModRecipeProvider extends RecipeProvider {
-    ModRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-        super(registries, output);
+    ModRecipeProvider(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
+        super(recipes, advancements, Main.MODID);
     }
 
     @Override
     protected void buildRecipes() {
-        ModRecipeHelpers.bind(registries);
+        ModRecipeHelpers.bind(output);
         ModCraftingRecipes.build(output);
         ModProcessingRecipes.build(output);
-    }
-
-    static final class Runner extends RecipeProvider.Runner {
-        Runner(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-            super(output, registries);
-        }
-
-        @Override
-        protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-            return new ModRecipeProvider(registries, output);
-        }
-
-        @Override
-        public String getName() {
-            return "Recipes: " + Main.MODID;
-        }
     }
 }

@@ -6,26 +6,24 @@ import advRocketry.space.Milestone;
 import advRocketry.space.MilestoneTrigger;
 import java.util.Arrays;
 import java.util.Optional;
-import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.AdvancementType;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.criterion.BlockPredicate;
-import net.minecraft.advancements.criterion.ChangeDimensionTrigger;
-import net.minecraft.advancements.criterion.EntityPredicate;
-import net.minecraft.advancements.criterion.EntityTypePredicate;
-import net.minecraft.advancements.criterion.InventoryChangeTrigger;
-import net.minecraft.advancements.criterion.ItemPredicate;
-import net.minecraft.advancements.criterion.ItemUsedOnLocationTrigger;
-import net.minecraft.advancements.criterion.LocationPredicate;
-import net.minecraft.advancements.criterion.StartRidingTrigger;
+import net.minecraft.advancements.predicates.BlockPredicate;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.predicates.LocationPredicate;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
+import net.minecraft.advancements.predicates.entity.EntityTypePredicate;
+import net.minecraft.advancements.triggers.ChangeDimensionTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.ItemUsedOnLocationTrigger;
+import net.minecraft.advancements.triggers.StartRidingTrigger;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.advancements.AdvancementSubProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -36,16 +34,21 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.predicates.LocationCheck;
 
-final class ModAdvancements implements AdvancementSubProvider {
+final class ModAdvancements extends AdvancementSubProvider {
     private static HolderGetter<Item> itemLookup;
     private static HolderGetter<Block> blockLookup;
     private static HolderGetter<EntityType<?>> entityLookup;
 
+    ModAdvancements(BootstrapContext<Advancement> output) {
+        super(output);
+    }
+
     @Override
-    public void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> saver) {
-        itemLookup = registries.lookupOrThrow(Registries.ITEM);
-        blockLookup = registries.lookupOrThrow(Registries.BLOCK);
-        entityLookup = registries.lookupOrThrow(Registries.ENTITY_TYPE);
+    public void generate() {
+        BootstrapContext<Advancement> saver = output;
+        itemLookup = output.lookup(Registries.ITEM);
+        blockLookup = output.lookup(Registries.BLOCK);
+        entityLookup = output.lookup(Registries.ENTITY_TYPE);
         advancement(
                 saver,
                 "normal/area_gravity",
@@ -553,7 +556,7 @@ final class ModAdvancements implements AdvancementSubProvider {
     }
 
     private static void root(
-            Consumer<AdvancementHolder> saver,
+            BootstrapContext<Advancement> saver,
             String path,
             String icon,
             String title,
@@ -561,7 +564,7 @@ final class ModAdvancements implements AdvancementSubProvider {
             String name,
             Criterion<?> criterion) {
         Advancement.Builder.advancement()
-                .display(
+                .rootDisplay(
                         new ItemStackTemplate(item(icon).asItem()),
                         Component.translatable(title),
                         Component.translatable(title + ".desc"),
@@ -575,7 +578,7 @@ final class ModAdvancements implements AdvancementSubProvider {
     }
 
     private static void advancement(
-            Consumer<AdvancementHolder> saver,
+            BootstrapContext<Advancement> saver,
             String path,
             String parent,
             String icon,
@@ -586,12 +589,11 @@ final class ModAdvancements implements AdvancementSubProvider {
             String name,
             Criterion<?> criterion) {
         Advancement.Builder builder = Advancement.Builder.advancement()
-                .parent(AdvancementSubProvider.createPlaceholder(id(parent).toString()))
+                .parent(id(parent))
                 .display(
                         new ItemStackTemplate(item(icon).asItem()),
                         Component.translatable(title),
                         Component.translatable(title + ".desc"),
-                        null,
                         frame,
                         true,
                         true,

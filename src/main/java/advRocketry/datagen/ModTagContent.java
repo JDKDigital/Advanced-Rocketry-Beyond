@@ -166,6 +166,13 @@ final class ModTagContent {
         tags.values("adv_rocketry:unsealable");
         tags.values("adv_rocketry:torches");
         tags.values("minecraft:needs_diamond_tool", "adv_rocketry:geode");
+        for (Block block : BuiltInRegistries.BLOCK) {
+            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+            if (id.getNamespace().equals(Main.MODID)
+                    && !(block instanceof LeavesBlock)
+                    && block.getStateDefinition().getPossibleStates().stream().anyMatch(state -> state.isSolid()))
+                tags.value(tags.key("minecraft:blocks_motion_no_leaves"), id);
+        }
         TreeSet<String> ores = new TreeSet<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             Identifier id = BuiltInRegistries.BLOCK.getKey(block);

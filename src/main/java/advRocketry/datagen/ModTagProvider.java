@@ -29,10 +29,6 @@ public final class ModTagProvider<T> extends TagsProvider<T> {
         content.accept(this);
     }
 
-    private TagAppender<ResourceKey<T>, T> tag(TagKey<T> tag) {
-        return TagAppender.<T>forBuilder(getOrCreateRawBuilder(tag));
-    }
-
     public TagKey<T> key(String id) {
         return TagKey.create(registryKey, Identifier.parse(id));
     }
@@ -42,14 +38,14 @@ public final class ModTagProvider<T> extends TagsProvider<T> {
     }
 
     public void values(TagKey<T> tag, String... ids) {
-        TagAppender<ResourceKey<T>, T> appender = tag(tag);
+        TagAppender<T> appender = tag(tag);
         for (String id : ids)
             if (id.startsWith("#")) appender.addTag(key(id.substring(1)));
             else appender.add(ResourceKey.create(registryKey, Identifier.parse(id)));
     }
 
     public void optional(String tag, String... ids) {
-        TagAppender<ResourceKey<T>, T> appender = tag(key(tag));
+        TagAppender<T> appender = tag(key(tag));
         for (String id : ids)
             if (id.startsWith("#")) appender.addOptionalTag(key(id.substring(1)));
             else appender.addOptional(ResourceKey.create(registryKey, Identifier.parse(id)));
