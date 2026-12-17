@@ -1,15 +1,13 @@
 # Changelog
 
-## 1.1.4 for Minecraft 26.1.2
+## 1.2.1
 
-- Ported to Minecraft 26.1.2 on NeoForge 26.1.2. It needs Java 25.
-- Recipe JSON follows the 26.1 ingredient format. Item inputs and catalysts are written as `{ "ingredient": "minecraft:redstone_block", "count": 1 }`, and fluid inputs and generator fuels as `{ "ingredient": "minecraft:lava", "amount": 1000 }`. A tag is the same field with a `#` prefix, for example `"#c:water"`. Datapacks written for 1.21.1 with `item`, `fluid` or `tag` fields need updating.
-- Each planet keeps its own day length through a world clock. The mod ships 32 clocks, so a 33rd planet loaded in the same session shares a clock with an earlier one.
-- Galaxy data is saved to `data/adv_rocketry/galaxy.dat`. A world from 1.21.1 has its old file copied there the first time it loads.
-- Chunks kept loaded by rockets and machines in a 1.21.1 world are not carried over. A machine or vehicle gets its ticket back the next time its chunk is loaded.
+- First release of the mod on 26.1.2.
+
+## 1.2.0
+
 - New models and textures for the Motor and its three upgrades, the Rocket Motor, Advanced Rocket Motor and Nuclear Rocket Motor, the Basic Laser Gun, and the formed Area Gravity Controller and Astrobody Data Processor.
-- The Fuel Tank and Nuclear Fuel Tank share a new plated look.
-- New art for the Data Bus and Centrifuge Casing in the plated style of the hatches. The Data Bus shows its screen on the four sides, with plating on top and bottom.
+- The Fuel Tank and Nuclear Fuel Tank each have their own look. The Fuel Tank's panel lines run from one tank block to the next, and the Nuclear Fuel Tank is plated.
 - New block faces for the Atmosphere Terraformer, Carbon Scrubber, Centrifuge, Chemical Reactor, Crystallizer, Cutting Machine, Deployable Rocket Assembler, Docking Port, Electric Arc Furnace, Electrolyzer, Area Gravity Controller, Astrobody Data Processor, Beacon, Biome Scanner and Black Hole Generator.
 - New art for the Advanced Machine Structure, the item and fluid hatches and the power plugs. Hatches and plugs show their icon on the four sides, with plain plating on top and bottom.
 - Resource packs can give a connected block separate top and bottom textures by adding `up_` and `down_` versions of the five texture slots to its model.
