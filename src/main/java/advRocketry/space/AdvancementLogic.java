@@ -6,7 +6,7 @@ package advRocketry.space;
 import advRocketry.Main;
 import advRocketry.rocket.RocketRegistry;
 import java.util.function.Supplier;
-import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.triggers.CriterionTrigger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;

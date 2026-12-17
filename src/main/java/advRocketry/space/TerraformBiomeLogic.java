@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /** Gradually replaces existing planet biomes after an original atmosphere-class transition. */
@@ -160,7 +161,7 @@ public final class TerraformBiomeLogic {
     }
 
     static void changeCell(ServerLevel level, PlanetBiomeSource source, int x, int z) {
-        var sampler = level.getChunkSource().randomState().sampler();
+        var sampler = level.getChunkSource().randomState().createClimateSampler(SamplerContext.EMPTY_UNCACHED);
         var chunk = level.getChunk(x >> 4, z >> 4);
         int min = level.getMinY() >> 2, max = (level.getMaxY() + 1) >> 2;
         for (int y = min; y < max; ) {

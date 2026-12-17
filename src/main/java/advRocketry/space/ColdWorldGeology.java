@@ -4,6 +4,7 @@ import advRocketry.ModTags;
 import advRocketry.processing.ProcessingFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -69,7 +70,10 @@ final class ColdWorldGeology {
                 int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, dx, dz);
                 if (top <= chunk.getMinY()) continue;
                 if (fracture(seed, x, z) < .018) {
-                    chunk.setBlockState(cursor.set(x, top, z), Blocks.BROWN_TERRACOTTA.defaultBlockState(), 3);
+                    chunk.setBlockState(
+                            cursor.set(x, top, z),
+                            Blocks.DYED_TERRACOTTA.pick(DyeColor.BROWN).defaultBlockState(),
+                            3);
                 }
                 double lens = chaos(seed, x, z) * PlanetLandforms.field(seed, 641, x, z, 44);
                 int depth = (int) (7 * ramp((lens - .16) / .55));

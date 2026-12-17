@@ -9,7 +9,10 @@ import com.mojang.serialization.MapCodec;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -22,6 +25,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Util;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -143,13 +147,15 @@ public final class PlanetRuntime {
                 filler,
                 ocean,
                 base.noiseRouter(),
-                base.surfaceRule(),
+                PlanetOres.select(planet).isEmpty()
+                        ? base.materialRule()
+                        : Holder.direct(PlanetOres.withoutOreVeins(base.materialRule())),
                 base.spawnTarget(),
                 planet.seaLevel,
                 !planet.breathable(),
-                planet.atmosphere > 0,
-                PlanetOres.select(planet).isEmpty() && base.oreVeinsEnabled(),
-                base.useLegacyRandomSource());
+                planet.atmosphere > 0 ? base.aquifers() : Optional.empty(),
+                base.useLegacyRandomSource(),
+                base.debugFunctions());
         long seed = PlanetSeeds.planet(server.getWorldGenSettings().options().seed(), planet.id);
         if (planet.generationVersion >= 2) {
             planet.noiseProfile = PlanetLandforms.profile(planet);
@@ -164,7 +170,10 @@ public final class PlanetRuntime {
         PlanetBiomeSource source = PlanetBiomeSource.forPlanet(biomes, biomeWeights, seed, planet, biomeRegistry);
         if (planet.generationVersion >= 2)
             settings = PlanetNoise.settings(
-                    planet, seed, PlanetBiomeSurfaces.rules(registries, List.copyOf(source.possibleBiomes())));
+                    planet,
+                    seed,
+                    registries.lookupOrThrow(Registries.BIOME),
+                    PlanetBiomeSurfaces.rules(registries, List.copyOf(source.possibleBiomes())));
         PlanetTerrain terrain = new PlanetTerrain(source, Holder.direct(settings), planet, seed);
         PlanetLevelData levelData = new PlanetLevelData(server.getWorldData(), planet.key());
         Runnable changed = GalaxyData.get(server)::setDirty;
@@ -220,8 +229,9 @@ public final class PlanetRuntime {
         mirror(border, planetBorder);
         border.addListener(new BorderMirror(planetBorder));
         server.getPlayerList().addWorldborderListener(level);
-        server.forgeGetWorldMap().put(planet.key(), level);
-        server.markWorldsDirty();
+        Map<ResourceKey<Level>, ServerLevel> levels = new LinkedHashMap<>(server.levels);
+        levels.put(planet.key(), level);
+        server.levels = levels;
         PlanetClock.sync(level, planet, changed);
         TicketStorage tickets = level.getDataStorage().get(TicketStorage.TYPE);
         if (tickets != null) {

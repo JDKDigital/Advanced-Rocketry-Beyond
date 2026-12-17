@@ -1,9 +1,6 @@
 package advRocketry.space;
 
 import advRocketry.ModTags;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -21,6 +18,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,9 +33,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Plants retain their attachment and fluid rules when harvested and replanted. */
 public final class HabitatPlantBlock extends Block implements SimpleWaterloggedBlock, BonemealableBlock {
-    public static final MapCodec<HabitatPlantBlock> CODEC = RecordCodecBuilder.mapCodec(
-            i -> i.group(Codec.STRING.fieldOf("habitat").forGetter(b -> b.habitat), propertiesCodec())
-                    .apply(i, HabitatPlantBlock::new));
     private final String habitat;
 
     public HabitatPlantBlock(String habitat, Properties properties) {
@@ -47,11 +42,6 @@ public final class HabitatPlantBlock extends Block implements SimpleWaterloggedB
                 .any()
                 .setValue(BlockStateProperties.FACING, Direction.UP)
                 .setValue(BlockStateProperties.WATERLOGGED, false));
-    }
-
-    @Override
-    public MapCodec<HabitatPlantBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -123,17 +113,19 @@ public final class HabitatPlantBlock extends Block implements SimpleWaterloggedB
     }
 
     @Override
-    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
         return findGrowthPosition(level, pos, state, 0) != null;
     }
 
     @Override
-    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+    public boolean isBonemealSuccess(
+            Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
         return true;
     }
 
     @Override
-    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+    public void performBonemeal(
+            ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
         BlockPos target = findGrowthPosition(level, pos, state, random.nextInt(8));
         if (target != null) level.setBlockAndUpdate(target, state);
     }

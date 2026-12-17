@@ -3,7 +3,6 @@ package advRocketry.space;
 import advRocketry.Main;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -11,6 +10,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -22,10 +23,8 @@ import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class BiomeMaterials {
@@ -93,9 +92,10 @@ public final class BiomeMaterials {
                 properties -> new SaplingBlock(
                         new TreeGrower(
                                 "rootwood",
-                                Optional.empty(),
-                                Optional.of(ResourceKey.create(Registries.CONFIGURED_FEATURE, id("rootwood_tree"))),
-                                Optional.empty()),
+                                WeightedList.of(ResourceKey.create(Registries.FEATURE, id("rootwood_tree"))),
+                                WeightedList.of(),
+                                WeightedList.of(),
+                                ResourceKey.create(Registries.FEATURE, id("rootwood_tree"))),
                         properties),
                 () -> BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
         plant("fan_fern", "floor", 0);
@@ -126,7 +126,18 @@ public final class BiomeMaterials {
             Supplier<BlockBehaviour.Properties> properties) {
         var entry = BLOCKS.registerBlock(name, factory, properties);
         ALL.put(name, entry);
-        ITEMS.registerSimpleBlockItem(name, entry);
+        ITEMS.registerSimpleBlockItem(
+                name,
+                entry,
+                () -> compostable(name)
+                        ? new Item.Properties().compostable(ContextIntProviders.COMPOSTABLE_LOW)
+                        : new Item.Properties());
+    }
+
+    private static boolean compostable(String name) {
+        String habitat = PLANTS.get(name);
+        if (habitat != null) return !habitat.equals("heat") && !habitat.equals("mineral");
+        return name.equals("rootwood_leaves") || name.equals("rootwood_sapling");
     }
 
     private static void plant(String name, String habitat, int light) {
@@ -152,15 +163,6 @@ public final class BiomeMaterials {
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
-        NeoForge.EVENT_BUS.addListener(BiomeMaterials::strip);
-    }
-
-    private static void strip(BlockEvent.BlockToolModificationEvent event) {
-        if (event.getItemAbility() == ItemAbilities.AXE_STRIP
-                && event.getState().is(block("rootwood_log")))
-            event.setFinalState(block("stripped_rootwood_log")
-                    .defaultBlockState()
-                    .setValue(RotatedPillarBlock.AXIS, event.getState().getValue(RotatedPillarBlock.AXIS)));
     }
 
     private static final class FlammablePillar extends RotatedPillarBlock {

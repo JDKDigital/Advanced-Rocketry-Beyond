@@ -2,9 +2,9 @@ package advRocketry.space;
 
 import advRocketry.Main;
 import advRocketry.processing.ProcessingRegistry;
+import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -18,26 +18,35 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Habitat-aware, bounded features. All shapes and distributions are authored for AR. */
-public final class PlanetVegetation extends Feature<NoneFeatureConfiguration> {
-    private static final DeferredRegister<Feature<?>> FEATURES =
-            DeferredRegister.create(Registries.FEATURE, Main.MODID);
-    public static final Supplier<PlanetVegetation> ECOSYSTEM =
-            FEATURES.register("planet_ecosystem", () -> new PlanetVegetation(false));
-    public static final Supplier<PlanetVegetation> ROOTWOOD =
-            FEATURES.register("rootwood_tree", () -> new PlanetVegetation(true));
+public final class PlanetVegetation implements Feature {
+    private static final DeferredRegister<MapCodec<? extends Feature>> FEATURES =
+            DeferredRegister.create(Registries.FEATURE_TYPE, Main.MODID);
+    public static final PlanetVegetation ECOSYSTEM = new PlanetVegetation(false);
+    public static final PlanetVegetation ROOTWOOD = new PlanetVegetation(true);
+    private static final MapCodec<PlanetVegetation> ECOSYSTEM_CODEC = MapCodec.unit(ECOSYSTEM);
+    private static final MapCodec<PlanetVegetation> ROOTWOOD_CODEC = MapCodec.unit(ROOTWOOD);
+
+    static {
+        FEATURES.register("planet_ecosystem", () -> ECOSYSTEM_CODEC);
+        FEATURES.register("rootwood_tree", () -> ROOTWOOD_CODEC);
+    }
+
     private final boolean sapling;
 
     private PlanetVegetation(boolean sapling) {
-        super(NoneFeatureConfiguration.CODEC);
         this.sapling = sapling;
+    }
+
+    @Override
+    public MapCodec<PlanetVegetation> codec() {
+        return sapling ? ROOTWOOD_CODEC : ECOSYSTEM_CODEC;
     }
 
     public static void register(IEventBus bus) {
@@ -45,19 +54,15 @@ public final class PlanetVegetation extends Feature<NoneFeatureConfiguration> {
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        WorldGenLevel level = context.level();
-        RandomSource random = context.random();
-        if (sapling) return tree(level, context.origin(), random, true, false);
-        Planet planet = context.chunkGenerator() instanceof PlanetTerrain terrain ? terrain.environment() : null;
+    public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
+        if (sapling) return tree(level, origin, random, true, false);
+        Planet planet = generator instanceof PlanetTerrain terrain ? terrain.environment() : null;
         if (planet != null && (planet.generationVersion < 2 || planet.terrain == TerrainType.SPACE)) return false;
-        int ox = context.origin().getX() & ~15, oz = context.origin().getZ() & ~15;
+        int ox = origin.getX() & ~15, oz = origin.getZ() & ~15;
         boolean living =
                 planet == null || planet.atmosphere > 25 && planet.temperature > 175 && planet.temperature <= 450;
         boolean watershed = planet != null && PlanetWatershed.enabled(planet);
-        long seed = watershed && context.chunkGenerator() instanceof PlanetTerrain terrain
-                ? terrain.terrainSeed()
-                : level.getSeed();
+        long seed = watershed && generator instanceof PlanetTerrain terrain ? terrain.terrainSeed() : level.getSeed();
         // Sparse mature trees, younger forms and clearings share a smooth coverage field.
         for (int attempt = 0; attempt < 11; attempt++) {
             BlockPos pos = surface(level, ox + random.nextInt(16), oz + random.nextInt(16));

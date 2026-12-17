@@ -19,8 +19,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.random.Weighted;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -49,7 +51,7 @@ public final class PlanetSpawns {
         public static final Codec<Entry> CODEC = UNCHECKED.validate(entry -> entry.max < entry.min
                 ? DataResult.error(() -> "Spawn max is below min for " + entry.entity)
                 : !BuiltInRegistries.ENTITY_TYPE.containsKey(entry.entity)
-                                || BuiltInRegistries.ENTITY_TYPE.getValue(entry.entity) == EntityType.PLAYER
+                                || BuiltInRegistries.ENTITY_TYPE.getValue(entry.entity) == EntityTypes.PLAYER
                         ? DataResult.error(() -> "Unknown planet spawn entity: " + entry.entity)
                         : DataResult.success(entry));
 
@@ -74,7 +76,9 @@ public final class PlanetSpawns {
 
         public Weighted<MobSpawnSettings.SpawnerData> spawner() {
             return new Weighted<>(
-                    new MobSpawnSettings.SpawnerData(BuiltInRegistries.ENTITY_TYPE.getValue(entity), min, max), weight);
+                    new MobSpawnSettings.SpawnerData(
+                            BuiltInRegistries.ENTITY_TYPE.getValue(entity), UniformInt.of(min, max)),
+                    weight);
         }
     }
 

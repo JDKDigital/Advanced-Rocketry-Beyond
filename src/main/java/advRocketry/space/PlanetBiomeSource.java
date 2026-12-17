@@ -19,8 +19,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import org.jspecify.annotations.Nullable;
 
 /** Seeded biome regions for the original configurable planet biome lists. */
 public final class PlanetBiomeSource extends BiomeSource {
@@ -332,7 +334,11 @@ public final class PlanetBiomeSource extends BiomeSource {
     }
 
     @Override
-    public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
+    public BiomeResolver createResolver(Climate.Sampler sampler) {
+        return (x, y, z) -> getNoiseBiome(x, y, z, sampler);
+    }
+
+    public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.@Nullable Sampler sampler) {
         if (version >= 2) return habitat(x * 4, y * 4, z * 4);
         long value = PlanetSeeds.cell(seed, Math.floorDiv(x, 32), Math.floorDiv(z, 32));
         value = (value ^ (value >>> 30)) * 0xbf58476d1ce4e5b9L;

@@ -32,11 +32,18 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.material.rule.ConditionRule;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.OreVeinRule;
+import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import org.jspecify.annotations.Nullable;
 
 /** Original XMLOreLoader rules and CustomizableOreGen, using native ore features. */
 public final class PlanetOres {
@@ -154,19 +161,54 @@ public final class PlanetOres {
 
     public static Holder<NoiseGeneratorSettings> noiseSettings(Holder<NoiseGeneratorSettings> holder, Planet planet) {
         NoiseGeneratorSettings base = holder.value();
-        if (!base.oreVeinsEnabled() || select(planet).isEmpty()) return holder;
+        if (select(planet).isEmpty()) return holder;
+        MaterialRule stripped = withoutOreVeins(base.materialRule());
+        if (stripped == base.materialRule().value()) return holder;
         return Holder.direct(new NoiseGeneratorSettings(
                 base.noiseSettings(),
                 base.defaultBlock(),
                 base.defaultFluid(),
                 base.noiseRouter(),
-                base.surfaceRule(),
+                Holder.direct(stripped),
                 base.spawnTarget(),
                 base.seaLevel(),
                 base.disableMobGeneration(),
-                base.aquifersEnabled(),
-                false,
-                base.useLegacyRandomSource()));
+                base.aquifers(),
+                base.useLegacyRandomSource(),
+                base.debugFunctions()));
+    }
+
+    public static MaterialRule withoutOreVeins(Holder<MaterialRule> rule) {
+        MaterialRule stripped = stripVeins(rule.value());
+        if (stripped == null) return new SequenceRule(List.of());
+        return stripped instanceof MaterialRule.HolderHolder(Holder<MaterialRule> inner) ? inner.value() : stripped;
+    }
+
+    private static @Nullable MaterialRule stripVeins(MaterialRule rule) {
+        return switch (rule) {
+            case MaterialRule.HolderHolder(Holder<MaterialRule> holder) -> {
+                MaterialRule inner = stripVeins(holder.value());
+                yield inner == holder.value() ? rule : inner;
+            }
+            case OreVeinRule ignored -> null;
+            case ConditionRule condition -> {
+                MaterialRule child = stripVeins(condition.thenRun());
+                yield child == condition.thenRun()
+                        ? rule
+                        : child == null ? null : new ConditionRule(condition.ifTrue(), child);
+            }
+            case SequenceRule sequence -> {
+                List<MaterialRule> children = new ArrayList<>();
+                boolean changed = false;
+                for (MaterialRule child : sequence.sequence()) {
+                    MaterialRule filtered = stripVeins(child);
+                    changed |= filtered != child;
+                    if (filtered != null) children.add(filtered);
+                }
+                yield !changed ? rule : children.isEmpty() ? null : new SequenceRule(List.copyOf(children));
+            }
+            default -> rule;
+        };
     }
 
     public static List<Entry> select(Planet planet, List<Rule> configuration) {
@@ -233,17 +275,21 @@ public final class PlanetOres {
         original.getCarvers().forEach(result::addCarver);
         for (int step = 0; step < original.features().size(); step++)
             for (var feature : original.features().get(step)) {
-                boolean ore = feature.value()
-                        .getFeatures()
-                        .anyMatch(configured -> configured.value().config() instanceof OreConfiguration config
-                                && config.targetStates.stream()
-                                        .anyMatch(target -> BuiltInRegistries.BLOCK
-                                                .getKey(target.state.getBlock())
-                                                .getPath()
-                                                .endsWith("_ore")));
+                boolean ore = feature.value().getFeatures().anyMatch(configured -> modOre(configured.value()));
                 if (!ore) result.addFeature(step, feature);
             }
         return result.build();
+    }
+
+    private static boolean modOre(Feature feature) {
+        List<BlockReplacement> targets = feature instanceof AbstractOreFeature ore
+                ? ore.targetStates()
+                : feature instanceof OreWorldgen.ConfigurableOre ore ? ore.targets() : List.of();
+        return targets.stream()
+                .anyMatch(target -> BuiltInRegistries.BLOCK
+                        .getKey(target.state().getBlock())
+                        .getPath()
+                        .endsWith("_ore"));
     }
 
     public static boolean generate(
@@ -257,11 +303,11 @@ public final class PlanetOres {
             int max = Math.min(level.getMaxY() + 1, entry.maxHeight);
             if (min >= max || !BuiltInRegistries.BLOCK.containsKey(entry.block)) continue;
             var state = BuiltInRegistries.BLOCK.getValue(entry.block).defaultBlockState();
-            var config = new OreConfiguration(
+            var ore = new OreFeature(
                     List.of(
-                            OreConfiguration.target(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), state),
-                            OreConfiguration.target(new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES), state),
-                            OreConfiguration.target(
+                            new BlockReplacement(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), state),
+                            new BlockReplacement(new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES), state),
+                            new BlockReplacement(
                                     new BlockMatchTest(planet.fillerState().getBlock()), state)),
                     Math.min(entry.size, MAX_CLUMP));
             for (int attempt = 0; attempt < entry.count; attempt++) {
@@ -269,7 +315,7 @@ public final class PlanetOres {
                         chunk.getPos().getMinBlockX() + random.nextInt(16),
                         min + random.nextInt(max - min),
                         chunk.getPos().getMinBlockZ() + random.nextInt(16));
-                Feature.ORE.place(config, level, generator, random, pos);
+                ore.place(level, generator, random, pos);
             }
         }
         return true;

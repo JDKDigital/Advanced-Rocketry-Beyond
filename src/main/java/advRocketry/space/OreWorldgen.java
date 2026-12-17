@@ -7,44 +7,38 @@ import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import java.util.LinkedHashMap;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Supplier;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
-import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+import net.minecraft.world.level.levelgen.placement.RepeatingPlacement;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Native ore features use the original per-ore count and clump settings at generation time. */
 public final class OreWorldgen {
-    private static final DeferredRegister<Feature<?>> FEATURES =
-            DeferredRegister.create(Registries.FEATURE, Main.MODID);
-    private static final DeferredRegister<PlacementModifierType<?>> MODIFIERS =
+    private static final DeferredRegister<MapCodec<? extends Feature>> FEATURES =
+            DeferredRegister.create(Registries.FEATURE_TYPE, Main.MODID);
+    private static final DeferredRegister<MapCodec<? extends PlacementModifier>> MODIFIERS =
             DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, Main.MODID);
-    static final Supplier<PlacementModifierType<ConfigurableCount>> ORE_COUNT =
-            MODIFIERS.register("ore_count", () -> () -> ConfigurableCount.CODEC);
     public static final List<String> NAMES = List.of("tin", "aluminum", "titanium", "dilithium", "iridium");
-    private static final Map<String, Supplier<ConfigurableOre>> ORES = new LinkedHashMap<>();
 
     static {
-        for (String name : NAMES) ORES.put(name, FEATURES.register(name + "_ore", () -> new ConfigurableOre(name)));
+        FEATURES.register("configurable_ore", () -> ConfigurableOre.CODEC);
+        MODIFIERS.register("ore_count", () -> ConfigurableCount.CODEC);
     }
 
     private OreWorldgen() {}
 
-    public static ConfigurableOre feature(String name) {
-        return ORES.get(name).get();
+    public static ConfigurableOre feature(String name, List<BlockReplacement> targets) {
+        return new ConfigurableOre(name, targets, 0);
     }
 
     public static ConfigurableCount count(String name) {
@@ -56,50 +50,41 @@ public final class OreWorldgen {
         MODIFIERS.register(bus);
     }
 
-    public static final class ConfigurableOre extends OreFeature {
-        private final String name;
+    public record ConfigurableOre(String ore, List<BlockReplacement> targets, float discardChanceOnAirExposure)
+            implements Feature {
+        static final MapCodec<ConfigurableOre> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                        Codec.STRING.fieldOf("ore").forGetter(ConfigurableOre::ore),
+                        BlockReplacement.CODEC.listOf().fieldOf("targets").forGetter(ConfigurableOre::targets),
+                        Codec.floatRange(0, 1)
+                                .optionalFieldOf("discard_chance_on_air_exposure", 0f)
+                                .forGetter(ConfigurableOre::discardChanceOnAirExposure))
+                .apply(i, ConfigurableOre::new));
 
-        ConfigurableOre(String name) {
-            super(OreConfiguration.CODEC);
-            this.name = name;
+        @Override
+        public MapCodec<ConfigurableOre> codec() {
+            return CODEC;
         }
 
         @Override
-        public boolean place(FeaturePlaceContext<OreConfiguration> context) {
-            if (!AdvancedRocketryConfig.oreEnabled(name)) return false;
-            OreConfiguration original = context.config();
-            OreConfiguration current = new OreConfiguration(
-                    original.targetStates,
-                    AdvancedRocketryConfig.oreClumpSize(name),
-                    original.discardChanceOnAirExposure);
-            return Feature.ORE.place(new FeaturePlaceContext<>(
-                    context.topFeature(),
-                    context.level(),
-                    context.chunkGenerator(),
-                    context.random(),
-                    context.origin(),
-                    current));
+        public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
+            if (!AdvancedRocketryConfig.oreEnabled(ore)) return false;
+            return new OreFeature(targets, AdvancedRocketryConfig.oreClumpSize(ore), discardChanceOnAirExposure)
+                    .place(level, generator, random, origin);
         }
     }
 
-    public static final class ConfigurableCount extends PlacementModifier {
+    public record ConfigurableCount(String ore) implements RepeatingPlacement {
         static final MapCodec<ConfigurableCount> CODEC =
-                Codec.STRING.fieldOf("ore").xmap(ConfigurableCount::new, value -> value.ore);
-        private final String ore;
+                Codec.STRING.fieldOf("ore").xmap(ConfigurableCount::new, ConfigurableCount::ore);
 
-        ConfigurableCount(String ore) {
-            this.ore = ore;
+        @Override
+        public int count(RandomSource random, BlockPos origin) {
+            return AdvancedRocketryConfig.orePerChunk(ore, false);
         }
 
         @Override
-        public Stream<BlockPos> getPositions(PlacementContext context, RandomSource random, BlockPos origin) {
-            return IntStream.range(0, AdvancedRocketryConfig.orePerChunk(ore, false))
-                    .mapToObj(index -> origin);
-        }
-
-        @Override
-        public PlacementModifierType<?> type() {
-            return ORE_COUNT.get();
+        public MapCodec<ConfigurableCount> codec() {
+            return CODEC;
         }
     }
 }

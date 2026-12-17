@@ -15,6 +15,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -25,7 +26,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,16 +37,15 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Aquifer;
-import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 
 /** Native noise generation plus the original planet surface and decoration rules. */
 public final class PlanetTerrain extends NoiseBasedChunkGenerator {
@@ -81,6 +83,27 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
         this.planet = Planet.load(planet.save());
         this.seed = seed;
         generationSettingsGetter = PlanetOres.settings(this.planet);
+        Aquifer.FluidPicker fluids = fluidPicker();
+        if (fluids != null) globalFluidPicker = () -> fluids;
+    }
+
+    private Aquifer.@Nullable FluidPicker fluidPicker() {
+        if (planet.generationVersion >= 6 && PlanetLandforms.profile(planet).equals("fractured")) {
+            Aquifer.FluidStatus air = new Aquifer.FluidStatus(getMinY(), Blocks.AIR.defaultBlockState());
+            return (x, y, z) -> air;
+        }
+        if (!PlanetWatershed.enabled(planet)) return null;
+        Aquifer.FluidStatus ocean = new Aquifer.FluidStatus(planet.seaLevel, Blocks.WATER.defaultBlockState());
+        Aquifer.FluidStatus ground = new Aquifer.FluidStatus(
+                PlanetWatershed.waterLevel(planet.seaLevel) + 1, Blocks.WATER.defaultBlockState());
+        Aquifer.FluidStatus lava = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
+        return (x, y, z) -> {
+            if (y < Math.min(-54, planet.seaLevel)) return lava;
+            // Ocean aquifers retain sea level; inland aquifers share the underground river table.
+            // Surface rivers are filled separately so nearby aquifer nodes cannot flood their
+            // caves.
+            return PlanetLandforms.continents(seed, x, z) < -.35 ? ocean : ground;
+        };
     }
 
     @Override
@@ -109,57 +132,26 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> createBiomes(
-            RandomState random, Blender blender, StructureManager structures, ChunkAccess chunk) {
-        if (planet.generationVersion >= 6 && PlanetLandforms.profile(planet).equals("fractured")) {
-            Aquifer.FluidStatus air = new Aquifer.FluidStatus(chunk.getMinY(), Blocks.AIR.defaultBlockState());
-            chunk.getOrCreateNoiseChunk(access -> NoiseChunk.forChunk(
-                    access,
-                    random,
-                    Beardifier.forStructuresInChunk(structures, access.getPos()),
-                    generatorSettings().value(),
-                    (x, y, z) -> air,
-                    blender));
-        } else if (PlanetWatershed.enabled(planet)) {
-            Aquifer.FluidStatus ocean = new Aquifer.FluidStatus(planet.seaLevel, Blocks.WATER.defaultBlockState());
-            Aquifer.FluidStatus ground = new Aquifer.FluidStatus(
-                    PlanetWatershed.waterLevel(planet.seaLevel) + 1, Blocks.WATER.defaultBlockState());
-            Aquifer.FluidStatus lava = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
-            Aquifer.FluidPicker fluids = (x, y, z) -> {
-                if (y < Math.min(-54, planet.seaLevel)) return lava;
-                // Ocean aquifers retain sea level; inland aquifers share the underground river table.
-                // Surface rivers are filled separately so nearby aquifer nodes cannot flood their
-                // caves.
-                return PlanetLandforms.continents(seed, x, z) < -.35 ? ocean : ground;
-            };
-            chunk.getOrCreateNoiseChunk(access -> NoiseChunk.forChunk(
-                    access,
-                    random,
-                    Beardifier.forStructuresInChunk(structures, access.getPos()),
-                    generatorSettings().value(),
-                    fluids,
-                    blender));
-        }
-        return super.createBiomes(random, blender, structures, chunk);
+    public BiomeGenerationSettings getBiomeGenerationSettings(Holder<Biome> biome) {
+        BiomeGenerationSettings settings = super.getBiomeGenerationSettings(biome);
+        return planet.caves ? settings : new BiomeGenerationSettings(HolderSet.empty(), settings.features());
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(
-            Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
-        if (planet.terrain == TerrainType.SPACE) return CompletableFuture.completedFuture(chunk);
-        return super.fillFromNoise(blender, random, structures, chunk);
-    }
-
-    @Override
-    public void applyCarvers(
-            WorldGenRegion level,
-            long seed,
+    public CompletableFuture<ChunkAccess> buildTerrain(
+            ChunkAccess chunk,
+            Blender blender,
             RandomState random,
-            BiomeManager biomes,
             StructureManager structures,
-            ChunkAccess chunk) {
-        if (planet.caves && planet.terrain != TerrainType.SPACE)
-            super.applyCarvers(level, seed, random, biomes, structures, chunk);
+            BiomeManager biomes,
+            @Nullable WorldGenRegion carverBiomeRegion,
+            Set<Holder<Biome>> possibleBiomes) {
+        if (planet.terrain == TerrainType.SPACE) return CompletableFuture.completedFuture(chunk);
+        return super.buildTerrain(chunk, blender, random, structures, biomes, carverBiomeRegion, possibleBiomes)
+                .thenApply(built -> {
+                    finishSurface(built, random);
+                    return built;
+                });
     }
 
     @Override
@@ -167,10 +159,8 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
         if (planet.breathable()) super.spawnOriginalMobs(level);
     }
 
-    @Override
-    public void buildSurface(WorldGenRegion level, StructureManager structures, RandomState random, ChunkAccess chunk) {
-        if (planet.terrain == TerrainType.SPACE) return;
-        super.buildSurface(level, structures, random, chunk);
+    private void finishSurface(ChunkAccess chunk, RandomState random) {
+        BiomeResolver resolver = getBiomeSource().createUncachedResolver(random);
         if (PlanetLandforms.profile(planet).equals("ice_shell"))
             ColdWorldGeology.finishIce(chunk, seed, planet.seaLevel);
         if (planet.generationVersion >= 2) {
@@ -178,8 +168,7 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
                     chunk,
                     planet,
                     seed,
-                    (x, z) -> getBiomeSource()
-                            .getNoiseBiome(x >> 2, ((int) surfaceHeight(x, z)) >> 2, z >> 2, random.sampler()));
+                    (x, z) -> resolver.getNoiseBiome(x >> 2, ((int) surfaceHeight(x, z)) >> 2, z >> 2));
             return;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -222,8 +211,7 @@ public final class PlanetTerrain extends NoiseBasedChunkGenerator {
                                 3);
                 }
             }
-        PlanetDecorations.generate(
-                chunk, planet, seed, (x, z) -> getBiomeSource().getNoiseBiome(x >> 2, 16, z >> 2, random.sampler()));
+        PlanetDecorations.generate(chunk, planet, seed, (x, z) -> resolver.getNoiseBiome(x >> 2, 16, z >> 2));
     }
 
     @Override

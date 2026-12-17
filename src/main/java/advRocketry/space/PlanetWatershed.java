@@ -184,7 +184,7 @@ public final class PlanetWatershed {
                         pos.set(x, y, z);
                         if (chunk.getBlockState(pos).isAir()) {
                             chunk.setBlockState(pos, Blocks.WATER.defaultBlockState(), 3);
-                            chunk.markPosForPostprocessing(pos);
+                            chunk.markPosForPostProcessing(pos);
                         }
                     }
                 }
@@ -205,7 +205,7 @@ public final class PlanetWatershed {
                             pos,
                             y <= water ? Blocks.WATER.defaultBlockState() : Blocks.CAVE_AIR.defaultBlockState(),
                             3);
-                    if (y <= water) chunk.markPosForPostprocessing(pos);
+                    if (y <= water) chunk.markPosForPostProcessing(pos);
                 }
                 if (floor != Integer.MAX_VALUE) {
                     pos.set(x, floor, z);

@@ -83,10 +83,11 @@ public final class PlanetClock {
         ServerClockManager clocks = level.clockManager();
         float rate = (float) (24000d / Math.max(1, planet.rotationPeriod));
         long now = level.getGameTime();
-        double base = clocks.getTotalTicks(overworldClock) + (double) clocks.getPartialTick(overworldClock);
+        double base = clocks.getInstance(overworldClock).totalTicks()
+                + (double) clocks.getInstance(overworldClock).partialTick();
         double scaled = base * 24000d / Math.max(1, planet.rotationPeriod);
         long desired = (long) Math.floor(scaled) + planet.dayTimeOffset;
-        long actual = clocks.getTotalTicks(clock);
+        long actual = clocks.getInstance(clock).totalTicks();
         State state = STATES.get(planet.id);
         Owner owner = OWNERS.get(clock);
         boolean owned = state != null && owner != null && owner.planet() == planet.id;
@@ -103,7 +104,7 @@ public final class PlanetClock {
                 return;
             }
         }
-        if (clocks.getRate(clock) != rate) clocks.setRate(clock, rate);
+        if (clocks.getInstance(clock).rate() != rate) clocks.setRate(clock, rate);
         if (!owned || Math.abs(actual - desired) > TOLERANCE) {
             clocks.setTotalTicks(clock, desired);
             actual = desired;

@@ -7,8 +7,13 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.util.KeyDispatchDataCodec;
-import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.util.Interval;
+import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -23,7 +28,7 @@ public record PlanetDensity(
         boolean watersheds,
         double gravity,
         boolean hostileGeology)
-        implements DensityFunction.SimpleFunction {
+        implements DensityFunction {
     public PlanetDensity(long seed, String profile, int sea, boolean channels, boolean caves, String field) {
         this(seed, profile, sea, channels, caves, field, false, 1, false);
     }
@@ -86,8 +91,36 @@ public record PlanetDensity(
     }
 
     @Override
-    public double compute(FunctionContext c) {
-        int x = c.blockX(), y = c.blockY(), z = c.blockZ();
+    public DensitySampler compileSampler(CompileContext context) {
+        return new DensitySampler() {
+            @Override
+            public void sampleVolume(SamplerContext samplerContext, DensityBuffer output, DensityVolume volume) {
+                DensitySampler.sampleVolumeNaive(samplerContext, output, volume, this);
+            }
+
+            @Override
+            public float sampleValue(SamplerContext samplerContext, int x, int y, int z) {
+                return (float) compute(x, y, z);
+            }
+        };
+    }
+
+    @Override
+    public DensityFunction rewriteChildren(DfRewriteRule rule) {
+        return this;
+    }
+
+    @Override
+    public Interval range() {
+        return Interval.of(-64, 64);
+    }
+
+    @Override
+    public int domainAxes() {
+        return field.equals("depth") || field.equals("surface") || field.equals("density") ? ALL_AXES : AXIS_X | AXIS_Z;
+    }
+
+    public double compute(int x, int y, int z) {
         return switch (field) {
             case "temperature" -> PlanetLandforms.temperature(seed, x, z);
             case "moisture" -> PlanetLandforms.moisture(seed, x, z);
@@ -118,17 +151,7 @@ public record PlanetDensity(
     }
 
     @Override
-    public double minValue() {
-        return -64;
-    }
-
-    @Override
-    public double maxValue() {
-        return 64;
-    }
-
-    @Override
-    public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-        return KeyDispatchDataCodec.of(CODEC);
+    public MapCodec<PlanetDensity> codec() {
+        return CODEC;
     }
 }
