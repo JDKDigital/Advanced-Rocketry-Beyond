@@ -9,6 +9,7 @@ import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.IFluidHandler;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,7 +21,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class MonitoringTests {

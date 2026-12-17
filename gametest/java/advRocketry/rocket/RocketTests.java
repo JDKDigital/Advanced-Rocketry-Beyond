@@ -17,6 +17,9 @@ import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.AssemblyFailure;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -28,7 +31,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -39,9 +42,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class RocketTests {
@@ -107,7 +107,7 @@ public final class RocketTests {
         BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));
         level.setBlock(pos, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), 3);
         SeatEntity mount = RocketRegistry.SEAT_MOUNT.get().create(level, EntitySpawnReason.COMMAND);
-        var rider = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
+        var rider = EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
         helper.assertTrue(mount != null && rider != null, "Seat mount or test rider was absent");
         mount.setPos(pos.getX() + .5, pos.getY() + .2, pos.getZ() + .5);
         rider.setPos(pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5);
@@ -609,7 +609,7 @@ public final class RocketTests {
         structure.capacity = 10000;
         structure.destination = 1;
         RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
-        rocket.initialize(structure, helper.absolutePos(new BlockPos(8, 990, 8)));
+        rocket.initialize(structure, helper.absolutePos(new BlockPos(8, 0, 8)).atY(931));
         helper.assertTrue(
                 rocket.fluids.fill(
                                 new FluidStack(
@@ -630,6 +630,9 @@ public final class RocketTests {
         var moon = PlanetRuntime.create(
                 level.getServer(), GalaxyData.get(level.getServer()).planets.get(1));
         moon.getChunkAt(rocket.blockPosition());
+        int chunkX = rocket.blockPosition().getX() >> 4,
+                chunkZ = rocket.blockPosition().getZ() >> 4;
+        moon.setChunkForced(chunkX, chunkZ, true);
         helper.succeedWhen(() -> {
             var landed = moon.getEntity(uuid);
             helper.assertTrue(
@@ -678,8 +681,9 @@ public final class RocketTests {
                     transferred.structure().destination == GalaxyData.EARTH_ID, "Return destination was not retained");
             helper.assertTrue(
                     transferred.propellant() < 10000 && transferred.propellant() > 9000,
-                    "Flight fuel consumption was lost or excessive");
+                    "Flight fuel consumption was lost or excessive: " + transferred.propellant());
             transferred.discard();
+            moon.setChunkForced(chunkX, chunkZ, false);
         });
     }
 

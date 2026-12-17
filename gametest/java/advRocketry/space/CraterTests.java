@@ -145,7 +145,7 @@ public final class CraterTests {
                 level,
                 PalettedContainerFactory.create(level.registryAccess()),
                 null);
-        chunk.fillBiomesFromNoise((x, y, z, sampler) -> plains, null);
+        chunk.fillBiomesFromNoise((x, y, z) -> plains);
         chunk.setPersistedStatus(ChunkStatus.BIOMES);
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++)
@@ -169,7 +169,7 @@ public final class CraterTests {
                 level,
                 PalettedContainerFactory.create(level.registryAccess()),
                 null);
-        chunk.fillBiomesFromNoise((x, y, z, sampler) -> plains, null);
+        chunk.fillBiomesFromNoise((x, y, z) -> plains);
         chunk.setPersistedStatus(ChunkStatus.BIOMES);
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++)

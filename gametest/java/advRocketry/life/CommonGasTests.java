@@ -9,6 +9,7 @@ import advRocketry.rocket.RocketFuelRegistry;
 import advRocketry.rocket.RocketPartBlock;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.util.handler.IFluidHandler;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -18,7 +19,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class CommonGasTests {

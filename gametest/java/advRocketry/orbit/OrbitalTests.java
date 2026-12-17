@@ -19,6 +19,8 @@ import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.IdOrTag;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
@@ -40,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
@@ -47,8 +50,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class OrbitalTests {
@@ -669,8 +670,9 @@ public final class OrbitalTests {
         satellite.lastTick = level.getGameTime();
         long id = galaxy.newSatellite(satellite);
         BlockPos center = helper.absolutePos(new BlockPos(8, 3, 8)).atY(200);
+        String target = level.getBiome(center).is(Biomes.DESERT) ? "minecraft:badlands" : "minecraft:desert";
         helper.assertTrue(
-                BiomeChangerLogic.start(level, id, center, "minecraft:desert").getContents()
+                BiomeChangerLogic.start(level, id, center, target).getContents()
                                 instanceof TranslatableContents contents
                         && contents.getKey().endsWith(".queued"),
                 "Linked biome changer would not queue a valid job");
@@ -687,7 +689,7 @@ public final class OrbitalTests {
                         .orElseThrow()
                         .identifier()
                         .toString()
-                        .equals("minecraft:desert"),
+                        .equals(target),
                 "Biome changer did not alter the world biome");
         helper.succeed();
     }

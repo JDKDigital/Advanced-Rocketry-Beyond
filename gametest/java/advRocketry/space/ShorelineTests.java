@@ -17,7 +17,7 @@ public final class ShorelineTests {
         var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         var river = biomes.getOrThrow(ResourceKey.create(Registries.BIOME, BiomeMaterials.id("alien_river")));
         var chunk = level.getChunk(100, 100);
-        chunk.fillBiomesFromNoise((x, y, z, sampler) -> river, null);
+        chunk.fillBiomesFromNoise((x, y, z) -> river);
         BlockPos origin = new BlockPos(1608, 200, 1608);
         int plants = 0;
         for (int seed = 0; seed < 16; seed++) {

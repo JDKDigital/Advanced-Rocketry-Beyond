@@ -5,6 +5,7 @@ import advRocketry.processing.ProcessingFluids;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestPlayers;
+import advRocketry.util.handler.IFluidHandler;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Set;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class PadBreakTests {

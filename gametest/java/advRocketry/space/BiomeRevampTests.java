@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.levelgen.DensityFunction;
 
 @GameTestHolder("adv_rocketry")
 public final class BiomeRevampTests {
@@ -119,9 +118,11 @@ public final class BiomeRevampTests {
                         PlanetDensity.CODEC.codec().encodeStart(ops, density).getOrThrow())
                 .getOrThrow();
         for (int i = -128; i < 128; i++) {
-            var at = new DensityFunction.SinglePointContext(i, 100, i * 3);
-            h.assertTrue(density.compute(at) == restored.compute(at), "Density not deterministic after reload");
-            distinct |= density.compute(at) != different.compute(at);
+            var at = new int[] {i, 100, i * 3};
+            h.assertTrue(
+                    density.compute(at[0], at[1], at[2]) == restored.compute(at[0], at[1], at[2]),
+                    "Density not deterministic after reload");
+            distinct |= density.compute(at[0], at[1], at[2]) != different.compute(at[0], at[1], at[2]);
         }
         h.assertTrue(distinct, "Independent planet seeds produced identical fields");
         h.succeed();

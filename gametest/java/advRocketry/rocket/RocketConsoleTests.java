@@ -24,6 +24,7 @@ import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.SplitIntData;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.ItemStackHandler;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraft.world.phys.Vec3;
 
 @GameTestHolder("adv_rocketry")
 public final class RocketConsoleTests {
@@ -96,7 +97,7 @@ public final class RocketConsoleTests {
         loot.putLong("LootTableSeed", 1234);
         var lootCell = new RocketStructure.Cell(BlockPos.ZERO, Blocks.CHEST.defaultBlockState(), loot);
         var packed = PackedInventory.create(lootCell, level.registryAccess());
-        packed.unpackLoot(level, helper.makeMockPlayer(GameType.SURVIVAL), pos.getCenter());
+        packed.unpackLoot(level, helper.makeMockPlayer(GameType.SURVIVAL), Vec3.atCenterOf(pos));
         helper.assertTrue(
                 !lootCell.data().contains("LootTable")
                         && !lootCell.data().getListOrEmpty("Items").isEmpty(),
@@ -106,7 +107,7 @@ public final class RocketConsoleTests {
             total += packed.extractItem(slot, 64, false).getCount();
         helper.assertTrue(total > 0, "Generated chest was empty");
         var restored = PackedInventory.create(lootCell, level.registryAccess());
-        restored.unpackLoot(level, helper.makeMockPlayer(GameType.SURVIVAL), pos.getCenter());
+        restored.unpackLoot(level, helper.makeMockPlayer(GameType.SURVIVAL), Vec3.atCenterOf(pos));
         for (int slot = 0; slot < restored.getSlots(); slot++)
             helper.assertTrue(restored.getStackInSlot(slot).isEmpty(), "Reload rerolled or duplicated generated loot");
         helper.succeed();
@@ -226,7 +227,7 @@ public final class RocketConsoleTests {
                 pos, RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState());
         computer.setLevel(level);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setPos(pos.getCenter());
+        player.setPos(Vec3.atCenterOf(pos));
         var menu = new RocketMenu(1, player.getInventory(), computer);
         var planets = GuidanceComputer.destinations(level, pos);
         helper.assertTrue(planets.size() >= 2, "Expected two landable destinations");

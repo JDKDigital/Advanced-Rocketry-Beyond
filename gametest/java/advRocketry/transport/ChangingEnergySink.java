@@ -2,6 +2,8 @@ package advRocketry.transport;
 
 import advRocketry.Main;
 import advRocketry.util.HandlerBridge;
+import advRocketry.util.handler.EnergyStorage;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -10,8 +12,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 @EventBusSubscriber(modid = Main.MODID)
 public final class ChangingEnergySink extends EnergyStorage {

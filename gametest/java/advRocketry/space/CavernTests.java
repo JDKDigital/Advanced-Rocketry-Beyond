@@ -6,7 +6,6 @@ import com.mojang.serialization.JsonOps;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.level.levelgen.DensityFunction;
 
 @GameTestHolder("frontier_review")
 public final class CavernTests {
@@ -42,9 +41,11 @@ public final class CavernTests {
                             PlanetCaverns.density(seed, 63, 1, false, x, y, z)
                                     == PlanetLandforms.density(seed, "cavern", 63, false, false, x, y, z),
                             "Cave toggle ignored");
-                    var point = new DensityFunction.SinglePointContext(x, y, z);
-                    h.assertTrue(old.compute(point) == legacy, "Old cavern changed");
-                    h.assertTrue(fresh.compute(point) == copy.compute(point), "Cavern codec changed terrain");
+                    var point = new int[] {x, y, z};
+                    h.assertTrue(old.compute(point[0], point[1], point[2]) == legacy, "Old cavern changed");
+                    h.assertTrue(
+                            fresh.compute(point[0], point[1], point[2]) == copy.compute(point[0], point[1], point[2]),
+                            "Cavern codec changed terrain");
                 }
             }
         h.assertTrue(added > 1000 && vertical > 50, "Missing chambers or vertical habitats");
@@ -69,7 +70,8 @@ public final class CavernTests {
             for (int z = -1024; z <= 1024; z += 32) {
                 String lower = "";
                 for (int y : new int[] {30, 100, 180}) {
-                    var biome = generator.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, null);
+                    var biome = ((PlanetBiomeSource) generator.getBiomeSource())
+                            .getNoiseBiome(x >> 2, y >> 2, z >> 2, null);
                     String name = biome.unwrapKey().orElseThrow().identifier().toString();
                     habitats.add(name);
                     if (!lower.isEmpty() && !lower.equals(name)) layered++;

@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -49,6 +50,7 @@ public final class EntityTags {
     }
 
     public static Entity loadEntity(CompoundTag tag, Level level) {
-        return EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, entity -> entity);
+        return EntityType.loadEntityRecursive(
+                tag, level, new EntitySpawnRequest(EntitySpawnReason.LOAD, false), entity -> entity);
     }
 }

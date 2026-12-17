@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 @GameTestHolder("plant_review")
@@ -29,10 +30,13 @@ public final class PlantPropagationTests {
             level.setBlock(origin.south(), Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(origin.south().below(), supports[i].defaultBlockState(), 2);
             h.assertTrue(
-                    plant.isValidBonemealTarget(level, origin, state), "Datapack substrate rejected: " + species[i]);
+                    plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                    "Datapack substrate rejected: " + species[i]);
             if (i == 0) {
                 level.setBlock(origin.south().below(), Blocks.STONE_SLAB.defaultBlockState(), 2);
-                h.assertTrue(!plant.isValidBonemealTarget(level, origin, state), "Tag bypassed sturdy support");
+                h.assertTrue(
+                        !plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                        "Tag bypassed sturdy support");
             }
         }
         h.succeed();
@@ -63,7 +67,9 @@ public final class PlantPropagationTests {
             level.setBlock(origin.relative(face.getOpposite()), support, 2);
             level.setBlock(target.relative(face.getOpposite()), support, 2);
             level.setBlock(origin, state, 2);
-            h.assertTrue(!plant.isValidBonemealTarget(level, origin, state), name + " grew into occupied blocks");
+            h.assertTrue(
+                    !plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                    name + " grew into occupied blocks");
             var meal = new ItemStack(Items.BONE_MEAL, 2);
             h.assertTrue(!BoneMealItem.growCrop(meal, level, origin), name + " used bone meal in full habitat");
             h.assertTrue(meal.getCount() == 2, name + " wasted bone meal");
@@ -71,18 +77,26 @@ public final class PlantPropagationTests {
                     target,
                     habitat.equals("aquatic") ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(),
                     2);
-            h.assertTrue(plant.isValidBonemealTarget(level, origin, state), name + " refused valid habitat");
+            h.assertTrue(
+                    plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                    name + " refused valid habitat");
             h.assertTrue(BoneMealItem.growCrop(meal, level, origin), name + " rejected bone meal");
             h.assertTrue(meal.getCount() == 1, name + " incorrect bone meal cost");
             h.assertTrue(level.getBlockState(target).equals(state), name + " lost attachment or water");
             h.assertTrue(level.getBlockState(origin).equals(state), name + " consumed parent");
-            h.assertTrue(!plant.isValidBonemealTarget(level, origin, state), name + " accepted full habitat");
+            h.assertTrue(
+                    !plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                    name + " accepted full habitat");
             level.setBlock(target, Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(target.relative(face.getOpposite()), Blocks.AIR.defaultBlockState(), 2);
-            h.assertTrue(!plant.isValidBonemealTarget(level, origin, state), name + " accepted missing support");
+            h.assertTrue(
+                    !plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                    name + " accepted missing support");
             if (habitat.equals("heat") || habitat.equals("mineral") || habitat.equals("shore")) {
                 level.setBlock(target.relative(face.getOpposite()), Blocks.STONE.defaultBlockState(), 2);
-                h.assertTrue(!plant.isValidBonemealTarget(level, origin, state), name + " accepted barren stone");
+                h.assertTrue(
+                        !plant.isValidBonemealTarget(level, origin, state, BonemealSource.INTERACTION),
+                        name + " accepted barren stone");
             }
         });
         h.succeed();

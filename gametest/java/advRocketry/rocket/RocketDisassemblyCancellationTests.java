@@ -13,6 +13,7 @@ import advRocketry.processing.ProcessingRegistry;
 import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.util.handler.IFluidHandler;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -30,7 +31,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("rocket_disassembly_audit")
 public final class RocketDisassemblyCancellationTests {

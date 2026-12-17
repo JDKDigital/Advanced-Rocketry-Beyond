@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 @GameTestHolder("adv_rocketry")
 public final class PlanetSeedTests {
@@ -25,16 +26,21 @@ public final class PlanetSeedTests {
         helper.assertTrue(level.getSeed() == seed, "Planet returned the shared Overworld terrain seed");
         var generator = (PlanetTerrain) level.getChunkSource().getGenerator();
         var noises = level.registryAccess().lookupOrThrow(Registries.NOISE);
-        var expected = RandomState.create(generator.generatorSettings().value(), noises, seed);
-        var shared = RandomState.create(generator.generatorSettings().value(), noises, base);
+        var expected =
+                RandomState.create(noises, seed, generator.generatorSettings().value());
+        var shared =
+                RandomState.create(noises, base, generator.generatorSettings().value());
         var actual = level.getChunkSource().randomState();
         boolean distinct = false;
         for (int x = -64; x <= 64; x += 32) {
-            var sample = actual.sampler().sample(x, 16, 41);
+            var sample =
+                    actual.createClimateSampler(SamplerContext.EMPTY_UNCACHED).sample(x, 16, 41);
             helper.assertTrue(
-                    sample.equals(expected.sampler().sample(x, 16, 41)),
+                    sample.equals(expected.createClimateSampler(SamplerContext.EMPTY_UNCACHED)
+                            .sample(x, 16, 41)),
                     "Native chunk noise initialized before the planet seed became available");
-            distinct |= !sample.equals(shared.sampler().sample(x, 16, 41));
+            distinct |= !sample.equals(
+                    shared.createClimateSampler(SamplerContext.EMPTY_UNCACHED).sample(x, 16, 41));
         }
         helper.assertTrue(distinct, "Planet climate/noise still duplicates the Overworld");
         helper.succeed();

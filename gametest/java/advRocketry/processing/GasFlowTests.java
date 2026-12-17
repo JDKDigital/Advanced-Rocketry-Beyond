@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
 
 @GameTestHolder("adv_rocketry")
@@ -18,13 +18,13 @@ public final class GasFlowTests {
         var lava = ProcessingFluids.DEFINITIONS.get("enriched_lava");
         level.setBlock(pos, lava.block.get().defaultBlockState(), 3);
         level.setBlock(pos.east(4), lava.block.get().defaultBlockState(), 3);
-        var cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
+        var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setNoAi(true);
         cow.setNoGravity(true);
         cow.snapTo(pos.getX() + .5, pos.getY() + .1, pos.getZ() + .5, 0, 0);
         float health = cow.getHealth();
         level.addFreshEntity(cow);
-        var magma = EntityType.MAGMA_CUBE.create(level, EntitySpawnReason.COMMAND);
+        var magma = EntityTypes.MAGMA_CUBE.create(level, EntitySpawnReason.COMMAND);
         magma.setSize(2, true);
         magma.setNoAi(true);
         magma.setPersistenceRequired();
@@ -52,7 +52,7 @@ public final class GasFlowTests {
         var pos = helper.absolutePos(new BlockPos(5, 6, 5));
         var oxygen = ProcessingFluids.DEFINITIONS.get("oxygen");
         helper.assertTrue(
-                !oxygen.type.get().canPushEntity(EntityType.COW.create(level, EntitySpawnReason.COMMAND)),
+                !oxygen.type.get().canPushEntity(EntityTypes.COW.create(level, EntitySpawnReason.COMMAND)),
                 "Original rising gas should not accelerate immersed entities");
         for (int y = 0; y < 3; y++)
             for (Direction side : Direction.Plane.HORIZONTAL)

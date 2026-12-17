@@ -5,7 +5,6 @@ import advRocketry.testing.GameTestHolder;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.level.levelgen.DensityFunction;
 
 @GameTestHolder("frontier_review")
 public final class FractureTests {
@@ -43,11 +42,14 @@ public final class FractureTests {
                     h.assertTrue(cave <= solid, "Caves added solid terrain");
                     h.assertTrue(
                             PlanetFractures.density(seed, 63, 3, false, x, y, z) >= solid, "Gravity thinned an island");
-                    var c = new DensityFunction.SinglePointContext(x, y, z);
+                    var c = new int[] {x, y, z};
                     h.assertTrue(
-                            old.compute(c) == PlanetLandforms.density(seed, "fractured", 63, false, true, x, y, z),
+                            old.compute(c[0], c[1], c[2])
+                                    == PlanetLandforms.density(seed, "fractured", 63, false, true, x, y, z),
                             "Old terrain changed");
-                    h.assertTrue(fresh.compute(c) == restored.compute(c), "Density codec changed terrain");
+                    h.assertTrue(
+                            fresh.compute(c[0], c[1], c[2]) == restored.compute(c[0], c[1], c[2]),
+                            "Density codec changed terrain");
                 }
                 if (spans > 1) multiple++;
                 if (spans == 0) empty++;

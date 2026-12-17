@@ -16,7 +16,7 @@ public final class NoonEnvironment implements TestEnvironmentDefinition<Long> {
     public Long setup(ServerLevel level) {
         var clocks = level.getServer().clockManager();
         var clock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
-        long previous = clocks.getTotalTicks(clock);
+        long previous = clocks.getInstance(clock).totalTicks();
         clocks.setTotalTicks(clock, noonAfter(previous));
         return previous;
     }
@@ -25,7 +25,7 @@ public final class NoonEnvironment implements TestEnvironmentDefinition<Long> {
     public void teardown(ServerLevel level, Long previous) {
         var clocks = level.getServer().clockManager();
         var clock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
-        clocks.setTotalTicks(clock, previous + clocks.getTotalTicks(clock) - noonAfter(previous));
+        clocks.setTotalTicks(clock, previous + clocks.getInstance(clock).totalTicks() - noonAfter(previous));
     }
 
     @Override

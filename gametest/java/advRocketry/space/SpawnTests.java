@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -42,15 +42,27 @@ public final class SpawnTests {
         PlanetSpawns.potential(potential);
         helper.assertTrue(
                 potential.getSpawnerDataList().size() == 1
-                        && potential.getSpawnerDataList().getFirst().value().type() == EntityType.SHEEP
-                        && potential.getSpawnerDataList().getFirst().value().minCount() == 2
-                        && potential.getSpawnerDataList().getFirst().value().maxCount() == 5,
+                        && potential.getSpawnerDataList().getFirst().value().type() == EntityTypes.SHEEP
+                        && potential
+                                        .getSpawnerDataList()
+                                        .getFirst()
+                                        .value()
+                                        .count()
+                                        .minInclusive()
+                                == 2
+                        && potential
+                                        .getSpawnerDataList()
+                                        .getFirst()
+                                        .value()
+                                        .count()
+                                        .maxInclusive()
+                                == 5,
                 "Planet wildlife was not added to its native creature spawn category");
         var aquatic = new LevelEvent.PotentialSpawns(
                 level, MobCategory.WATER_CREATURE, pos, WeightedList.<MobSpawnSettings.SpawnerData>of());
         PlanetSpawns.potential(aquatic);
         helper.assertTrue(aquatic.getSpawnerDataList().isEmpty(), "Land wildlife leaked into water spawn tables");
-        var sheep = EntityType.SHEEP.create(level, EntitySpawnReason.COMMAND);
+        var sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.COMMAND);
         sheep.snapTo(8.5, 100, 8.5);
         var uuid = sheep.getUUID();
         var position = sheep.position();

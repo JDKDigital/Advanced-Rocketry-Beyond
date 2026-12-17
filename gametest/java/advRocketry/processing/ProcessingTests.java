@@ -11,6 +11,9 @@ import advRocketry.testing.CraftingProbe;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -40,14 +43,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class ProcessingTests {
@@ -419,9 +420,9 @@ public final class ProcessingTests {
                 new ItemStack(ProcessingRegistry.PART_ITEMS.get("thermite").get());
         helper.assertTrue(
                 generator.accepts(thermite)
-                        && thermite.getBurnTime(
-                                        RecipeType.SMELTING, helper.getLevel().fuelValues())
-                                == 6000,
+                        && thermite.get(DataComponents.COOKING_FUEL).burnTime()
+                                instanceof ResolvableInt.Constant(int ticks)
+                        && ticks == 6000,
                 "Original 6,000-tick thermite fuel was not accepted");
         generator.fuel.insertItem(0, new ItemStack(Items.COAL), false);
         generator.tick();

@@ -7,6 +7,7 @@ import advRocketry.processing.AlienSaplingBlock;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.rocket.RocketRegistry;
+import advRocketry.testing.Beds;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestPlayers;
@@ -29,9 +30,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -74,24 +77,25 @@ public final class PlanetTests {
                         level, new Vec3(0.5, 120, 0.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
         long[] syncedAt = {-1};
         long[] morning = {0};
-        long[] overworldBefore = {clocks.getTotalTicks(overworldClock)};
+        long[] overworldBefore = {clocks.getInstance(overworldClock).totalTicks()};
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     helper.assertTrue(level.getGameTime() % 20 == 0, "Waiting for a planet clock sync tick");
                     PlanetClock.tick(level, planet, () -> {});
                     helper.assertTrue(
-                            clocks.getRate(clock) == .5f,
+                            clocks.getInstance(clock).rate() == .5f,
                             "Client clock rate does not match the planet's rotation period");
-                    double expected =
-                            (clocks.getTotalTicks(overworldClock) + (double) clocks.getPartialTick(overworldClock))
-                                    * .5;
+                    double expected = (clocks.getInstance(overworldClock).totalTicks()
+                                    + (double)
+                                            clocks.getInstance(overworldClock).partialTick())
+                            * .5;
                     helper.assertTrue(
-                            Math.abs(clocks.getTotalTicks(clock) - expected) <= 25,
+                            Math.abs(clocks.getInstance(clock).totalTicks() - expected) <= 25,
                             "Planet clock did not follow the overworld at its own rotation rate");
                     syncedAt[0] = level.getGameTime();
                 })
                 .thenExecute(() -> {
-                    morning[0] = (clocks.getTotalTicks(clock) / 24000 + 1) * 24000;
+                    morning[0] = (clocks.getInstance(clock).totalTicks() / 24000 + 1) * 24000;
                     clocks.setTotalTicks(clock, morning[0]);
                 })
                 .thenWaitUntil(() -> {
@@ -101,10 +105,11 @@ public final class PlanetTests {
                     PlanetClock.tick(level, planet, () -> {});
                     helper.assertTrue(planet.dayTimeOffset != 0, "Clock change was not stored on the planet");
                     helper.assertTrue(
-                            Math.abs(clocks.getTotalTicks(clock) - morning[0]) <= 25,
+                            Math.abs(clocks.getInstance(clock).totalTicks() - morning[0]) <= 25,
                             "Sleep did not advance local time");
                     helper.assertTrue(
-                            clocks.getTotalTicks(overworldClock) - overworldBefore[0] < 200, "Changed overworld time");
+                            clocks.getInstance(overworldClock).totalTicks() - overworldBefore[0] < 200,
+                            "Changed overworld time");
                     var loaded = Planet.load(planet.save());
                     helper.assertTrue(
                             loaded.dayTimeOffset == planet.dayTimeOffset, "Local clock offset lost after reload");
@@ -137,7 +142,7 @@ public final class PlanetTests {
                     PlanetClock.tick(level, planet, () -> {});
                 })
                 .thenExecute(() -> {
-                    night[0] = (clocks.getTotalTicks(clock) / 24000 + 1) * 24000 + 18000;
+                    night[0] = (clocks.getInstance(clock).totalTicks() / 24000 + 1) * 24000 + 18000;
                     clocks.setTotalTicks(clock, night[0]);
                     level.updateSkyBrightness();
                     for (int x = 1998; x <= 2003; x++)
@@ -148,14 +153,16 @@ public final class PlanetTests {
                         }
                     level.setBlock(
                             head.south(),
-                            Blocks.RED_BED
+                            Blocks.BED
+                                    .pick(DyeColor.RED)
                                     .defaultBlockState()
                                     .setValue(BedBlock.FACING, Direction.NORTH)
                                     .setValue(BedBlock.PART, BedPart.FOOT),
                             2);
                     level.setBlock(
                             head,
-                            Blocks.RED_BED
+                            Blocks.BED
+                                    .pick(DyeColor.RED)
                                     .defaultBlockState()
                                     .setValue(BedBlock.FACING, Direction.NORTH)
                                     .setValue(BedBlock.PART, BedPart.HEAD),
@@ -163,13 +170,13 @@ public final class PlanetTests {
                     player.teleport(new TeleportTransition(
                             level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
                     helper.assertTrue(
-                            player.startSleepInBed(head).right().isPresent(), "Planet bed rejected sleep at night");
+                            Beds.sleep(player, head).right().isPresent(), "Planet bed rejected sleep at night");
                     for (int tick = 0; tick < 100; tick++) player.doTick();
                     helper.assertTrue(player.isSleepingLongEnough(), "Test player did not reach deep sleep");
                 })
                 .thenWaitUntil(() -> {
                     helper.assertTrue(!player.isSleeping(), "Planet did not wake the sleeping player");
-                    long now = clocks.getTotalTicks(clock);
+                    long now = clocks.getInstance(clock).totalTicks();
                     helper.assertTrue(
                             now > night[0] && now % 24000 < 1000,
                             "Sleeping did not move the planet clock to its morning, clock is at " + now % 24000);
@@ -238,11 +245,13 @@ public final class PlanetTests {
         var clock = level.dimensionType().defaultClock().orElseThrow();
         var overworldClock = server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
         helper.assertTrue(level.players().isEmpty(), "Test planet has players");
-        helper.assertTrue(clocks.getRate(clock) == .5f, "New planet did not set its clock rate");
+        helper.assertTrue(clocks.getInstance(clock).rate() == .5f, "New planet did not set its clock rate");
         helper.assertTrue(
-                Math.abs(clocks.getTotalTicks(clock) - (clocks.getTotalTicks(overworldClock) * .5 + 5000)) <= 25,
+                Math.abs(clocks.getInstance(clock).totalTicks()
+                                - (clocks.getInstance(overworldClock).totalTicks() * .5 + 5000))
+                        <= 25,
                 "New planet did not set its local time");
-        long moved = clocks.getTotalTicks(clock) + 6000;
+        long moved = clocks.getInstance(clock).totalTicks() + 6000;
         long[] changedAt = {0};
         helper.startSequence()
                 .thenExecute(() -> {
@@ -255,7 +264,8 @@ public final class PlanetTests {
                             planet.dayTimeOffset > 10000 && planet.dayTimeOffset < 12000,
                             "Time change on an empty planet was not stored, offset is " + planet.dayTimeOffset);
                     helper.assertTrue(
-                            clocks.getTotalTicks(clock) >= moved && clocks.getTotalTicks(clock) < moved + 200,
+                            clocks.getInstance(clock).totalTicks() >= moved
+                                    && clocks.getInstance(clock).totalTicks() < moved + 200,
                             "Empty planet lost its time change");
                 })
                 .thenSucceed();
@@ -405,14 +415,14 @@ public final class PlanetTests {
         for (String ore : new String[] {"tin", "aluminum", "titanium", "dilithium", "iridium"}) {
             var id = Identifier.fromNamespaceAndPath("adv_rocketry", ore + "_ore");
             helper.assertTrue(
-                    BuiltInRegistries.FEATURE.containsKey(id),
+                    server.registryAccess().lookupOrThrow(Registries.FEATURE).containsKey(id),
                     "Configurable overworld ore feature did not register: " + ore);
             var placed = server.registryAccess()
                     .lookupOrThrow(Registries.PLACED_FEATURE)
                     .getValue(id);
             helper.assertTrue(
                     placed != null
-                            && placed.feature().value().feature() instanceof OreWorldgen.ConfigurableOre
+                            && placed.feature().value() instanceof OreWorldgen.ConfigurableOre
                             && placed.placement().getFirst() instanceof OreWorldgen.ConfigurableCount,
                     "Overworld ore feature does not use its configurable count and size: " + ore);
         }
@@ -466,7 +476,7 @@ public final class PlanetTests {
                 !moonLevel
                         .environmentAttributes()
                         .getValue(EnvironmentAttributes.BED_RULE, BlockPos.ZERO)
-                        .explodes(),
+                        .destroyOnUse(),
                 "Planetary beds must allow the atmosphere-aware sleep event to decide safety");
         helper.assertTrue(
                 !PlanetRespawn.allowed(moonLevel, moon, new BlockPos(0, 80, 0)),
@@ -518,12 +528,20 @@ public final class PlanetTests {
         AlienSaplingBlock sapling = (AlienSaplingBlock) ProcessingRegistry.part("alien_sapling");
         forestLevel.setBlock(saplingPos, sapling.defaultBlockState(), 3);
         sapling.performBonemeal(
-                forestLevel, RandomSource.create(42), saplingPos, forestLevel.getBlockState(saplingPos));
+                forestLevel,
+                RandomSource.create(42),
+                saplingPos,
+                forestLevel.getBlockState(saplingPos),
+                BonemealSource.INTERACTION);
         helper.assertTrue(
                 forestLevel.getBlockState(saplingPos).getValue(AlienSaplingBlock.STAGE) == 1,
                 "Alien sapling skipped its first growth stage");
         sapling.performBonemeal(
-                forestLevel, RandomSource.create(42), saplingPos, forestLevel.getBlockState(saplingPos));
+                forestLevel,
+                RandomSource.create(42),
+                saplingPos,
+                forestLevel.getBlockState(saplingPos),
+                BonemealSource.INTERACTION);
         helper.assertTrue(
                 forestLevel.getBlockState(saplingPos).is(ProcessingRegistry.part("alien_log")),
                 "Alien sapling did not grow a lightwood trunk");

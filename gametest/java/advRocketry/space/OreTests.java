@@ -10,16 +10,35 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+import net.minecraft.world.level.levelgen.material.MaterialRules;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.OreVeinRule;
+import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
 
 @GameTestHolder("adv_rocketry")
 public final class OreTests {
+    @GameTest(template = "empty")
+    public static void veinOnlyMaterialRulesStripToAnEmptyRule(GameTestHelper helper) {
+        var zero = DensityFunctions.zero();
+        var vein = OreVeinRule.VeinType.COPPER.create(zero, zero, zero);
+        for (MaterialRule rule : List.of(vein, MaterialRules.sequence(vein, vein))) {
+            var stripped = PlanetOres.withoutOreVeins(Holder.direct(rule));
+            helper.assertTrue(
+                    stripped instanceof SequenceRule(List<MaterialRule> rules) && rules.isEmpty(),
+                    "Vein-only material rule did not strip to an empty rule");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void originalOrbitalPeriodsAndWarpCosts(GameTestHelper helper) {
         Star star = new Star(18, "Orbit star", 100, 1, 0, 0, false);
@@ -304,8 +323,9 @@ public final class OreTests {
         boolean stoneRetained = filtered.features().stream()
                 .flatMap(set -> set.stream())
                 .flatMap(feature -> feature.value().getFeatures())
-                .anyMatch(feature -> feature.value().config() instanceof OreConfiguration config
-                        && config.targetStates.stream().anyMatch(target -> target.state.is(Blocks.GRANITE)));
+                .anyMatch(feature -> feature.value() instanceof AbstractOreFeature ore
+                        && ore.targetStates().stream()
+                                .anyMatch(target -> target.state().is(Blocks.GRANITE)));
         helper.assertTrue(stoneRetained, "Ore override incorrectly removed decorative stone deposits");
         helper.succeed();
     }

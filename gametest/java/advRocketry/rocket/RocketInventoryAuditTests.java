@@ -13,6 +13,7 @@ import advRocketry.processing.ProcessingRegistry;
 import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.util.handler.IFluidHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,7 +28,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("rocket_audit")
 public final class RocketInventoryAuditTests {

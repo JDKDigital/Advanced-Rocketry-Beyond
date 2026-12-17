@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -80,6 +81,7 @@ public final class GameTestRegistrar {
                             entry.function(),
                             new TestData<>(
                                     environment,
+                                    Level.OVERWORLD,
                                     entry.structure(),
                                     entry.ticks(),
                                     0,

@@ -15,7 +15,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.DensityFunction;
 
 @GameTestHolder("watershed_review")
 public final class WatershedTests {
@@ -157,8 +156,10 @@ public final class WatershedTests {
                             biome.equals(restored.getNoiseBiome(x >> 2, y >> 2, z >> 2, null)),
                             "Saved biome source changed");
                 }
-                var at = new DensityFunction.SinglePointContext(x, 40, z);
-                h.assertTrue(density.compute(at) == copy.compute(at), "Saved density changed");
+                var at = new int[] {x, 40, z};
+                h.assertTrue(
+                        density.compute(at[0], at[1], at[2]) == copy.compute(at[0], at[1], at[2]),
+                        "Saved density changed");
             }
         h.assertTrue(
                 found.containsAll(List.of(

@@ -13,7 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 
 @GameTestHolder("compat_review")
 public final class BiomeCompatTests {
@@ -60,7 +60,8 @@ public final class BiomeCompatTests {
                     boolean interior = true;
                     for (int dx = -2; dx <= 2; dx++)
                         for (int dz = -2; dz <= 2; dz++)
-                            interior &= source.getNoiseBiome(x / 4 + dx, 15, z / 4 + dz, null)
+                            interior &= ((PlanetBiomeSource) source)
+                                    .getNoiseBiome(x / 4 + dx, 15, z / 4 + dz, null)
                                     .equals(holder);
                     if (!interior) continue;
                     double depth = 63 - PlanetWatershed.height(seed, 63, p.gravity, x, z);
@@ -164,7 +165,7 @@ public final class BiomeCompatTests {
             var holder = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
             var rules = PlanetBiomeSurfaces.rules(registries, List.of(holder));
             h.assertTrue(!rules.isEmpty(), "No imported surface rule: " + id);
-            String encoded = SurfaceRules.RuleSource.CODEC
+            String encoded = MaterialRule.DIRECT_CODEC
                     .encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), rules.getFirst())
                     .getOrThrow()
                     .toString();
@@ -173,7 +174,10 @@ public final class BiomeCompatTests {
                     at = encoded.indexOf("minecraft:bedrock", at + 1))
                 System.out.println("COMPAT_BEDROCK_REFERENCE " + id + " "
                         + encoded.substring(Math.max(0, at - 100), Math.min(encoded.length(), at + 100)));
-            h.assertTrue(!encoded.contains("\"Name\":\"minecraft:bedrock\""), "Imported bedrock roof: " + id);
+            h.assertTrue(
+                    !encoded.contains("\"Name\":\"minecraft:bedrock\"")
+                            && !encoded.contains("\"result_state\":\"minecraft:bedrock\""),
+                    "Imported bedrock roof: " + id);
             Planet p = new Planet(9843 + n++, "Compat " + id);
             p.biomes.add(Identifier.parse(id));
             p.structures = false;

@@ -12,8 +12,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 @GameTestHolder("adv_rocketry")
 public final class RiverTests {
@@ -86,14 +89,22 @@ public final class RiverTests {
     }
 
     private static Climate.Sampler climate(double continent, double weirdness) {
-        var zero = DensityFunctions.zero();
-        return new Climate.Sampler(
-                zero,
-                zero,
-                DensityFunctions.constant(continent),
-                zero,
-                zero,
-                DensityFunctions.constant(weirdness),
-                List.of());
+        var zero = fixed(0);
+        return new Climate.Sampler(zero, zero, fixed((float) continent), zero, zero, fixed((float) weirdness));
+    }
+
+    private static DensitySampler.Bound fixed(float value) {
+        DensitySampler sampler = new DensitySampler() {
+            @Override
+            public void sampleVolume(SamplerContext context, DensityBuffer output, DensityVolume volume) {
+                DensitySampler.sampleVolumeNaive(context, output, volume, this);
+            }
+
+            @Override
+            public float sampleValue(SamplerContext context, int x, int y, int z) {
+                return value;
+            }
+        };
+        return sampler.bind(SamplerContext.EMPTY_UNCACHED);
     }
 }

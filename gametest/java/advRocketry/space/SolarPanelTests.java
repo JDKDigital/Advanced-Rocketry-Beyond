@@ -94,13 +94,13 @@ public final class SolarPanelTests {
             ServerLevel level, Planet planet, long rotation, long localTime, GameTestHelper helper, String message) {
         var clocks = level.getServer().clockManager();
         var overworldClock = level.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
-        long scaled = (long) Math.floor(clocks.getTotalTicks(overworldClock) * 24000d / rotation);
+        long scaled = (long) Math.floor(clocks.getInstance(overworldClock).totalTicks() * 24000d / rotation);
         planet.rotationPeriod = rotation;
         planet.dayTimeOffset = localTime - Math.floorMod(scaled, 24000L);
         PlanetClock.sync(level, planet, () -> {});
         var clock = level.dimensionType().defaultClock().orElseThrow();
         helper.assertTrue(
-                clocks.getRate(clock) == (float) (24000d / rotation),
+                clocks.getInstance(clock).rate() == (float) (24000d / rotation),
                 "Planet clock rate does not match a rotation period of " + rotation);
         helper.assertTrue(SolarPower.daylight(level, BlockPos.ZERO) == (localTime == 6000), message);
     }
@@ -124,12 +124,12 @@ public final class SolarPanelTests {
                         2, () -> turnTo(level, planet, 48000, 18000, helper, "Slow planet should be at midnight"))
                 .thenExecuteAfter(2, () -> {
                     turnTo(level, planet, 12000, 6000, helper, "Fast planet should be at noon");
-                    fastNoon[0] = clocks.getTotalTicks(clock);
+                    fastNoon[0] = clocks.getInstance(clock).totalTicks();
                     fastNoonAt[0] = level.getGameTime();
                 })
                 .thenExecuteAfter(45, () -> {
                     long elapsed = level.getGameTime() - fastNoonAt[0];
-                    long turned = clocks.getTotalTicks(clock) - fastNoon[0];
+                    long turned = clocks.getInstance(clock).totalTicks() - fastNoon[0];
                     helper.assertTrue(
                             Math.abs(turned - 2 * elapsed) <= 4,
                             "Fast planet turned " + turned + " ticks in " + elapsed + " game ticks");

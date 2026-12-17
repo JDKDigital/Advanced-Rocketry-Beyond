@@ -7,6 +7,7 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.util.handler.IFluidHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,7 +17,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class RoomCombustionTests {

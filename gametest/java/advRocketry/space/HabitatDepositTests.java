@@ -35,7 +35,7 @@ public final class HabitatDepositTests {
                         h.getLevel(),
                         PalettedContainerFactory.create(h.getLevel().registryAccess()),
                         null);
-                chunk.fillBiomesFromNoise((x, y, z, sampler) -> biome, null);
+                chunk.fillBiomesFromNoise((x, y, z) -> biome);
                 chunk.setPersistedStatus(ChunkStatus.BIOMES);
                 for (int x = 0; x < 16; x++)
                     for (int z = 0; z < 16; z++) chunk.setBlockState(new BlockPos(x, 60, z), host, 3);
@@ -87,7 +87,7 @@ public final class HabitatDepositTests {
                         h.getLevel(),
                         PalettedContainerFactory.create(h.getLevel().registryAccess()),
                         null);
-                chunk.fillBiomesFromNoise((x, y, z, sampler) -> y < 10 ? biome : plains, null);
+                chunk.fillBiomesFromNoise((x, y, z) -> y < 10 ? biome : plains);
                 chunk.setPersistedStatus(ChunkStatus.BIOMES);
                 var host = BiomeMaterials.block(spec[1]).defaultBlockState();
                 for (int x = 0; x < 16; x++)

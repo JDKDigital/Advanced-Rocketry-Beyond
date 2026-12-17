@@ -8,13 +8,15 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.Tanks;
 import advRocketry.transport.TransportRegistry;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.IFluidHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -22,21 +24,20 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class LifeSupportTests {
     @GameTest(template = "empty")
     public static void atmosphereImmunityUsesEntityTag(GameTestHelper helper) {
         helper.assertTrue(
-                PlanetEnvironment.atmosphereBypass(EntityType.ARMOR_STAND)
-                        && !PlanetEnvironment.atmosphereBypass(EntityType.COW),
+                PlanetEnvironment.atmosphereBypass(EntityTypes.ARMOR_STAND)
+                        && !PlanetEnvironment.atmosphereBypass(EntityTypes.COW),
                 "Armor stands lost their atmosphere immunity");
         try (var tag = TestTags.add(
-                BuiltInRegistries.ENTITY_TYPE, ModTags.ATMOSPHERE_IMMUNE, EntityType.COW.builtInRegistryHolder())) {
+                BuiltInRegistries.ENTITY_TYPE, ModTags.ATMOSPHERE_IMMUNE, EntityTypes.COW.builtInRegistryHolder())) {
             helper.assertTrue(
-                    PlanetEnvironment.atmosphereBypass(EntityType.COW)
-                            && !PlanetEnvironment.atmosphereBypass(EntityType.PIG),
+                    PlanetEnvironment.atmosphereBypass(EntityTypes.COW)
+                            && !PlanetEnvironment.atmosphereBypass(EntityTypes.PIG),
                     "Atmosphere immunity did not follow the entity tag");
         }
         helper.succeed();
@@ -137,17 +138,7 @@ public final class LifeSupportTests {
         ItemStack tank = new ItemStack(ProcessingRegistry.PART_ITEMS
                 .get("portable_pressure_tank_steel")
                 .get());
-        PressureTankItem pressureTank = (PressureTankItem) tank.getItem();
-        pressureTank
-                .handler(tank)
-                .fill(
-                        new FluidStack(
-                                ProcessingFluids.DEFINITIONS
-                                        .get("hydrogen")
-                                        .source
-                                        .get(),
-                                100),
-                        IFluidHandler.FluidAction.EXECUTE);
+        tank = Tanks.fill(tank, "hydrogen", 100);
         suit.inventory(chest)
                 .setStackInSlot(
                         2,
@@ -238,16 +229,7 @@ public final class LifeSupportTests {
                 suit.transferOxygen(restored, oxygen.copyWithAmount(1), false) == 1 && suit.oxygen(restored) == 1499,
                 "Suit oxygen consumption was lost or duplicated");
         ItemStack hydrogenTank = tank.copy();
-        ((PressureTankItem) hydrogenTank.getItem())
-                .handler(hydrogenTank)
-                .fill(
-                        new FluidStack(
-                                ProcessingFluids.DEFINITIONS
-                                        .get("hydrogen")
-                                        .source
-                                        .get(),
-                                1000),
-                        IFluidHandler.FluidAction.EXECUTE);
+        hydrogenTank = Tanks.fill(hydrogenTank, "hydrogen", 1000);
         helper.assertTrue(
                 !suit.inventory(restored).isItemValid(1, hydrogenTank), "An oxygen-only suit slot accepted hydrogen");
         helper.succeed();
@@ -420,26 +402,10 @@ public final class LifeSupportTests {
                 .get("portable_pressure_tank_steel")
                 .get());
         PressureTankItem tank = (PressureTankItem) oxygen.getItem();
-        tank.handler(oxygen)
-                .fill(
-                        new FluidStack(
-                                ProcessingFluids.DEFINITIONS
-                                        .get("oxygen")
-                                        .source
-                                        .get(),
-                                500),
-                        IFluidHandler.FluidAction.EXECUTE);
+        oxygen = Tanks.fill(oxygen, "oxygen", 500);
         ItemStack empty = new ItemStack(tank);
         ItemStack hydrogen = new ItemStack(tank);
-        tank.handler(hydrogen)
-                .fill(
-                        new FluidStack(
-                                ProcessingFluids.DEFINITIONS
-                                        .get("hydrogen")
-                                        .source
-                                        .get(),
-                                500),
-                        IFluidHandler.FluidAction.EXECUTE);
+        hydrogen = Tanks.fill(hydrogen, "hydrogen", 500);
         modules.setStackInSlot(0, oxygen);
         modules.setStackInSlot(1, empty);
         modules.setStackInSlot(2, hydrogen);

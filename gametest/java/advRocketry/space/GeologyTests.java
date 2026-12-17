@@ -12,7 +12,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 @GameTestHolder("geology_review")
@@ -72,13 +71,17 @@ public final class GeologyTests {
                 h.assertTrue(high <= top + .00001, "Gravity raised volcanic channel");
                 if (high < top - 1) cuts++;
                 int y = (int) Math.round(PlanetGeology.tubeCenter(seed, 63, 1, x, z));
-                var at = new DensityFunction.SinglePointContext(x, y, z);
-                h.assertTrue(current.compute(at) == restored.compute(at), "Density codec changed geometry");
-                h.assertTrue(old.compute(at) == legacy.compute(at), "Old density acquired new geology");
+                var at = new int[] {x, y, z};
+                h.assertTrue(
+                        current.compute(at[0], at[1], at[2]) == restored.compute(at[0], at[1], at[2]),
+                        "Density codec changed geometry");
+                h.assertTrue(
+                        old.compute(at[0], at[1], at[2]) == legacy.compute(at[0], at[1], at[2]),
+                        "Old density acquired new geology");
                 double solid = PlanetGeology.density(seed, "volcanic", 63, 1, false, x, y, z);
                 if (PlanetGeology.tubeDensity(seed, 63, 1, x, y, z) < -.4 && y > 0) {
                     tubes++;
-                    h.assertTrue(solid > 0 && current.compute(at) < 0, "Tube or cave toggle failed");
+                    h.assertTrue(solid > 0 && current.compute(at[0], at[1], at[2]) < 0, "Tube or cave toggle failed");
                     h.assertTrue(top - y > 14, "Tube roof too thin");
                 }
                 double dry = PlanetGeology.height(seed, "arid", 63, 1, x, z);

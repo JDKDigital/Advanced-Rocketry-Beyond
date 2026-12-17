@@ -1,6 +1,7 @@
 package advRocketry.space;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.testing.Beds;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestPlayers;
@@ -19,6 +20,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.player.Player.BedSleepingProblem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -45,7 +47,7 @@ public final class PlanetRespawnTests {
         boolean previousAllow = allow.get(), previousForce = force.get();
         var clocks = server.clockManager();
         var overworldClock = server.registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
-        long oldDay = clocks.getTotalTicks(overworldClock);
+        long oldDay = clocks.getInstance(overworldClock).totalTicks();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "planet-bed-test"), false);
         var player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
@@ -60,7 +62,7 @@ public final class PlanetRespawnTests {
                 long oldRotation = planet.rotationPeriod;
                 var level = PlanetRuntime.create(server, planet);
                 var localClock = level.dimensionType().defaultClock().orElseThrow();
-                long oldLocalTime = clocks.getTotalTicks(localClock);
+                long oldLocalTime = clocks.getInstance(localClock).totalTicks();
                 try {
                     planet.atmosphere = 100;
                     planet.temperature = 286;
@@ -79,14 +81,16 @@ public final class PlanetRespawnTests {
                         }
                     level.setBlock(
                             foot,
-                            Blocks.RED_BED
+                            Blocks.BED
+                                    .pick(DyeColor.RED)
                                     .defaultBlockState()
                                     .setValue(BedBlock.FACING, Direction.NORTH)
                                     .setValue(BedBlock.PART, BedPart.FOOT),
                             2);
                     level.setBlock(
                             head,
-                            Blocks.RED_BED
+                            Blocks.BED
+                                    .pick(DyeColor.RED)
                                     .defaultBlockState()
                                     .setValue(BedBlock.FACING, Direction.NORTH)
                                     .setValue(BedBlock.PART, BedPart.HEAD),
@@ -94,7 +98,7 @@ public final class PlanetRespawnTests {
                     helper.assertTrue(
                             !level.environmentAttributes()
                                     .getValue(EnvironmentAttributes.BED_RULE, head)
-                                    .explodes(),
+                                    .destroyOnUse(),
                             "Native bed would explode in dimension " + id);
                     player.teleport(new TeleportTransition(
                             level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
@@ -102,12 +106,12 @@ public final class PlanetRespawnTests {
                     allow.set(false);
                     force.set(false);
                     helper.assertTrue(
-                            player.startSleepInBed(head).right().isPresent(), "Breathable bed rejected sleep in " + id);
+                            Beds.sleep(player, head).right().isPresent(), "Breathable bed rejected sleep in " + id);
                     player.stopSleepInBed(true, true);
                     allow.set(true);
                     player.teleportTo(2001.5, 180, 2000.5);
                     helper.assertTrue(
-                            player.startSleepInBed(head).right().isPresent(),
+                            Beds.sleep(player, head).right().isPresent(),
                             "Enabled respawn bed rejected sleep in " + id);
                     player.stopSleepInBed(true, true);
                     var respawn = player.getRespawnConfig();
@@ -123,7 +127,7 @@ public final class PlanetRespawnTests {
                             "Actual respawn lost planet/station bed in " + id);
                     planet.atmosphere = 0;
                     player.teleportTo(2001.5, 180, 2000.5);
-                    var vacuumProblem = player.startSleepInBed(head).left().orElse(null);
+                    var vacuumProblem = Beds.sleep(player, head).left().orElse(null);
                     helper.assertTrue(
                             vacuumProblem != null
                                     && vacuumProblem.message() != null
@@ -133,7 +137,7 @@ public final class PlanetRespawnTests {
                             "Vacuum bed allowed unforced sleep in " + id);
                     force.set(true);
                     helper.assertTrue(
-                            player.startSleepInBed(head).right().isPresent(), "Forced vacuum sleep failed in " + id);
+                            Beds.sleep(player, head).right().isPresent(), "Forced vacuum sleep failed in " + id);
                     player.stopSleepInBed(true, true);
                     force.set(false);
                     player = server.getPlayerList().respawn(player, false, RemovalReason.KILLED);
@@ -146,7 +150,7 @@ public final class PlanetRespawnTests {
                             level, new Vec3(2001.5, 180, 2000.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
                     player.setGameMode(GameType.CREATIVE);
                     level.setBlock(head.above(), Blocks.STONE.defaultBlockState(), 2);
-                    var blockedResult = player.startSleepInBed(head);
+                    var blockedResult = Beds.sleep(player, head);
                     helper.assertTrue(
                             blockedResult.left().orElse(null) == BedSleepingProblem.OBSTRUCTED,
                             "Blocked bed result in "
@@ -162,7 +166,7 @@ public final class PlanetRespawnTests {
                     level.setBlock(head.above(), Blocks.AIR.defaultBlockState(), 2);
                     player.teleportTo(2030, 180, 2000);
                     helper.assertTrue(
-                            player.startSleepInBed(head).left().orElse(null) == BedSleepingProblem.TOO_FAR_AWAY,
+                            Beds.sleep(player, head).left().orElse(null) == BedSleepingProblem.TOO_FAR_AWAY,
                             "Distant bed allowed sleep in " + id);
                 } finally {
                     clocks.setTotalTicks(localClock, oldLocalTime);

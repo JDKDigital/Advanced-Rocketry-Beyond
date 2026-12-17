@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 @GameTestHolder("frontier_review")
@@ -52,8 +51,7 @@ public final class FrontierTests {
                 .getOrThrow();
         for (int x = -512; x < 512; x += 16)
             h.assertTrue(
-                    copy.compute(new DensityFunction.SinglePointContext(x, 40, 0))
-                            == PlanetLandforms.density(seed, "lunar", 63, true, true, x, 40, 0),
+                    copy.compute(x, 40, 0) == PlanetLandforms.density(seed, "lunar", 63, true, true, x, 40, 0),
                     "Old lunar density changed");
         Planet p = new Planet(9920, "Storm profile");
         p.biomes.add(BiomeMaterials.id("stormland"));

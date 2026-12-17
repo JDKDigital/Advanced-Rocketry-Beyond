@@ -6,7 +6,6 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.DensityFunction;
 
 @GameTestHolder("frontier_review")
 public final class GlacialTests {
@@ -52,8 +51,9 @@ public final class GlacialTests {
                 double cave = PlanetGlaciers.density(seed, 63, 1, true, x, y, z);
                 if (solid > 0 && cave < 0) passages++;
                 h.assertTrue(cave <= solid, "Caves added terrain");
-                var c = new DensityFunction.SinglePointContext(x, y, z);
-                h.assertTrue(copy.compute(c) == density.compute(c), "Glacial codec changed");
+                var c = new int[] {x, y, z};
+                h.assertTrue(
+                        copy.compute(c[0], c[1], c[2]) == density.compute(c[0], c[1], c[2]), "Glacial codec changed");
             }
         h.assertTrue(
                 cuts > 100 && shelves > 100 && passages > 50,
