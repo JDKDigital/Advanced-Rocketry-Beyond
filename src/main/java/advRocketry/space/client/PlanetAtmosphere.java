@@ -2,12 +2,11 @@ package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
+import advRocketry.client.effects.EffectDraw;
 import advRocketry.client.effects.EffectPipelines;
 import advRocketry.space.Planet;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -143,7 +142,7 @@ public final class PlanetAtmosphere {
             colors[index * 4 + 2] = (float) (((base.z * weight + fog.z * mix) * keep + sunsetBlue * sunset) * dim);
             colors[index * 4 + 3] = 1;
         }
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = EffectDraw.begin(DefaultVertexFormat.POSITION_COLOR);
         emit(buffer, grid, false);
         SkyDraw.reset();
         SkyDraw.with(EffectPipelines.SKY_COLOR).draw(buffer.buildOrThrow());
@@ -186,7 +185,7 @@ public final class PlanetAtmosphere {
             colors[index * 4 + 2] = blue;
             colors[index * 4 + 3] = alpha * grid.a[index];
         }
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        var buffer = EffectDraw.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
         emit(buffer, grid, true);
         SkyDraw.reset();
         SkyDraw.with(EffectPipelines.SKY_TEXTURE)
@@ -201,7 +200,7 @@ public final class PlanetAtmosphere {
         float opacity = visible * Math.min(1, state.density()) * planet.sky.aurora();
         if (opacity <= .001) return;
         double time = AdvancedRocketryConfig.reducedMotion() ? 0 : ticks / 160d;
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = EffectDraw.begin(DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < 96; i++) {
             for (int band = 0; band < 8; band++) {
                 float low = band / 8f, high = (band + 1) / 8f;

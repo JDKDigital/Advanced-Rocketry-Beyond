@@ -1,17 +1,16 @@
 package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.client.effects.EffectDraw;
 import advRocketry.client.effects.EffectPipelines;
 import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.space.Star;
-import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import java.util.Random;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -41,8 +40,7 @@ public final class GalacticSky {
             clear();
             cacheKey = key;
             cached = true;
-            var builder =
-                    Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            var builder = EffectDraw.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
             Random random = new Random(10842);
             int count = (int) ((detail == 0 ? 10000 : detail == 1 ? 24000 : 48000) * planet.sky.starDensity());
             for (int i = 0; i < count; i++) {
@@ -132,7 +130,7 @@ public final class GalacticSky {
 
     private static GpuBuffer dome() {
         if (dome != null) return dome;
-        var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var b = EffectDraw.begin(DefaultVertexFormat.POSITION_COLOR);
         for (int y = 0; y < 24; y++)
             for (int x = 0; x < 48; x++) {
                 vertex(b, x, y);

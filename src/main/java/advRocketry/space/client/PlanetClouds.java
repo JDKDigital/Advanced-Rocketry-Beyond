@@ -1,13 +1,12 @@
 package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.client.effects.EffectDraw;
 import advRocketry.client.effects.EffectPipelines;
 import advRocketry.client.effects.EffectProfiles;
 import advRocketry.space.Planet;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Sphere-projected procedural cloud bands, independent of the surface texture. */
 public final class PlanetClouds {
@@ -26,7 +25,7 @@ public final class PlanetClouds {
         float motion = AdvancedRocketryConfig.reducedMotion()
                 ? 0f
                 : planet.sky.clouds().speed();
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        var buffer = EffectDraw.begin(DefaultVertexFormat.POSITION_TEX);
         buffer.addVertex(pose.last().pose(), -size, 99.85f, -size).setUv(0, 0);
         buffer.addVertex(pose.last().pose(), size, 99.85f, -size).setUv(1, 0);
         buffer.addVertex(pose.last().pose(), size, 99.85f, size).setUv(1, 1);

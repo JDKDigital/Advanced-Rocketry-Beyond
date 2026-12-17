@@ -91,7 +91,7 @@ public final class ConnectedBakedModel implements DynamicBlockStateModel {
                             face,
                             BlockModelRotation.IDENTITY,
                             null,
-                            true,
+                            null,
                             0);
             }
         }

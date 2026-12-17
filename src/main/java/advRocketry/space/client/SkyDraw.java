@@ -1,7 +1,7 @@
 package advRocketry.space.client;
 
 import advRocketry.client.effects.EffectDraw;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 

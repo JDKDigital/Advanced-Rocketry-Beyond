@@ -54,7 +54,7 @@ public final class HovercraftRenderer extends EntityRenderer<HovercraftEntity, H
         if (model == null) model = new ObjModel(MODEL);
         pose.pushPose();
         pose.translate(0, 1, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+        pose.rotate(Axis.YP.rotationDegrees(180 - state.yaw));
         model.submitAll(
                 collector, RenderTypes.entityCutout(TEXTURE), pose, state.lightCoords, OverlayTexture.NO_OVERLAY, -1);
         pose.popPose();

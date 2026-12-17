@@ -1,6 +1,7 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 layout(std140) uniform PlanetLighting {
     vec4 LightData;
@@ -10,9 +11,9 @@ layout(std140) uniform PlanetLighting {
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 
-in vec4 vertexColor;
-in vec2 texCoord;
-out vec4 fragColor;
+layout(location = 0) in vec4 vertexColor;
+layout(location = 1) in vec2 texCoord;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec3 LightDirection = LightData.xyz;

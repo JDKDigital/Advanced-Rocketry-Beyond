@@ -33,15 +33,14 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.lwjgl.glfw.GLFW;
 
 public final class RocketClient {
     private static final Identifier HUD_LAYER = Identifier.fromNamespaceAndPath(Main.MODID, "rocket_hud");
     private static boolean jumping;
-    private static final KeyMapping RCS =
-            new KeyMapping("key.adv_rocketry.rcs", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, ModKeyCategory.MAIN);
+    private static final KeyMapping RCS = new KeyMapping(
+            "key.adv_rocketry.rcs", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, ModKeyCategory.MAIN);
     private static final KeyMapping DOWN = new KeyMapping(
-            "key.adv_rocketry.space_down", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, ModKeyCategory.MAIN);
+            "key.adv_rocketry.space_down", InputConstants.Type.KEYBOARD, InputConstants.KEY_Q, ModKeyCategory.MAIN);
     private static final Map<RocketEntity, RocketEngineSound> ENGINE_SOUNDS = new IdentityHashMap<>();
 
     private RocketClient() {}
@@ -62,7 +61,7 @@ public final class RocketClient {
 
     private static List<Component> hudLines(Minecraft client) {
         if (client.player == null || !(client.player.getVehicle() instanceof RocketEntity rocket)) return null;
-        if (client.options.hideGui || client.player.isSpectator()) return null;
+        if (client.gui.hud.isHidden() || client.player.isSpectator()) return null;
         SpaceNavigation navigation = rocket.navigation();
         Component jump = client.options.keyJump.getTranslatedKeyMessage();
         if (navigation == null) {
@@ -134,7 +133,7 @@ public final class RocketClient {
         boolean toggle = RCS.consumeClick();
         if (event.getEntity().getVehicle() instanceof RocketEntity rocket
                 && (rocket.flight() == 3 || rocket.asteroidRcs() || rocket.flight() == 0 && toggle)) {
-            boolean active = Minecraft.getInstance().screen == null;
+            boolean active = Minecraft.getInstance().gui.screen() == null;
             ClientPacketDistributor.sendToServer(new SpaceFlightControl(
                     active ? (int) Math.signum(event.getInput().getMoveVector().y) : 0,
                     active ? -(int) Math.signum(event.getInput().getMoveVector().x) : 0,

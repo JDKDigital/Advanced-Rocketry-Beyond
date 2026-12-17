@@ -102,8 +102,7 @@ public final class MainClient {
         NeoForge.EVENT_BUS.addListener(RocketClient::controls);
         NeoForge.EVENT_BUS.addListener(RocketClient::tick);
         NeoForge.EVENT_BUS.addListener(RocketExhaust::tick);
-        NeoForge.EVENT_BUS.addListener(RocketSmoke::renderCompatible);
-        NeoForge.EVENT_BUS.addListener(RocketSmoke::renderShaded);
+        NeoForge.EVENT_BUS.addListener(RocketSmoke::submit);
         NeoForge.EVENT_BUS.addListener(FlightInstruments::tick);
         NeoForge.EVENT_BUS.addListener(LaserNodeSounds::tick);
         NeoForge.EVENT_BUS.addListener(HovercraftClient::controls);

@@ -13,6 +13,7 @@ import advRocketry.space.AtmosphereVisuals;
 import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.space.TerrainType;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
@@ -40,7 +41,7 @@ public final class PlanetEffects {
                 LevelRenderState levelRenderState,
                 SkyRenderState skyRenderState,
                 Matrix4fc modelViewMatrix,
-                Runnable setupFog) {
+                GpuBufferSlice skyFog) {
             return true;
         }
     };

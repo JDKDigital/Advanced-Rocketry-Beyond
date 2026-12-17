@@ -1,14 +1,13 @@
 package advRocketry.space.client;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.client.effects.EffectDraw;
 import advRocketry.client.effects.EffectGeometry;
 import advRocketry.client.effects.EffectPipelines;
 import advRocketry.client.effects.EffectProfiles;
 import advRocketry.space.Planet;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 
 /** Thin atmospheric limb and restrained auroral curtains on atmospheric ring worlds. */
@@ -22,7 +21,7 @@ public final class PlanetAccents {
         var aurora = EffectProfiles.get("celestial");
         if (!profile.enabled() && !(aurora.enabled() && planet.sky.aurora() > 0)) return;
         SkyDraw.reset();
-        var vertices = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var vertices = EffectDraw.begin(DefaultVertexFormat.POSITION_COLOR);
         if (profile.enabled()) {
             for (int layer = 0; layer < 5; layer++) {
                 float opacity = alpha * .16f * (1 - layer / 5f);

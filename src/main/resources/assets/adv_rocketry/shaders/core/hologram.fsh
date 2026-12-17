@@ -1,13 +1,19 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:globals.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:oit.glsl>
 
-in vec4 vertexColor;
-in vec2 texCoord;
-in vec3 viewNormal;
-in vec3 viewPosition;
-in float motion;
-out vec4 fragColor;
+layout(location = 0) in vec4 vertexColor;
+layout(location = 1) in vec2 texCoord;
+layout(location = 2) in vec3 viewNormal;
+layout(location = 3) in vec3 viewPosition;
+layout(location = 4) in float motion;
+
+#ifndef OIT_ALPHA_ONLY
+layout(location = 0) out vec4 fragColor;
+#endif
+
 void main() {
     float facing = abs(dot(normalize(viewNormal), normalize(-viewPosition)));
     float rim = pow(1.0 - facing, 8.0);
@@ -25,5 +31,13 @@ void main() {
     float rear = gl_FrontFacing ? 1.0 : 0.12;
     float alpha = clamp(surface * vertexColor.a * rear, 0.0, 1.0);
     vec3 light = vertexColor.rgb * (0.85 + lines * 0.3 + rim * 0.2);
-    fragColor = vec4(light, alpha);
+    vec4 color = vec4(light, alpha);
+#ifdef OIT_ALPHA_ONLY
+    executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
+#else
+#ifdef OIT_ACCUMULATE
+    color = sampleColorForAccumulation(color);
+#endif
+    fragColor = color;
+#endif
 }

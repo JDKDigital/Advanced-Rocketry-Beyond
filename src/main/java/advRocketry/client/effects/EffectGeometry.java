@@ -74,12 +74,7 @@ public final class EffectGeometry {
     public static boolean visible(Vec3 position, EffectProfile profile) {
         return profile.enabled()
                 && AdvancedRocketryConfig.advancedVfx()
-                && Minecraft.getInstance()
-                                .gameRenderer
-                                .getMainCamera()
-                                .position()
-                                .distanceToSqr(position)
-                        < 96 * 96;
+                && Minecraft.getInstance().gameRenderer.mainCamera().position().distanceToSqr(position) < 96 * 96;
     }
 
     public static void ring(

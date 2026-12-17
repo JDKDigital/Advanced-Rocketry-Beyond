@@ -45,11 +45,12 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
     }
 
     @Override
-    public boolean shouldRender(RocketEntity rocket, Frustum frustum, double x, double y, double z) {
-        if (super.shouldRender(rocket, frustum, x, y, z)) return true;
+    public boolean shouldRender(
+            RocketEntity rocket, Frustum frustum, double x, double y, double z, float partialTicks) {
+        if (super.shouldRender(rocket, frustum, x, y, z, partialTicks)) return true;
         return rocket.enginesActive()
                 && rocket.shouldRender(x, y, z)
-                && frustum.isVisible(getBoundingBoxForCulling(rocket)
+                && frustum.isVisible(getBoundingBoxForCulling(rocket, partialTicks)
                         .expandTowards(0, -10, 0)
                         .inflate(2.5));
     }
@@ -69,8 +70,8 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
         var structure = state.structure;
         pose.pushPose();
         if (state.tipped) {
-            pose.mulPose(Axis.YP.rotationDegrees(-state.yaw));
-            pose.mulPose(Axis.XP.rotationDegrees(90));
+            pose.rotate(Axis.YP.rotationDegrees(-state.yaw));
+            pose.rotate(Axis.XP.rotationDegrees(90));
         }
         pose.translate(-structure.width / 2d, 0, -structure.depth / 2d);
         for (var cell : structure.cells) {

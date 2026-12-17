@@ -64,7 +64,7 @@ public final class RocketExhaust {
                         for (int i = 0; i < 2; i++) {
                             if (compatible) RocketCompatibilityGeometry.plume(local, vertices, profile.argb(1), time);
                             else RocketSmoke.plumeQuad(local, vertices, 2.5f, 0, -10, color, plumeColor);
-                            local.mulPose(Axis.YP.rotationDegrees(90));
+                            local.rotate(Axis.YP.rotationDegrees(90));
                         }
                         local.popPose();
                     }

@@ -14,7 +14,9 @@ public final class WarpRingShader {
     private static final int SEGMENTS = 24;
     private static final RenderType HALO = RenderType.create(
             "adv_rocketry_warp_ring",
-            RenderSetup.builder(EffectPipelines.WARP_RING).createRenderSetup());
+            RenderSetup.builder(EffectPipelines.WARP_RING)
+                    .setOitPipelines(EffectPipelines.OIT_WARP_RING)
+                    .createRenderSetup());
 
     private WarpRingShader() {}
 

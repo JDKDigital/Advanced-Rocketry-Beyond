@@ -1,14 +1,15 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 layout(std140) uniform GalaxyData {
     vec4 GalaxyCenter;
     vec4 GalaxyStrength;
 };
 
-in vec3 direction;
-out vec4 fragColor;
+layout(location = 0) in vec3 direction;
+layout(location = 0) out vec4 fragColor;
 float hash(vec3 p) { p=fract(p*.3183099+vec3(.13,.71,.37)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float noise(vec3 p) {
     vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);

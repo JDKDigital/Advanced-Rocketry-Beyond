@@ -4,6 +4,7 @@
 package advRocketry.space.client;
 
 import advRocketry.Main;
+import advRocketry.client.effects.EffectDraw;
 import advRocketry.client.effects.EffectPipelines;
 import advRocketry.client.effects.ShaderCompatibility;
 import advRocketry.orbit.Station;
@@ -14,14 +15,12 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.space.Star;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -85,16 +84,16 @@ public final class PlanetSky {
                 * (PlanetEffects.visor("night_vision_upgrade") ? 1 : Math.clamp(visual, .05, 1.5)));
         float density = AtmosphereVisuals.densityAtHeight(
                 planet.atmosphere,
-                Minecraft.getInstance().gameRenderer.getMainCamera().position().y);
+                Minecraft.getInstance().gameRenderer.mainCamera().position().y);
         float atmosphere = Math.clamp(density, 0, 1);
         Vec3 color = SkyDraw.rgb(planet.skyColor);
         if (!planet.colorOverride) {
-            int sky = Minecraft.getInstance()
+            var sky = Minecraft.getInstance()
                     .gameRenderer
-                    .getMainCamera()
+                    .mainCamera()
                     .attributeProbe()
                     .getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
-            color = color.multiply((sky >> 16 & 255) / 255d, (sky >> 8 & 255) / 255d, (sky & 255) / 255d);
+            color = color.multiply(sky.x(), sky.y(), sky.z());
         }
         double illumination = illumination(planet, dayAngle, ticks);
         if (planet.id != GalaxyData.EARTH_ID) color = color.scale(illumination);
@@ -105,7 +104,7 @@ public final class PlanetSky {
                 : new Vec3(Math.pow(color.x, thickness), Math.pow(color.y, thickness), Math.pow(color.z, thickness))
                         .scale(atmosphere);
         SkyDraw.reset();
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         var state = PlanetSkyState.resolve(
                         planet,
                         camera.y,
@@ -114,7 +113,7 @@ public final class PlanetSky {
                         level.getThunderLevel(partialTick),
                         level.getBiome(Minecraft.getInstance()
                                         .gameRenderer
-                                        .getMainCamera()
+                                        .mainCamera()
                                         .blockPosition())
                                 .value()
                                 .getBaseTemperature())
@@ -148,8 +147,8 @@ public final class PlanetSky {
         }
         PoseStack pose = new PoseStack();
         pose.mulPose(skyView);
-        pose.mulPose(Axis.YP.rotationDegrees(-90));
-        pose.mulPose(Axis.XP.rotationDegrees(dayAngle * 360));
+        pose.rotate(Axis.YP.rotationDegrees(-90));
+        pose.rotate(Axis.XP.rotationDegrees(dayAngle * 360));
         float bodyScale = 100f / Math.max(1, distance);
         drawStar(
                 pose,
@@ -162,9 +161,9 @@ public final class PlanetSky {
             pose.pushPose();
             float phase = 360f / star.companions().size();
             for (Star.Companion companion : star.companions()) {
-                pose.mulPose(Axis.YP.rotationDegrees(phase));
+                pose.rotate(Axis.YP.rotationDegrees(phase));
                 pose.pushPose();
-                pose.mulPose(Axis.XP.rotationDegrees(companion.separation() * bodyScale));
+                pose.rotate(Axis.XP.rotationDegrees(companion.separation() * bodyScale));
                 drawStar(pose, companion.temperature(), companion.size(), companion.blackHole(), bodyScale, ticks);
                 pose.popPose();
             }
@@ -173,7 +172,7 @@ public final class PlanetSky {
         SkyDraw.reset();
         if (orbiting != null) {
             pose.pushPose();
-            pose.mulPose(Axis.XP.rotationDegrees(180));
+            pose.rotate(Axis.XP.rotationDegrees(180));
             float altitude = station.altitude;
             drawPlanet(pose, orbiting, apparentSize(orbiting, altitude), new Vector3f(0, 0, 1), 1, null);
             pose.popPose();
@@ -183,7 +182,7 @@ public final class PlanetSky {
                 double angle = planet.orbitalAngle(ticks, star, parent);
                 pose.pushPose();
                 var orbit = Axis.ZP.rotationDegrees((float) planet.orbitalPhi).rotateX((float) (Math.PI + angle));
-                pose.mulPose(orbit);
+                pose.rotate(orbit);
                 drawPlanet(
                         pose,
                         parent,
@@ -199,7 +198,7 @@ public final class PlanetSky {
             double angle = moon.orbitalAngle(ticks, star, planet);
             pose.pushPose();
             var orbit = Axis.ZP.rotationDegrees((float) moon.orbitalPhi).rotateX((float) angle);
-            pose.mulPose(orbit);
+            pose.rotate(orbit);
             drawPlanet(
                     pose,
                     moon,
@@ -211,7 +210,7 @@ public final class PlanetSky {
         }
         if (planet.rings) {
             pose.pushPose();
-            pose.mulPose(Axis.XP.rotationDegrees(70));
+            pose.rotate(Axis.XP.rotationDegrees(70));
             tint(planet.ringColor, .5f);
             quad(pose.last().pose(), RINGS, 150);
             pose.popPose();
@@ -224,7 +223,7 @@ public final class PlanetSky {
     static float dayAngle(ClientLevel level, float partialTick) {
         float degrees = Minecraft.getInstance()
                 .gameRenderer
-                .getMainCamera()
+                .mainCamera()
                 .attributeProbe()
                 .getValue(EnvironmentAttributes.SUN_ANGLE, partialTick);
         float turns = degrees / 360f;
@@ -276,9 +275,9 @@ public final class PlanetSky {
         if (star != null && !star.companions().isEmpty()) {
             float phase = 360f / star.companions().size();
             for (Star.Companion companion : star.companions()) {
-                pose.mulPose(Axis.YP.rotationDegrees(phase));
+                pose.rotate(Axis.YP.rotationDegrees(phase));
                 pose.pushPose();
-                pose.mulPose(Axis.XP.rotationDegrees(companion.separation() * scale));
+                pose.rotate(Axis.XP.rotationDegrees(companion.separation() * scale));
                 drawStar(pose, companion.temperature(), companion.size(), companion.blackHole(), scale, ticks);
                 pose.popPose();
             }
@@ -322,8 +321,7 @@ public final class PlanetSky {
     private static void drawWarp(Matrix4f view, Station station, double ticks) {
         double progress = station.warpProgress(ticks);
         float intensity = (float) Math.clamp(Math.min(progress, 1 - progress) * 10, .25, 1);
-        BufferBuilder buffer =
-                Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = EffectDraw.begin(DefaultVertexFormat.POSITION_COLOR);
         for (int index = 0; index < WARP_STREAKS; index++) {
             float angle = hash(index, 1) * Mth.TWO_PI;
             float radius = 6 + hash(index, 2) * 40;
@@ -350,7 +348,7 @@ public final class PlanetSky {
     private static PoseStack facing(Matrix4f view, Quaternionf orientation) {
         PoseStack pose = new PoseStack();
         pose.mulPose(view);
-        pose.mulPose(orientation);
+        pose.rotate(orientation);
         return pose;
     }
 
@@ -428,15 +426,15 @@ public final class PlanetSky {
         }
         pose.pushPose();
         pose.translate(0, 100, 0);
-        pose.mulPose(Axis.YP.rotationDegrees((float) (-time * 5 % 360)));
+        pose.rotate(Axis.YP.rotationDegrees((float) (-time * 5 % 360)));
         SkyDraw.color(1, .5f, .4f, 1);
         quad(pose.last().pose(), BLACK_HOLE, size * 2.5f * bodyScale, 0);
         pose.popPose();
         for (int layer = 0; layer < 3; layer++) {
             pose.pushPose();
             pose.translate(0, 100, 0);
-            pose.mulPose(Axis.XP.rotationDegrees(80));
-            pose.mulPose(Axis.YP.rotationDegrees((float) (time / (2 + layer) % 360)));
+            pose.rotate(Axis.XP.rotationDegrees(80));
+            pose.rotate(Axis.YP.rotationDegrees((float) (time / (2 + layer) % 360)));
             SkyDraw.color(1, .5f + layer * .15f, .4f + layer * .2f, 1);
             quad(pose.last().pose(), ACCRETION_DISK, size * (20 - layer * 6.25f) * bodyScale, 0);
             pose.popPose();
@@ -456,8 +454,7 @@ public final class PlanetSky {
     }
 
     private static MeshData quadMesh(Matrix4f matrix, float size, float height) {
-        BufferBuilder buffer =
-                Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder buffer = EffectDraw.begin(DefaultVertexFormat.POSITION_TEX_COLOR);
         buffer.addVertex(matrix, -size, height, -size).setUv(0, 0).setColor(255, 255, 255, 255);
         buffer.addVertex(matrix, size, height, -size).setUv(1, 0).setColor(255, 255, 255, 255);
         buffer.addVertex(matrix, size, height, size).setUv(1, 1).setColor(255, 255, 255, 255);

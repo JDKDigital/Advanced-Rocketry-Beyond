@@ -10,7 +10,9 @@ import net.minecraft.resources.Identifier;
 public final class HologramShader {
     private static final RenderType SURFACE = RenderType.create(
             "adv_rocketry_hologram",
-            RenderSetup.builder(EffectPipelines.HOLOGRAM).createRenderSetup());
+            RenderSetup.builder(EffectPipelines.HOLOGRAM)
+                    .setOitPipelines(EffectPipelines.OIT_HOLOGRAM)
+                    .createRenderSetup());
 
     private HologramShader() {}
 

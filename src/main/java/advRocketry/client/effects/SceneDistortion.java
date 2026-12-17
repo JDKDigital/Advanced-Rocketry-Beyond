@@ -4,7 +4,7 @@ import advRocketry.AdvancedRocketryConfig;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -68,7 +68,7 @@ public final class SceneDistortion {
         idleFrames = 0;
         var client = Minecraft.getInstance();
         if (client.level == null) return;
-        RenderTarget target = client.getMainRenderTarget();
+        RenderTarget target = client.gameRenderer.mainRenderTarget();
         var camera = event.getLevelRenderState().cameraRenderState;
         Vec3 cameraPosition = camera.pos;
         pending.sort(Comparator.comparingDouble(source -> source.center.distanceToSqr(cameraPosition)));
@@ -79,7 +79,12 @@ public final class SceneDistortion {
         heat.clear();
         if (target.width <= 0 || target.height <= 0) return;
         if (scene == null)
-            scene = new TextureTarget("adv_rocketry scene distortion", target.width, target.height, true);
+            scene = new TextureTarget(
+                    "adv_rocketry scene distortion",
+                    target.width,
+                    target.height,
+                    target.getColorTexture().getFormat(),
+                    target.getDepthTexture().getFormat());
         else if (scene.width != target.width || scene.height != target.height)
             scene.resize(target.width, target.height);
         var encoder = RenderSystem.getDevice().createCommandEncoder();
@@ -145,7 +150,7 @@ public final class SceneDistortion {
     }
 
     private static float depth(float ndc) {
-        return RenderSystem.getDevice().isZZeroToOne() ? ndc : ndc * .5f + .5f;
+        return RenderSystem.getDevice().getDeviceInfo().isZZeroToOne() ? ndc : ndc * .5f + .5f;
     }
 
     private static Vector4f projectHeat(Vec3 point, float radius, Vec3 camera, Matrix4fc view, Matrix4fc projection) {

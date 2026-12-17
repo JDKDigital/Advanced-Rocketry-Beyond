@@ -1,19 +1,20 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
-#moj_import <minecraft:projection.glsl>
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
 
 layout(std140) uniform StarData {
     vec4 StarParams;
 };
 
-in vec3 Position;
-in vec2 UV0;
-in vec4 Color;
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec2 UV0;
+layout(location = 2) in vec4 Color;
 
-out vec2 uv;
-out vec4 tint;
-out float phase;
+layout(location = 0) out vec2 uv;
+layout(location = 1) out vec4 tint;
+layout(location = 2) out float phase;
 
 void main() {
     float Time = StarParams.x;

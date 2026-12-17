@@ -1,15 +1,16 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 layout(std140) uniform StarData {
     vec4 StarParams;
 };
 
-in vec2 uv;
-in vec4 tint;
-in float phase;
-out vec4 fragColor;
+layout(location = 0) in vec2 uv;
+layout(location = 1) in vec4 tint;
+layout(location = 2) in float phase;
+layout(location = 0) out vec4 fragColor;
 void main() {
     float Time = StarParams.x;
     float Twinkle = StarParams.y;

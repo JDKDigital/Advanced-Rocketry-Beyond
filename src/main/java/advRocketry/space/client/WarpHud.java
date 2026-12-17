@@ -36,7 +36,7 @@ public final class WarpHud {
     private static Station transitStation() {
         var client = Minecraft.getInstance();
         var player = client.player;
-        if (player == null || client.level == null || client.options.hideGui) return null;
+        if (player == null || client.level == null || client.gui.hud.isHidden()) return null;
         Planet here = GalaxySync.clientPlanet(client.level.dimension().identifier());
         if (here == null || here.id != GalaxyData.SPACE_ID) return null;
         Station station = GalaxySync.clientStationAt(player.blockPosition());
