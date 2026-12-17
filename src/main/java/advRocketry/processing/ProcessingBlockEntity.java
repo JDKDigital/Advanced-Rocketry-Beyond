@@ -8,12 +8,17 @@ import advRocketry.DataMaps;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -32,8 +37,11 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.slf4j.Logger;
 
 public final class ProcessingBlockEntity extends MultiblockMachine implements MenuProvider {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private ArmorSealingRecipe activeSealing;
     private ItemStack sealingInput = ItemStack.EMPTY;
     private ResourceLocation recipeId;
@@ -403,6 +411,18 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         tag.putBoolean("processing_running", running);
     }
 
+    private <T> Optional<T> saved(CompoundTag tag, String key, Codec<T> codec, DynamicOps<Tag> ops) {
+        Tag saved = tag.get(key);
+        if (saved == null) return Optional.empty();
+        var parsed = codec.parse(ops, saved);
+        parsed.ifError(problem -> LOGGER.warn(
+                "Machine at {} could not read its saved {} and will start the batch again: {}",
+                worldPosition,
+                key,
+                problem.message()));
+        return parsed.result();
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
@@ -410,21 +430,21 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
                 ? ResourceLocation.tryParse(tag.getString("processing_recipe"))
                 : null;
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        dynamicRecipe = tag.contains("dynamic_processing_recipe")
-                ? ProcessingRecipe.CODEC
-                        .parse(ops, tag.get("dynamic_processing_recipe"))
-                        .result()
-                        .orElse(null)
-                : null;
+        var savedRecipe = saved(tag, "dynamic_processing_recipe", ProcessingRecipe.CODEC, ops);
+        var savedOutputs = saved(tag, "processing_outputs", ProcessingRecipe.Rolled.CODEC, ops);
+        dynamicRecipe = savedRecipe.orElse(null);
         progress = Math.max(0, tag.getInt("processing_progress"));
         duration = Math.max(1, tag.getInt("processing_duration"));
         running = tag.getBoolean("processing_running");
-        pendingOutputs = tag.contains("processing_outputs")
-                ? ProcessingRecipe.Rolled.CODEC
-                        .parse(ops, tag.get("processing_outputs"))
-                        .result()
-                        .orElse(ProcessingRecipe.Rolled.EMPTY)
-                : ProcessingRecipe.Rolled.EMPTY;
+        pendingOutputs = savedOutputs.orElse(ProcessingRecipe.Rolled.EMPTY);
+        if (tag.contains("dynamic_processing_recipe") && savedRecipe.isEmpty()
+                || tag.contains("processing_outputs") && savedOutputs.isEmpty()) {
+            recipeId = null;
+            dynamicRecipe = null;
+            pendingOutputs = ProcessingRecipe.Rolled.EMPTY;
+            progress = 0;
+            running = false;
+        }
         syncedInput = ItemStack.parseOptional(registries, tag.getCompound("display_input"));
         syncedOutput = ItemStack.parseOptional(registries, tag.getCompound("display_output"));
     }

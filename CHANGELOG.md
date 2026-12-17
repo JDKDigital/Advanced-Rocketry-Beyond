@@ -3,7 +3,8 @@
 ## 1.2.1
 
 - The Fuel Tank has the same plated look as the Nuclear Fuel Tank.
-- New art for the Data Bus and Centrifuge Casing in the plated style of the hatches. The Data Bus shows its screen on the four sides, with plating on top and bottom.
+- New art for the Data Bus and Centrifuge Casing in the plated style of the hatches. Thanks xMausie!
+- A machine that can no longer read its saved batch, for example after a mod whose material it was processing is removed, starts the batch again instead of passing its progress to the next recipe. The problem is written to the log.
 
 ## 1.2.0
 
