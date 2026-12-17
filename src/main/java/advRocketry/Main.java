@@ -64,7 +64,7 @@ public final class Main {
     public static final String MODID = "adv_rocketry";
 
     public Main(IEventBus bus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.SERVER, AdvancedRocketryConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SYNCED, AdvancedRocketryConfig.SPEC);
         bus.addListener(MachineChunkLoading::register);
         bus.addListener(RocketEntity::registerChunkTickets);
         bus.addListener(ElevatorCapsule::registerChunkTickets);

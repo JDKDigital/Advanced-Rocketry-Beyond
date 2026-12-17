@@ -9,7 +9,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DataPackRegistryEvent;
+import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
 
 public final class DataRegistries {
     public static final ResourceKey<Registry<AsteroidCatalog.Definition>> ASTEROID = key("asteroid");
@@ -28,11 +28,11 @@ public final class DataRegistries {
         bus.addListener(DataRegistries::registries);
     }
 
-    private static void registries(DataPackRegistryEvent.NewRegistry event) {
-        event.dataPackRegistry(ASTEROID, AsteroidCatalog.Definition.CODEC, AsteroidCatalog.Definition.CODEC);
-        event.dataPackRegistry(STAR, StarDefinition.CODEC);
-        event.dataPackRegistry(PLANET, PlanetDefinition.CODEC);
-        event.dataPackRegistry(ORE_PROFILE, PlanetOres.Profile.CODEC);
-        event.dataPackRegistry(MULTIBLOCK, Multiblock.CODEC, Multiblock.CODEC);
+    private static void registries(NewDatapackRegistryEvent event) {
+        event.worldRegistry(ASTEROID, AsteroidCatalog.Definition.CODEC, AsteroidCatalog.Definition.CODEC);
+        event.worldRegistry(STAR, StarDefinition.CODEC);
+        event.worldRegistry(PLANET, PlanetDefinition.CODEC);
+        event.worldRegistry(ORE_PROFILE, PlanetOres.Profile.CODEC);
+        event.worldRegistry(MULTIBLOCK, Multiblock.CODEC, Multiblock.CODEC);
     }
 }

@@ -1,7 +1,7 @@
 package advRocketry.util;
 
+import advRocketry.util.handler.EnergyStorage;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.energy.EnergyStorage;
 
 public class MachineEnergy extends EnergyStorage {
     private final Runnable changed;
