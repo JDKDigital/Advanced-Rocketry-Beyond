@@ -101,6 +101,7 @@ public final class StationAssembly {
             builder.status = Texts.translate("status.adv_rocketry.station_assembly.station_packed", id);
         } catch (IllegalArgumentException exception) {
             builder.status = AssemblyFailure.describe(exception);
+            player.sendSystemMessage(builder.status);
         }
         builder.setChanged();
         level.sendBlockUpdated(builder.getBlockPos(), builder.getBlockState(), builder.getBlockState(), 3);

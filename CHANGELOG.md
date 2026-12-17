@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- The Station Builder explains in chat why it could not pack a station module.
+
 ## 1.2.1
 
 - The Fuel Tank has the same plated look as the Nuclear Fuel Tank.
