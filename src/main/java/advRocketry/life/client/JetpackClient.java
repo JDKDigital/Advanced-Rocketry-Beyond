@@ -14,12 +14,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.lwjgl.glfw.GLFW;
 
 /** Sends held jump input only while a jetpack-equipped chest suit is worn. */
 public final class JetpackClient {
     private static final KeyMapping TOGGLE = new KeyMapping(
-            "key.adv_rocketry.toggle_jetpack", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, ModKeyCategory.MAIN);
+            "key.adv_rocketry.toggle_jetpack", InputConstants.Type.KEYBOARD, InputConstants.KEY_X, ModKeyCategory.MAIN);
 
     private JetpackClient() {}
 

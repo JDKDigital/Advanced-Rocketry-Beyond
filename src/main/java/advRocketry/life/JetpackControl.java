@@ -66,7 +66,7 @@ public record JetpackControl() implements CustomPacketPayload {
                 Math.min(0.6, velocity.y + .1 * AdvancedRocketryConfig.jetpackThrust()),
                 velocity.z * speed);
         player.fallDistance = 0;
-        player.hurtMarked = true;
+        player.syncVelocity = true;
         return true;
     }
 
@@ -85,7 +85,7 @@ public record JetpackControl() implements CustomPacketPayload {
         Vec3 velocity = player.getDeltaMovement();
         player.setDeltaMovement(velocity.x, -0.1, velocity.z);
         player.fallDistance = 0;
-        player.hurtMarked = true;
+        player.syncVelocity = true;
         return true;
     }
 

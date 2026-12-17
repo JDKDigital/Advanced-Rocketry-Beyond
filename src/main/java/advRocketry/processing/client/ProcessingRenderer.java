@@ -16,7 +16,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -30,6 +29,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -111,12 +111,12 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
         state.item.clear();
         if (!state.formed || level == null) return;
         state.frontLight =
-                LevelRenderer.getLightCoords(level, tile.getBlockPos().relative(state.facing));
+                LightCoordsUtil.getLightCoords(level, tile.getBlockPos().relative(state.facing));
         MachineType machine = state.machine;
         if (machine == MachineType.PRECISION_LASER_ETCHER) state.slabs = FormedMaterialRenderer.slabs(tile.structure());
         if (machine == MachineType.ELECTRIC_ARC_FURNACE)
             state.arcLight =
-                    LevelRenderer.getLightCoords(level, tile.getBlockPos().above(5));
+                    LightCoordsUtil.getLightCoords(level, tile.getBlockPos().above(5));
         ItemStack stack = ItemStack.EMPTY;
         switch (machine) {
             case LATHE -> state.rodColor = ProcessingClient.partColor(tile.displayedOutput()) | 0xff000000;
@@ -181,7 +181,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
         } else {
             angle = (facing.getStepX() == 1 ? 180 : 0) + facing.getStepZ() * 90;
         }
-        pose.mulPose(Axis.YP.rotationDegrees(angle));
+        pose.rotate(Axis.YP.rotationDegrees(angle));
         switch (machine) {
             case LATHE -> pose.translate(-0.5, -1, -2.5);
             case ROLLING_MACHINE, CRYSTALLIZER -> pose.translate(-0.5, 0, -1.5);
@@ -201,13 +201,13 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
                 pose.popPose();
                 pose.pushPose();
                 pose.translate(0.375, 0.9375, 0);
-                if (running) pose.mulPose(Axis.ZP.rotationDegrees(progress * 1500));
+                if (running) pose.rotate(Axis.ZP.rotationDegrees(progress * 1500));
                 model.submitPart(collector, type, pose, "Shaft", light, overlay);
                 pose.popPose();
                 if (running) {
                     pose.pushPose();
                     pose.translate(.375, 1.1875, 0);
-                    pose.mulPose(Axis.ZP.rotationDegrees(progress * 1500));
+                    pose.rotate(Axis.ZP.rotationDegrees(progress * 1500));
                     model.submitPart(collector, type, pose, "Rod", light, overlay, state.rodColor | 0xff000000);
                     pose.popPose();
                 }
@@ -221,7 +221,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
             case CENTRIFUGE -> {
                 model.submitPart(collector, type, pose, "Hull", light, overlay);
                 pose.pushPose();
-                if (running) pose.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.partialTick) * -100));
+                if (running) pose.rotate(Axis.YP.rotationDegrees((state.gameTime + state.partialTick) * -100));
                 model.submitPart(collector, type, pose, "Cylinder", light, overlay);
                 pose.popPose();
             }
@@ -241,7 +241,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
                         if (stage < 2 && step > 2 && step < 4) pose.translate(0, -.25 * (1 - Math.abs(step - 3)), 0);
                         if (stage == 2 && step > 1 && step < 3) {
                             pose.translate(1.55, 1.47, 0);
-                            pose.mulPose(Axis.ZP.rotationDegrees(90 * (1 - Math.abs(step - 2))));
+                            pose.rotate(Axis.ZP.rotationDegrees(90 * (1 - Math.abs(step - 2))));
                             pose.translate(-1.55, -1.47, 0);
                         }
                     }
@@ -294,7 +294,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
                 pose.pushPose();
                 if (running) {
                     pose.translate(1, 1, 1.5);
-                    pose.mulPose(Axis.XP.rotationDegrees(-6 * (state.progressTicks + state.partialTick)));
+                    pose.rotate(Axis.XP.rotationDegrees(-6 * (state.progressTicks + state.partialTick)));
                     pose.translate(-1, -1, -1.5);
                 }
                 model.submitPart(collector, type, pose, "Saw", light, overlay);
@@ -308,7 +308,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
                     for (double z : new double[] {.7, 1.5, 2.3}) {
                         pose.pushPose();
                         pose.translate(1, 1.2, z);
-                        pose.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.partialTick) % 360));
+                        pose.rotate(Axis.YP.rotationDegrees((state.gameTime + state.partialTick) % 360));
                         pose.scale(progress, progress, progress);
                         item(state, pose, collector, light, overlay);
                         pose.popPose();
@@ -363,7 +363,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
                 };
         pose.pushPose();
         pose.translate(.5, 0, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(angle));
+        pose.rotate(Axis.YP.rotationDegrees(angle));
         pose.translate(0, 1.5, 2);
         pose.scale(1.008f, 1.008f, 1.008f);
         pose.translate(0, -1.5, -2);
@@ -401,7 +401,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
             int overlay) {
         pose.pushPose();
         pose.translate(x, y, z);
-        pose.mulPose(Axis.XP.rotationDegrees(90));
+        pose.rotate(Axis.XP.rotationDegrees(90));
         item(state, pose, collector, light, overlay);
         pose.popPose();
     }
@@ -425,7 +425,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
             int overlay) {
         pose.pushPose();
         pose.translate(x, y, 0);
-        pose.mulPose(Axis.ZP.rotationDegrees(angle));
+        pose.rotate(Axis.ZP.rotationDegrees(angle));
         model.submitPart(collector, type, pose, group, light, overlay);
         pose.popPose();
     }

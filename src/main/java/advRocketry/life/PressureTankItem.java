@@ -6,13 +6,14 @@ package advRocketry.life;
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.ModComponents;
 import advRocketry.util.Texts;
+import advRocketry.util.handler.FluidItemHandler;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.transfer.fluid.ItemAccessFluidHandler;
 
 /** Original 1,000 / 2,000 / 4,000 / 8,000 mB tank tiers before the server multiplier. */
 public final class PressureTankItem extends Item {
@@ -27,8 +28,9 @@ public final class PressureTankItem extends Item {
         return Math.max(0, (int) Math.round(capacity * AdvancedRocketryConfig.suitTankCapacityMultiplier()));
     }
 
-    public FluidHandlerItemStack handler(ItemStack stack) {
-        return new FluidHandlerItemStack(ModComponents.TANK_CONTENT, stack, capacity());
+    public FluidItemHandler handler(ItemStack stack) {
+        return FluidItemHandler.of(
+                stack, access -> new ItemAccessFluidHandler(access, ModComponents.TANK_CONTENT.get(), capacity()));
     }
 
     @Override

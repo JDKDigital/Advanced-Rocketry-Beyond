@@ -7,22 +7,33 @@ import advRocketry.util.ClientSync;
 import advRocketry.util.HandlerBridge;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.IEnergyStorage;
+import advRocketry.util.handler.ItemStackHandler;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.loot.NeoForgeLootContextParams;
 
 /** Solid-fuel generator with a 10,000 FE buffer. */
 public final class CoalGeneratorBlockEntity extends TagBlockEntity implements MenuProvider {
@@ -96,7 +107,7 @@ public final class CoalGeneratorBlockEntity extends TagBlockEntity implements Me
     }
 
     public boolean accepts(ItemStack stack) {
-        return level != null && !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING, level.fuelValues()) > 0;
+        return level != null && !stack.isEmpty() && stack.has(DataComponents.COOKING_FUEL);
     }
 
     @Override
@@ -106,6 +117,18 @@ public final class CoalGeneratorBlockEntity extends TagBlockEntity implements Me
         ItemStack stored = fuel.getStackInSlot(0).copy();
         fuel.setStackInSlot(0, ItemStack.EMPTY);
         Block.popResource(level, pos, stored);
+    }
+
+    private int burnDuration(ServerLevel level, ItemStack stack) {
+        var context = new LootContext.Builder(new LootParams.Builder(level)
+                        .withParameter(LootContextParams.BLOCK_STATE, getBlockState())
+                        .withParameter(LootContextParams.BLOCK_ENTITY, this)
+                        .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition))
+                        .withParameter(LootContextParams.CONTAINER, new SimpleContainer(stack.copy()))
+                        .withOptionalParameter(NeoForgeLootContextParams.QUERIED_STACK, stack)
+                        .create(LootContextParamSets.CONTAINER_PROCESS))
+                .create(Optional.empty());
+        return ResolvableInt.getFromItem(stack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
     }
 
     public int energyStored() {
@@ -133,7 +156,7 @@ public final class CoalGeneratorBlockEntity extends TagBlockEntity implements Me
                 && energy <= 10000 - FE_PER_TICK
                 && !fuel.getStackInSlot(0).isEmpty()) {
             ItemStack stack = fuel.getStackInSlot(0);
-            int duration = stack.getBurnTime(RecipeType.SMELTING, level.fuelValues());
+            int duration = burnDuration((ServerLevel) level, stack);
             if (duration > 0) {
                 burnTime = duration;
                 ItemStackTemplate remainderTemplate = stack.getItem().getCraftingRemainder(stack);

@@ -10,6 +10,9 @@ import advRocketry.util.ClientSync;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidItemHandler;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -36,9 +39,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 public final class OxygenBlockEntity extends TagBlockEntity implements MenuProvider {
     public static final int TANK_CAPACITY = 16000;
@@ -82,7 +82,7 @@ public final class OxygenBlockEntity extends TagBlockEntity implements MenuProvi
 
     private boolean fillsFromTank(ItemStack armor) {
         if (armor.isEmpty() || !tank.getFluid().is(ProcessingFluids.OXYGEN)) return false;
-        var handler = FluidUtil.getFluidHandler(armor).orElse(null);
+        var handler = FluidItemHandler.of(armor);
         return handler != null && handler.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE) > 0;
     }
 
@@ -264,7 +264,7 @@ public final class OxygenBlockEntity extends TagBlockEntity implements MenuProvi
                     int moved = suit.transferOxygen(armor, tank.getFluid().copy(), true);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
                 } else if (!level.isClientSide() && fillsFromTank(armor)) {
-                    var handler = FluidUtil.getFluidHandler(armor).orElse(null);
+                    var handler = FluidItemHandler.of(armor);
                     int moved = handler.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
                     if (moved > 0) player.setItemSlot(EquipmentSlot.CHEST, handler.getContainer());

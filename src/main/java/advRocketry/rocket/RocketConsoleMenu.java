@@ -8,8 +8,10 @@ import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.orbit.StationLink;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.util.Buffers;
 import advRocketry.util.ModMenu;
 import advRocketry.util.SplitIntData;
+import advRocketry.util.handler.SlotItemHandler;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraft.world.phys.Vec3;
 
 /** Original assembled-rocket inventory, destination, landing-pad and disassembly controls. */
 public final class RocketConsoleMenu extends ModMenu {
@@ -100,7 +102,7 @@ public final class RocketConsoleMenu extends ModMenu {
             buffer.writeVarInt(Block.getId(opening.cell().state()));
             // Contents use native menu slot synchronization; this packet defines slot layout only.
         }
-        buffer.writeCollection(opening.pads(), (output, pad) -> {
+        Buffers.writeList(buffer, opening.pads(), (output, pad) -> {
             output.writeBlockPos(pad.position());
             output.writeUtf(pad.name(), 32);
             output.writeBoolean(pad.occupied());
@@ -115,7 +117,8 @@ public final class RocketConsoleMenu extends ModMenu {
                 ? new RocketStructure.Cell(
                         buffer.readBlockPos(), Block.stateById(buffer.readVarInt()), new CompoundTag())
                 : null;
-        var pads = buffer.readList(input -> new Pad(input.readBlockPos(), input.readUtf(32), input.readBoolean()));
+        var pads = Buffers.readList(
+                buffer, input -> new Pad(input.readBlockPos(), input.readUtf(32), input.readBoolean()));
         return new Opening(entityId, page, pages, cell, pads, buffer.readBoolean() ? buffer.readBlockPos() : null);
     }
 
@@ -149,7 +152,7 @@ public final class RocketConsoleMenu extends ModMenu {
             packed.unpackLoot(
                     serverLevel,
                     inventory.player,
-                    rocket.origin().offset(opening.cell().position()).getCenter());
+                    Vec3.atCenterOf(rocket.origin().offset(opening.cell().position())));
         machineSlots = packed == null ? 0 : packed.getSlots();
         for (int slot = 0; slot < machineSlots; slot++)
             addSlot(new SlotItemHandler(packed, slot, 16 + slot % 9 * 18, 68 + slot / 9 * 18) {

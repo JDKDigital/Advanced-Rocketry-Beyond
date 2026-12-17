@@ -5,6 +5,8 @@ package advRocketry.transport;
 
 import advRocketry.util.ModMenu;
 import advRocketry.util.SplitIntData;
+import advRocketry.util.handler.ItemStackHandler;
+import advRocketry.util.handler.SlotItemHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -21,8 +23,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class TransportMenu extends ModMenu {
     public final TransportRegistry.Kind kind;

@@ -2,10 +2,10 @@ package advRocketry.rocket;
 
 import advRocketry.orbit.GasMission;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 final class RocketCargo {
     private RocketCargo() {}

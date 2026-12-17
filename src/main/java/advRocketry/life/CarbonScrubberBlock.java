@@ -7,6 +7,7 @@ import advRocketry.processing.ProcessingRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -66,7 +67,7 @@ public final class CarbonScrubberBlock extends Block implements EntityBlock {
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer && level.getBlockEntity(pos) instanceof CarbonScrubberBlockEntity scrubber) {
             ItemStack removed = scrubber.cartridge.extractItem(0, 1, false);
-            if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
+            if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false, Prediction.SERVER_ONLY);
         }
         return InteractionResult.SUCCESS;
     }

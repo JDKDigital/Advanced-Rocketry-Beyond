@@ -39,7 +39,7 @@ final class BlackHoleContainment {
         pose.translate(offset.x, offset.y, offset.z);
         int segments = EffectGeometry.segments(profile);
         Submit.draw(collector, pose, RenderTypes.entitySolid(WHITE), (local, core) -> core(local, core, segments));
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         Vec3 center = Vec3.atCenterOf(entity.getBlockPos()).add(offset);
         Submit.draw(
                 collector,

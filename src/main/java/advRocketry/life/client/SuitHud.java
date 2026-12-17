@@ -46,7 +46,7 @@ public final class SuitHud {
     private static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         var client = Minecraft.getInstance();
         var player = client.player;
-        if (player == null || client.level == null || client.options.hideGui || player.isSpectator()) return;
+        if (player == null || client.level == null || client.gui.hud.isHidden() || player.isSpectator()) return;
         Identifier dimension = client.level.dimension().identifier();
         FlightInstruments.render(graphics);
         ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);

@@ -10,6 +10,8 @@ import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.LegacyStacks;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
@@ -35,9 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import org.slf4j.Logger;
 
 public final class ProcessingBlockEntity extends MultiblockMachine implements MenuProvider {

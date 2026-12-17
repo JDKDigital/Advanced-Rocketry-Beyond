@@ -4,6 +4,7 @@
 package advRocketry.orbit;
 
 import advRocketry.Main;
+import advRocketry.util.Buffers;
 import advRocketry.util.Texts;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -35,9 +36,11 @@ public final class BeaconFinderItem extends Item {
         public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = StreamCodec.of(
                 (buffer, payload) -> {
                     buffer.writeIdentifier(payload.dimension());
-                    buffer.writeCollection(payload.positions(), (output, position) -> output.writeBlockPos(position));
+                    Buffers.writeList(
+                            buffer, payload.positions(), (output, position) -> output.writeBlockPos(position));
                 },
-                buffer -> new Payload(buffer.readIdentifier(), buffer.readList(input -> input.readBlockPos())));
+                buffer ->
+                        new Payload(buffer.readIdentifier(), Buffers.readList(buffer, input -> input.readBlockPos())));
 
         @Override
         public Type<Payload> type() {

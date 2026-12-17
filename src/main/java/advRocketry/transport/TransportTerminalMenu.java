@@ -2,6 +2,8 @@ package advRocketry.transport;
 
 import advRocketry.util.ModMenu;
 import advRocketry.util.SplitIntData;
+import advRocketry.util.handler.ItemStackHandler;
+import advRocketry.util.handler.SlotItemHandler;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -12,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -22,8 +25,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 
 /** A terminal owns only its crafting grid; displayed stock is never an inventory. */
 public final class TransportTerminalMenu extends ModMenu {
@@ -254,7 +255,7 @@ public final class TransportTerminalMenu extends ModMenu {
                 if (extracted.isEmpty()) continue;
                 if (!ItemStack.isSameItemSameComponents(extracted, wanted)) {
                     // A changing handler returned another resource; preserve it for the player.
-                    if (!owner.getInventory().add(extracted)) owner.drop(extracted, false);
+                    if (!owner.getInventory().add(extracted)) owner.drop(extracted, false, Prediction.SERVER_ONLY);
                     continue;
                 }
                 if (collected.isEmpty()) collected = extracted;

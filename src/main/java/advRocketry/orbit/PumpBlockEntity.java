@@ -8,6 +8,8 @@ import advRocketry.util.HandlerBridge;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -21,9 +23,7 @@ import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 /** One-thousand-FE pump, sixteen-bucket buffer and bounded upward flood search. */
 public final class PumpBlockEntity extends TagBlockEntity {
@@ -66,8 +66,7 @@ public final class PumpBlockEntity extends TagBlockEntity {
         if (!(state.getBlock() instanceof BucketPickup pickup)) return;
         Fluid fluid = server.getFluidState(source).getType();
         if (tank.fill(new FluidStack(fluid, 1000), IFluidHandler.FluidAction.SIMULATE) < 1000) return;
-        FluidStack taken = FluidUtil.getFluidContained(pickup.pickupBlock(null, server, source, state))
-                .orElse(FluidStack.EMPTY);
+        FluidStack taken = FluidUtil.getFirstStackContained(pickup.pickupBlock(null, server, source, state));
         if (taken.isEmpty()) return;
         tank.fill(taken, IFluidHandler.FluidAction.EXECUTE);
         energy.consume(100, false);

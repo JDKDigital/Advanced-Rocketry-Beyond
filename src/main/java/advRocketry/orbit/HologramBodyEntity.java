@@ -39,7 +39,7 @@ public final class HologramBodyEntity extends Entity {
     public HologramBodyEntity(EntityType<? extends HologramBodyEntity> type, Level level) {
         super(type, level);
         noPhysics = true;
-        setInvulnerable(true);
+        setPermanentlyInvulnerable(true);
     }
 
     @Override

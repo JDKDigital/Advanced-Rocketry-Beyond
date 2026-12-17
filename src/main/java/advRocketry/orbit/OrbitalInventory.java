@@ -7,12 +7,12 @@ import advRocketry.ModComponents;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.rocket.RocketStructure;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.ComponentItemHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
-import net.neoforged.neoforge.items.ComponentItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Orbital inventories, including the builder's seven slots inside its satellite chassis. */
 public final class OrbitalInventory extends ItemStackHandler {

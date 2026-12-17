@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 public class PortBlock extends MachinePartBlock implements EntityBlock {
     private final MachinePorts.Kind kind;
@@ -65,7 +65,7 @@ public class PortBlock extends MachinePartBlock implements EntityBlock {
             InteractionHand hand,
             BlockHitResult hit) {
         if (kind == MachinePorts.Kind.FLUID_INPUT || kind == MachinePorts.Kind.FLUID_OUTPUT) {
-            if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
+            if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection(), null))
                 return InteractionResult.SUCCESS;
         }
         return InteractionResult.TRY_WITH_EMPTY_HAND;

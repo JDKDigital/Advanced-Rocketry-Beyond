@@ -80,9 +80,7 @@ public final class RocketInfrastructureLink {
         if (builderPos == null
                 || !(owner.getLevel() instanceof ServerLevel level)
                 || !(level.getBlockEntity(builderPos) instanceof RocketBlockEntity)) return null;
-        RocketEntity found = builderRockets(
-                        level, builderPos, owner.getBlockPos().getCenter())
-                .stream()
+        RocketEntity found = builderRockets(level, builderPos, Vec3.atCenterOf(owner.getBlockPos())).stream()
                 .findFirst()
                 .orElse(null);
         if (found != null) follow(found);

@@ -7,13 +7,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Joins the formed deck across recipe slabs, leaving trim around exposed edges and the console. */
@@ -61,7 +61,7 @@ public final class FormedDeckRenderer {
         }
         slabs.forEach((pos, halves) -> {
             BlockPos offset = pos.subtract(layout.controller());
-            DeckFace face = new DeckFace(quads, offset, LevelRenderer.getLightCoords(layout.level(), pos.above()));
+            DeckFace face = new DeckFace(quads, offset, LightCoordsUtil.getLightCoords(layout.level(), pos.above()));
             int above = slabs.getOrDefault(pos.above(), 0);
             int below = slabs.getOrDefault(pos.below(), 0);
             if (halves == LOWER || (above & LOWER) == 0) {

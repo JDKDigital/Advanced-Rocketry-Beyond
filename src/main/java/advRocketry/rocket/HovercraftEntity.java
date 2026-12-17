@@ -12,6 +12,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,6 @@ public final class HovercraftEntity extends Entity {
     private boolean ascending;
     private boolean descending;
     private long lastInputTick = Long.MIN_VALUE;
-    private final InterpolationHandler interpolation = new InterpolationHandler(this, 10);
 
     public HovercraftEntity(EntityType<? extends HovercraftEntity> type, Level level) {
         super(type, level);
@@ -60,16 +60,15 @@ public final class HovercraftEntity extends Entity {
     }
 
     @Override
-    public InterpolationHandler getInterpolation() {
-        return interpolation;
+    protected InterpolationHandler createInterpolationHandler() {
+        return LinearInterpolationHandler.create(this, 10);
     }
 
     private void tickLerp() {
         if (isLocalInstanceAuthoritative()) {
-            interpolation.cancel();
+            getInterpolation().cancel();
             syncPacketPositionCodec(getX(), getY(), getZ());
         }
-        interpolation.interpolate();
     }
 
     @Override

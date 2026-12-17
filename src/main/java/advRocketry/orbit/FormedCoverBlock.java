@@ -1,7 +1,6 @@
 package advRocketry.orbit;
 
 import advRocketry.multiblock.FormedMachineParts;
-import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -22,8 +21,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class FormedCoverBlock extends BaseEntityBlock {
-    public static final MapCodec<FormedCoverBlock> CODEC = simpleCodec(FormedCoverBlock::new);
-
     FormedCoverBlock(BlockBehaviour.Properties properties) {
         super(properties.strength(5, 6).noOcclusion().dynamicShape());
     }
@@ -48,11 +45,6 @@ public final class FormedCoverBlock extends BaseEntityBlock {
 
     private static BlockState original(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof FormedCoverBlockEntity cover ? cover.original() : null;
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override

@@ -12,6 +12,8 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.GasGiantGases;
 import advRocketry.space.Planet;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -19,8 +21,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** Original gas-giant mission timing and packed rocket tank filling. */
 public final class GasMission {

@@ -3,12 +3,12 @@
 
 package advRocketry.processing;
 
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.IItemHandler;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 
 /** Reserve output space in independent copies, across every hatch and every result. */
 public final class OutputSimulation {

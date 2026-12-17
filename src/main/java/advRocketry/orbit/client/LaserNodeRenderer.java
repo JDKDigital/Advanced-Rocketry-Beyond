@@ -40,7 +40,8 @@ public final class LaserNodeRenderer extends EntityRenderer<LaserNodeEntity, Las
     }
 
     @Override
-    public boolean shouldRender(LaserNodeEntity entity, Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(
+            LaserNodeEntity entity, Frustum frustum, double x, double y, double z, float partialTicks) {
         return Math.abs(entity.getX() - x) < 128
                 && Math.abs(entity.getZ() - z) < 128
                 && frustum.isVisible(new AABB(

@@ -1,6 +1,5 @@
 package advRocketry.life;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -20,7 +19,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AirlockDoorBlock extends DoorBlock implements EntityBlock {
-    public static final MapCodec<AirlockDoorBlock> CODEC = simpleCodec(AirlockDoorBlock::new);
     public static final BlockSetType TYPE = new BlockSetType(
             "adv_rocketry_airlock",
             false,
@@ -50,11 +48,6 @@ public class AirlockDoorBlock extends DoorBlock implements EntityBlock {
 
     public AirlockDoorBlock(Properties properties) {
         super(TYPE, properties);
-    }
-
-    @Override
-    public MapCodec<? extends DoorBlock> codec() {
-        return CODEC;
     }
 
     private static VoxelShape box(

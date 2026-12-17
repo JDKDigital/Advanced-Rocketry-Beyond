@@ -3,6 +3,7 @@
 
 package advRocketry.rocket;
 
+import advRocketry.util.handler.IItemHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 /** Original 5-bucket rocket fueling station, powered at 30 FE per operation. */
 public final class FuelingStationBlock extends RocketInfrastructureBlock {
@@ -51,7 +51,7 @@ public final class FuelingStationBlock extends RocketInfrastructureBlock {
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
-        return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())
+        return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection(), null)
                 ? InteractionResult.SUCCESS
                 : InteractionResult.TRY_WITH_EMPTY_HAND;
     }

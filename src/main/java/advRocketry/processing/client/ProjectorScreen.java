@@ -45,7 +45,7 @@ public final class ProjectorScreen extends Screen {
     public static void open(InteractionHand hand) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null)
-            minecraft.setScreen(
+            minecraft.gui.setScreen(
                     new ProjectorScreen(hand, HoloProjectorItem.machine(minecraft.player.getItemInHand(hand))));
     }
 

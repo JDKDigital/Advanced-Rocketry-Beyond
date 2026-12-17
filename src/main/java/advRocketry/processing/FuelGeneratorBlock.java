@@ -1,5 +1,7 @@
 package advRocketry.processing;
 
+import advRocketry.util.HandlerBridge;
+import advRocketry.util.handler.FluidItemHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 public final class FuelGeneratorBlock extends GeneratorBlock implements EntityBlock {
     public FuelGeneratorBlock(Properties properties) {
@@ -44,9 +46,9 @@ public final class FuelGeneratorBlock extends GeneratorBlock implements EntityBl
             InteractionHand hand,
             BlockHitResult hit) {
         if (player.isSpectator() || !player.mayBuild()) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (FluidUtil.getFluidHandler(stack).isPresent()) {
+        if (FluidItemHandler.of(stack) != null) {
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator)
-                FluidUtil.interactWithFluidHandler(player, hand, generator.tank);
+                FluidUtil.interactWithFluidHandler(player, hand, pos, HandlerBridge.fluid(generator.tank), null);
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.TRY_WITH_EMPTY_HAND;

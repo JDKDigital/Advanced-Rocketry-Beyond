@@ -8,6 +8,7 @@ import advRocketry.processing.PortBlockEntity;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.MachineChunkLoading;
 import advRocketry.util.TagBlockEntity;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -25,7 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Persistent original 100-unit typed buffers, connected through the native data-bus inventory. */
 public final class WirelessTransceiverBlockEntity extends TagBlockEntity {

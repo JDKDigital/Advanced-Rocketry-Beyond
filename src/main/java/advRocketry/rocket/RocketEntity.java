@@ -29,6 +29,10 @@ import advRocketry.util.ServerDrivenEntity;
 import advRocketry.util.TagIo;
 import advRocketry.util.Texts;
 import advRocketry.util.TicketedTransit;
+import advRocketry.util.handler.FluidItemHandler;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -69,10 +73,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 /** Persistent native rocket: carries the exact assembled blocks and their saved inventories. */
@@ -601,9 +602,14 @@ public final class RocketEntity extends ServerDrivenEntity {
             return InteractionResult.SUCCESS;
         }
         if (level().isClientSide()) {
-            if (FluidUtil.tryEmptyContainer(player.getItemInHand(hand), fluids, Integer.MAX_VALUE, player, false)
-                    .isSuccess()) return InteractionResult.SUCCESS;
-        } else if (FluidUtil.interactWithFluidHandler(player, hand, fluids)) return InteractionResult.SUCCESS;
+            var container = FluidItemHandler.of(player.getItemInHand(hand));
+            if (container != null) {
+                var offered = container.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
+                if (!offered.isEmpty() && fluids.fill(offered, IFluidHandler.FluidAction.SIMULATE) > 0)
+                    return InteractionResult.SUCCESS;
+            }
+        } else if (FluidUtil.interactWithFluidHandler(player, hand, null, HandlerBridge.fluid(fluids), null))
+            return InteractionResult.SUCCESS;
         if (!player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
         if (!level().isClientSide()) {
             if ((player.isShiftKeyDown() || structure.seats == 0)

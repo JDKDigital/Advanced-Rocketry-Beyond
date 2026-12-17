@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Forms the original emergency landing float when the entire footprint rests on lava. */
@@ -64,7 +66,8 @@ public final class LandingFloatLogic {
     }
 
     private static boolean supports(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).blocksMotion()
+        BlockState state = level.getBlockState(pos);
+        return state.isSolid() && !state.is(Blocks.COBWEB) && !state.is(Blocks.BAMBOO_SAPLING)
                 || !level.getFluidState(pos).isEmpty();
     }
 }

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -63,7 +64,7 @@ public final class BreakDebug {
                 + " mayBuild=" + player.mayBuild()
                 + " mayInteract=" + level.mayInteract(player, pos)
                 + " reach=" + player.isWithinBlockInteractionRange(pos, 1.0)
-                + " dist=" + String.format("%.2f", Math.sqrt(player.distanceToSqr(pos.getCenter())))
+                + " dist=" + String.format("%.2f", Math.sqrt(player.distanceToSqr(Vec3.atCenterOf(pos))))
                 + " onGround=" + player.onGround()
                 + " vehicle="
                 + (player.getVehicle() == null

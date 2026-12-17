@@ -3,12 +3,12 @@ package advRocketry.processing.client;
 import advRocketry.Main;
 import advRocketry.multiblock.PlacedMultiblock;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public final class FormedMaterialRenderer {
@@ -41,7 +41,7 @@ public final class FormedMaterialRenderer {
                 part,
                 yOffset,
                 yScale,
-                LevelRenderer.getLightCoords(entity.getLevel(), pos.above()));
+                LightCoordsUtil.getLightCoords(entity.getLevel(), pos.above()));
     }
 
     public static void submit(Trim trim, SubmitNodeCollector collector, PoseStack pose) {

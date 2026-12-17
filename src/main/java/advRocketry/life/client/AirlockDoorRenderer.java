@@ -100,7 +100,7 @@ public class AirlockDoorRenderer implements BlockEntityRenderer<AirlockDoorBlock
         if (!state.visible) return;
         poseStack.pushPose();
         poseStack.translate(0.5, 0, 0.5);
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        poseStack.rotate(Axis.YP.rotationDegrees(state.yaw));
         poseStack.translate(-0.5, 0, -0.5);
         poseStack.scale(1 / 16f, 1 / 16f, 1 / 16f);
         collector.submitCustomGeometry(

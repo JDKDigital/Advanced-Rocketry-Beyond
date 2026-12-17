@@ -11,7 +11,7 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 /** Runs before vanilla sneak-use bypasses block interaction and tries to empty the bucket. */
 public final class TransportInteraction {
@@ -61,11 +61,11 @@ public final class TransportInteraction {
                 || !(level.getBlockEntity(event.getPos()) instanceof TransportBlockEntity pipe)
                 || pipe.kind() != TransportRegistry.Kind.FLUID) return;
         boolean empty = stack.is(Items.BUCKET);
-        var fluid = FluidUtil.getFluidContained(stack);
+        var fluid = FluidUtil.getFirstStackContained(stack);
         if (!empty && (!(stack.getItem() instanceof BucketItem) || fluid.isEmpty())) return;
         if (!level.isClientSide()) {
             if (empty) TransportNetworks.voidFluid(pipe, player);
-            else TransportNetworks.lockFluid(pipe, fluid.orElseThrow(), player);
+            else TransportNetworks.lockFluid(pipe, fluid, player);
         }
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);

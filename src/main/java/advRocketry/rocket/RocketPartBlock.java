@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 /** Native rocket components with the original engine thrust and tank capacities. */
 public final class RocketPartBlock extends Block implements EntityBlock {
@@ -155,7 +155,7 @@ public final class RocketPartBlock extends Block implements EntityBlock {
             BlockHitResult hit) {
         if (kind == Kind.TANK
                 && AdvancedRocketryConfig.canBeFueledByHand()
-                && FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
+                && FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection(), null))
             return InteractionResult.SUCCESS;
         if (stack.getItem() instanceof BlockItem) return InteractionResult.PASS;
         return InteractionResult.TRY_WITH_EMPTY_HAND;

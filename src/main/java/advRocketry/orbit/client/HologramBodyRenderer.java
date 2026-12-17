@@ -58,7 +58,8 @@ public final class HologramBodyRenderer extends EntityRenderer<HologramBodyEntit
     }
 
     @Override
-    public boolean shouldRender(HologramBodyEntity entity, Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(
+            HologramBodyEntity entity, Frustum frustum, double x, double y, double z, float partialTicks) {
         return entity.distanceToSqr(x, y, z) < 96 * 96
                 && frustum.isVisible(entity.getBoundingBox().inflate(64));
     }
@@ -86,7 +87,7 @@ public final class HologramBodyRenderer extends EntityRenderer<HologramBodyEntit
         pose.pushPose();
         float diameter = state.radius * 2;
         pose.scale(diameter, diameter, diameter);
-        pose.mulPose(Axis.YP.rotationDegrees((float) state.spin * .3f));
+        pose.rotate(Axis.YP.rotationDegrees((float) state.spin * .3f));
         var surface = HologramShader.surface(TEXTURE);
         int color = EffectProfiles.get("hologram").argb(state.selected ? 1 : .75f);
         if (ShaderCompatibility.shaderPackActive()) {
@@ -119,8 +120,8 @@ public final class HologramBodyRenderer extends EntityRenderer<HologramBodyEntit
             }
             for (int longitude = 0; longitude < 6; longitude++) {
                 local.pushPose();
-                local.mulPose(Axis.YP.rotationDegrees(longitude * 30));
-                local.mulPose(Axis.XP.rotationDegrees(90));
+                local.rotate(Axis.YP.rotationDegrees(longitude * 30));
+                local.rotate(Axis.XP.rotationDegrees(90));
                 EffectGeometry.ring(local, vertices, .5, 0, .0025, color, segments);
                 local.popPose();
             }

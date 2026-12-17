@@ -97,7 +97,7 @@ public final class StructurePreview {
         Minecraft minecraft = Minecraft.getInstance();
         if (!inSelectedDimension(minecraft)
                 || minecraft.player == null
-                || minecraft.screen != null
+                || minecraft.gui.screen() != null
                 || !minecraft.player.isShiftKeyDown()
                 || !(minecraft.player.getMainHandItem().getItem() instanceof HoloProjectorItem)
                         && !(minecraft.player.getOffhandItem().getItem() instanceof HoloProjectorItem)
@@ -169,7 +169,8 @@ public final class StructurePreview {
                         for (int side = -1; side < 6; side++) {
                             Direction direction = side < 0 ? null : Direction.from3DDataValue(side);
                             for (BakedQuad quad : part.getQuads(direction)) {
-                                float shade = quad.materialInfo().shade() ? shade(quad.direction()) : 1;
+                                Direction shadeFace = quad.materialInfo().shadeDirectionOverride();
+                                float shade = shade(shadeFace == null ? quad.direction() : shadeFace);
                                 int channel = Math.round(255 * shade);
                                 instance.setColor(ARGB.color(alpha, channel, channel, channel));
                                 vertices.putBakedQuad(placed, quad, instance);

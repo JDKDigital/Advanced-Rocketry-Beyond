@@ -4,6 +4,9 @@ import advRocketry.util.ClientSync;
 import advRocketry.util.HandlerBridge;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IEnergyStorage;
+import advRocketry.util.handler.IFluidHandler.FluidAction;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -15,9 +18,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** Consumes a recipe batch once, then preserves its remaining burn across saves and reloads. */
 public final class FuelGeneratorBlockEntity extends TagBlockEntity implements MenuProvider {

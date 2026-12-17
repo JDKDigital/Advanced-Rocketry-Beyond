@@ -9,6 +9,11 @@ import advRocketry.util.HandlerBridge;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidItemHandler;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.IItemHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -25,11 +30,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Original powered fueling station with explicit ground infrastructure association. */
 public final class FuelingStationBlockEntity extends TagBlockEntity implements MenuProvider, RocketInfrastructure {
@@ -44,7 +44,7 @@ public final class FuelingStationBlockEntity extends TagBlockEntity implements M
     };
 
     public boolean acceptsContainer(ItemStack stack) {
-        var handler = FluidUtil.getFluidHandler(stack).orElse(null);
+        var handler = FluidItemHandler.of(stack);
         return handler != null && handler.getTanks() > 0 && validFuel(handler.getFluidInTank(0));
     }
 

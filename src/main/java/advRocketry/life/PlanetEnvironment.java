@@ -161,7 +161,7 @@ public final class PlanetEnvironment {
         if (suitProtected(player, level, true) && hasAir) return;
         var motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, 0, motion.z);
-        player.hurtMarked = true;
+        player.syncVelocity = true;
     }
 
     public static void tick(PlayerTickEvent.Post event) {

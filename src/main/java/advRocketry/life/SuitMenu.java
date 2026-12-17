@@ -4,13 +4,13 @@
 package advRocketry.life;
 
 import advRocketry.util.ModMenu;
+import advRocketry.util.handler.ItemStackHandler;
+import advRocketry.util.handler.SlotItemHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class SuitMenu extends ModMenu {
     private final Inventory owner;

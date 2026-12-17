@@ -77,6 +77,7 @@ public final class BiomeChangerLogic {
                 if (FillBiomeCommand.fill(
                                 level, cell, new BlockPos(cell.getX() + 3, level.getMaxY(), cell.getZ() + 3), biome)
                         .right()
+                        .filter(error -> error.getType() != FillBiomeCommand.ERROR_NO_BIOMES_SET)
                         .isPresent()) break;
                 record.energy -= ENERGY_PER_CELL;
                 job.index++;

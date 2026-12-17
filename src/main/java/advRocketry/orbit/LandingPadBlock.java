@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -73,7 +74,7 @@ public final class LandingPadBlock extends Block implements EntityBlock {
                 && level.getBlockEntity(pos) instanceof LandingPadBlockEntity pad) {
             if (player.isShiftKeyDown()) {
                 ItemStack removed = pad.linker.extractItem(0, 1, false);
-                if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
+                if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false, Prediction.SERVER_ONLY);
             } else
                 serverPlayer.sendOverlayMessage(Texts.translate(
                         "message.adv_rocketry.landing_pad_block.landing_pad",

@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -140,14 +141,14 @@ public final class FormedMachineParts {
     }
 
     public static boolean withinMenuRange(Player player, BlockPos controller) {
-        if (player.distanceToSqr(controller.getCenter()) <= 64) return true;
+        if (player.distanceToSqr(Vec3.atCenterOf(controller)) <= 64) return true;
         Level level = player.level();
         Index index = LEVELS.get(level);
         Footprint footprint = index == null ? null : index.machines.get(controller);
         if (footprint == null || !formed(level.getBlockState(controller))) return false;
         for (Part part : footprint.parts.values()) {
             BlockPos pos = part.cell.pos();
-            if (player.distanceToSqr(pos.getCenter()) <= 64
+            if (player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64
                     && level.isLoaded(pos)
                     && !FormedCoverBlock.visibleState(level, pos).isAir()
                     && part.cell.key().test(FormedCoverBlock.visibleState(level, pos))) return true;

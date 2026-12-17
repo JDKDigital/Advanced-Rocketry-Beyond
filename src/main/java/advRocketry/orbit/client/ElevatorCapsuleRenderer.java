@@ -66,7 +66,7 @@ public final class ElevatorCapsuleRenderer extends EntityRenderer<ElevatorCapsul
         RenderType type = RenderTypes.entityCutout(TEXTURE);
         pose.pushPose();
         pose.translate(0, 1, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        pose.rotate(Axis.YP.rotationDegrees(state.yaw));
         model.submitPart(collector, type, pose, "Capsule", light, OverlayTexture.NO_OVERLAY);
         if (state.inMotion) model.submitPart(collector, type, pose, "Door", light, OverlayTexture.NO_OVERLAY);
         pose.popPose();

@@ -5,6 +5,7 @@ package advRocketry.orbit;
 
 import advRocketry.ModComponents;
 import advRocketry.util.Texts;
+import advRocketry.util.handler.ComponentItemHandler;
 import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
-import net.neoforged.neoforge.items.ComponentItemHandler;
 
 /** Chassis and assembled satellite, with native data components in place of legacy item NBT. */
 public final class SatelliteItem extends Item {

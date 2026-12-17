@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 public final class OxygenBlock extends Block implements EntityBlock {
     public final boolean charger;
@@ -93,7 +93,7 @@ public final class OxygenBlock extends Block implements EntityBlock {
                 serverPlayer.sendSystemMessage(report(level, entity));
             return InteractionResult.SUCCESS;
         }
-        return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())
+        return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection(), null)
                 ? InteractionResult.SUCCESS
                 : InteractionResult.TRY_WITH_EMPTY_HAND;
     }

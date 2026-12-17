@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -28,6 +29,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -37,6 +39,10 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
@@ -159,6 +165,12 @@ public final class ProcessingRegistry {
         return itemProps(id).useBlockDescriptionPrefix();
     }
 
+    private static CookingFuel fuel(int ticks) {
+        return new CookingFuel(
+                new ResolvableInt.Constant(ticks),
+                ResolvableFloat.fromKey(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER));
+    }
+
     public static void registerPartItem(String name, int color) {
         PART_ITEMS.put(name, ITEMS.register(name, id -> {
             if (name.equals("item_holoprojector"))
@@ -171,7 +183,8 @@ public final class ProcessingRegistry {
             if (name.equals("item_data_storage")) return new DataUnitItem(itemProps(id));
             if (name.equals("jackhammer")) return new JackhammerItem(itemProps(id));
             if (name.equals("basic_laser_gun")) return new LaserGunItem(itemProps(id));
-            if (name.equals("thermite")) return new ThermiteItem(itemProps(id));
+            if (name.equals("thermite"))
+                return new Item(itemProps(id).component(DataComponents.COOKING_FUEL, fuel(6000)));
             if (name.equals("carbon_scrubber_cartridge"))
                 return new Item(itemProps(id).durability(32766));
             if (name.startsWith("portable_pressure_tank_"))
@@ -229,7 +242,17 @@ public final class ProcessingRegistry {
             default -> new MachinePartBlock(blockProps(id).strength(3f).requiresCorrectToolForDrops());
         });
         PART_BLOCKS.put(name, block);
-        PART_ITEMS.put(name, ITEMS.register(name, id -> new BlockItem(block.get(), blockItemProps(id))));
+        PART_ITEMS.put(
+                name,
+                ITEMS.register(
+                        name,
+                        id -> new BlockItem(
+                                block.get(),
+                                name.equals("charcoal_log")
+                                        ? blockItemProps(id).component(DataComponents.COOKING_FUEL, fuel(1600))
+                                        : name.equals("alien_leaves") || name.equals("alien_sapling")
+                                                ? blockItemProps(id).compostable(ContextIntProviders.COMPOSTABLE_LOW)
+                                                : blockItemProps(id))));
         if (color != -1) COLORS.put(name, color);
     }
 

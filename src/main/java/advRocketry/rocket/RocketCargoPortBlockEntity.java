@@ -10,6 +10,11 @@ import advRocketry.processing.PortBlockEntity;
 import advRocketry.util.HandlerBridge;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.IItemHandlerModifiable;
+import advRocketry.util.handler.ItemHandlerHelper;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,11 +29,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Native inventory or fluid buffer for the four rocket cargo hatch roles. */
 public final class RocketCargoPortBlockEntity extends TagBlockEntity implements MenuProvider, RocketInfrastructure {

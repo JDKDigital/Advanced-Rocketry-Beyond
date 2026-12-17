@@ -7,7 +7,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -29,7 +28,7 @@ public final class EnrichedLavaFluidType extends FluidType {
     }
 
     @Override
-    public boolean move(FluidState state, LivingEntity entity, Vec3 input, double gravity) {
+    public boolean move(LivingEntity entity, Vec3 input, double gravity) {
         entity.moveRelative(.02f, input);
         entity.move(MoverType.SELF, entity.getDeltaMovement());
         Vec3 velocity = entity.getDeltaMovement().scale(.5);

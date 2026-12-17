@@ -4,14 +4,15 @@
 package advRocketry.life;
 
 import advRocketry.util.ModMenu;
+import advRocketry.util.handler.CombinedInvWrapper;
+import advRocketry.util.handler.IItemHandlerModifiable;
+import advRocketry.util.handler.ItemStackHandler;
+import advRocketry.util.handler.SlotItemHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
+import net.minecraft.world.phys.Vec3;
 
 /** Suit slot and six live module slots backed by the armor item's components. */
 public final class SuitWorkstationMenu extends ModMenu {
@@ -40,7 +41,7 @@ public final class SuitWorkstationMenu extends ModMenu {
     public boolean stillValid(Player player) {
         return entity != null
                 && !entity.isRemoved()
-                && player.distanceToSqr(entity.getBlockPos().getCenter()) <= 64;
+                && player.distanceToSqr(Vec3.atCenterOf(entity.getBlockPos())) <= 64;
     }
 
     @Override

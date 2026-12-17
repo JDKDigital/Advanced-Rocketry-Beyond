@@ -15,9 +15,9 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +28,7 @@ public final class Multiblock {
 
     public record Key(List<HolderSet<Block>> any, boolean air) {
         public static final Codec<Key> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                        RegistryCodecs.homogeneousList(Registries.BLOCK)
+                        RegistryCodecs.holderSet(Registries.BLOCK)
                                 .listOf()
                                 .optionalFieldOf("any", List.of())
                                 .forGetter(Key::any),

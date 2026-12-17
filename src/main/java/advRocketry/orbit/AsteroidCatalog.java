@@ -5,6 +5,7 @@ package advRocketry.orbit;
 
 import advRocketry.DataRegistries;
 import advRocketry.util.IdOrTag;
+import advRocketry.util.handler.IItemHandler;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -22,7 +23,6 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.items.IItemHandler;
 
 /** Original asteroid definitions, seeded surveys and research-weighted harvests. */
 public final class AsteroidCatalog {

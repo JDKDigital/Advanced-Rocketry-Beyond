@@ -11,6 +11,7 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.util.RemoteChunks;
 import advRocketry.util.Texts;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -18,7 +19,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Original eleven-layer railgun footprint and linked, powered stack transfer. */
 public final class RailgunLogic {

@@ -12,8 +12,11 @@ import advRocketry.processing.CoalGeneratorBlockEntity;
 import advRocketry.processing.FluidContainers;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.IItemHandler;
+import advRocketry.util.handler.IItemHandlerModifiable;
+import advRocketry.util.handler.InvWrapper;
 import java.util.Set;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,9 +33,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 /** Edits native detached inventories, preserving their slot rules and the packed block data. */
 public final class PackedInventory implements IItemHandlerModifiable {

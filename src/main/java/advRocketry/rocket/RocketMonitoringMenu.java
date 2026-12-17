@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public final class RocketMonitoringMenu extends AbstractContainerMenu {
     private final RocketMonitoringBlockEntity entity;
@@ -47,7 +48,7 @@ public final class RocketMonitoringMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return !entity.isRemoved() && player.distanceToSqr(entity.getBlockPos().getCenter()) <= 64;
+        return !entity.isRemoved() && player.distanceToSqr(Vec3.atCenterOf(entity.getBlockPos())) <= 64;
     }
 
     @Override

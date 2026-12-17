@@ -8,14 +8,14 @@ import advRocketry.processing.MachinePorts;
 import advRocketry.processing.PortBlockEntity;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.Texts;
+import advRocketry.util.handler.IItemHandler;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Original observatory scan selection, service ports, and asteroid-chip programming. */
 public final class ObservatoryLogic {

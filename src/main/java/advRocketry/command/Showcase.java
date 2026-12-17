@@ -106,7 +106,7 @@ public final class Showcase {
             placeBlock(level, pos, blocks.get(i));
             label(
                     source,
-                    pos.getCenter().add(0, 1.2, 0),
+                    Vec3.atCenterOf(pos).add(0, 1.2, 0),
                     blocks.get(i).getName().getString(),
                     0.5f);
         }
@@ -118,7 +118,7 @@ public final class Showcase {
                     if (x != 1 || y != 1 || i % 2 == 0) level.setBlock(corner.offset(x, y, 0), state, Block.UPDATE_ALL);
             label(
                     source,
-                    corner.offset(1, 3, 0).getCenter().add(0, 0.3, 0),
+                    Vec3.atCenterOf(corner.offset(1, 3, 0)).add(0, 0.3, 0),
                     connected.get(i).getName().getString(),
                     0.5f);
         }
@@ -150,7 +150,7 @@ public final class Showcase {
             level.setBlock(back, backing, Block.UPDATE_ALL);
             ItemFrame frame = new ItemFrame(level, back.north(), Direction.NORTH);
             frame.setItem(new ItemStack(items.get(i)), false);
-            frame.setInvulnerable(true);
+            frame.setPermanentlyInvulnerable(true);
             level.addFreshEntity(frame);
         }
         int multiblocks = plans.size();
@@ -168,7 +168,7 @@ public final class Showcase {
     private static void clear(ServerLevel level, BlockPos start, int width, int depth, int height) {
         BlockPos min = start.offset(-2, 0, -2);
         BlockPos max = start.offset(width + 1, height, depth + 1);
-        AABB area = new AABB(min.getCenter(), max.getCenter()).inflate(4);
+        AABB area = new AABB(Vec3.atCenterOf(min), Vec3.atCenterOf(max)).inflate(4);
         BlockState floor = RocketRegistry.PARTS.get("launch_pad").get().defaultBlockState();
         level.getEntitiesOfClass(ItemFrame.class, area).forEach(ItemFrame::discard);
         level.getEntitiesOfClass(Display.TextDisplay.class, area).forEach(Display.TextDisplay::discard);

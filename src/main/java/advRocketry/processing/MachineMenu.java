@@ -4,8 +4,10 @@
 package advRocketry.processing;
 
 import advRocketry.multiblock.FormedMachineParts;
+import advRocketry.util.Buffers;
 import advRocketry.util.ModMenu;
 import advRocketry.util.SplitIntData;
+import advRocketry.util.handler.SlotItemHandler;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,7 +17,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class MachineMenu extends ModMenu {
     private final BlockPos controller;
@@ -46,7 +47,7 @@ public final class MachineMenu extends ModMenu {
 
     private static OpeningData readOpeningData(RegistryFriendlyByteBuf buffer, Level level) {
         BlockPos controller = buffer.readBlockPos();
-        List<PortBlockEntity> ports = buffer.readList(input -> {
+        List<PortBlockEntity> ports = Buffers.readList(buffer, input -> {
             BlockPos position = input.readBlockPos();
             var state = Block.stateById(input.readVarInt());
             if (!(state.getBlock() instanceof PortBlock))
@@ -121,7 +122,7 @@ public final class MachineMenu extends ModMenu {
     public static void writeOpeningData(
             RegistryFriendlyByteBuf buffer, BlockPos controller, List<BlockPos> positions, Level level) {
         buffer.writeBlockPos(controller);
-        buffer.writeCollection(resolvePorts(level, positions), (output, port) -> {
+        Buffers.writeList(buffer, resolvePorts(level, positions), (output, port) -> {
             output.writeBlockPos(port.getBlockPos());
             output.writeVarInt(Block.getId(port.getBlockState()));
         });

@@ -14,6 +14,8 @@ import advRocketry.util.ComponentText;
 import advRocketry.util.MachineEnergy;
 import advRocketry.util.TagBlockEntity;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -33,8 +35,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 public final class RocketBlockEntity extends TagBlockEntity implements MenuProvider {
     public int destination = 1;

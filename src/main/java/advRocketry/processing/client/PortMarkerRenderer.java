@@ -6,7 +6,6 @@ import advRocketry.processing.MachinePartBlock;
 import advRocketry.processing.PortBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -17,6 +16,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -58,7 +58,7 @@ public final class PortMarkerRenderer implements BlockEntityRenderer<PortBlockEn
         state.texture = Identifier.fromNamespaceAndPath(
                 Main.MODID, "textures/block/port_marker_" + port.kind().name().toLowerCase() + ".png");
         for (Direction face : Direction.values())
-            state.light[face.ordinal()] = LevelRenderer.getLightCoords(
+            state.light[face.ordinal()] = LightCoordsUtil.getLightCoords(
                     port.getLevel(), port.getBlockPos().relative(face));
     }
 

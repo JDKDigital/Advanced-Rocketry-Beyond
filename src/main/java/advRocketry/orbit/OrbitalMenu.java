@@ -7,6 +7,8 @@ import advRocketry.AdvancedRocketryConfig;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.util.ModMenu;
 import advRocketry.util.SplitIntData;
+import advRocketry.util.handler.ItemHandlerCopySlot;
+import advRocketry.util.handler.SlotItemHandler;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,8 +18,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.items.ItemHandlerCopySlot;
-import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class OrbitalMenu extends ModMenu {
     private static final int COUNT = 41;

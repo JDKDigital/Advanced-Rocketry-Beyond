@@ -12,6 +12,7 @@ import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.util.RemoteChunks;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.ItemStackHandler;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Persistent unmanned asteroid mission and original research-weighted harvest rule. */
 public final class MiningMission {

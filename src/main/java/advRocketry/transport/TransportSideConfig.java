@@ -11,7 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 /** Saved side policy. Live handler contents are never cached here. */
 public final class TransportSideConfig {
@@ -67,7 +67,7 @@ public final class TransportSideConfig {
         public static Entry stack(ItemStack stack) {
             return new Entry(
                     stack.copyWithCount(1),
-                    FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY).copy(),
+                    FluidUtil.getFirstStackContained(stack).copy(),
                     null);
         }
 

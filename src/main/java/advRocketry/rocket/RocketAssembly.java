@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 /** Original 16 by 16 launch-pad and 64-block tower scan, with native ship storage. */
 public final class RocketAssembly {
@@ -265,7 +266,7 @@ public final class RocketAssembly {
         BlockPos pos = builder.getBlockPos();
         RocketEntity rocket = builder.lastAssembledRocket;
         if (rocket == null || rocket.isRemoved() || !rocket.launchFrom(builder))
-            rocket = RocketInfrastructureLink.builderRockets(level, pos, pos.getCenter()).stream()
+            rocket = RocketInfrastructureLink.builderRockets(level, pos, Vec3.atCenterOf(pos)).stream()
                     .filter(candidate -> candidate.launchFrom(builder))
                     .findFirst()
                     .orElse(null);

@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LeverBlock;
-import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -147,7 +147,7 @@ public final class TransportBlock extends Block implements EntityBlock, SimpleWa
                 if (neighbor instanceof ButtonBlock
                         || neighbor instanceof LeverBlock
                         || neighbor instanceof DiodeBlock
-                        || neighbor instanceof RedStoneWireBlock
+                        || neighbor instanceof RedstoneWireBlock
                         || neighbor instanceof RedstoneTorchBlock
                         || neighbor == Blocks.REDSTONE_BLOCK) {
                     TransportNetworks.routesChanged(pipe, false);

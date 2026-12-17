@@ -1,12 +1,12 @@
 package advRocketry.processing;
 
 import advRocketry.util.HandlerBridge;
+import advRocketry.util.handler.IEnergyStorage;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 
 final class NeighbourEnergy {

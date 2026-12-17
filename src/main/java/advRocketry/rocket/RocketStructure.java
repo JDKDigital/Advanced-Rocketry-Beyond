@@ -8,6 +8,7 @@ import advRocketry.processing.ProcessingRegistry;
 import advRocketry.util.AssemblyFailure;
 import advRocketry.util.LegacyStacks;
 import advRocketry.util.TagIo;
+import advRocketry.util.handler.FluidTank;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -23,7 +24,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** Palette-compressed ship contents, including native block-entity inventories and components. */
 public final class RocketStructure {

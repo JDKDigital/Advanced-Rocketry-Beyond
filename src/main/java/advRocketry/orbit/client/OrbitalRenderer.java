@@ -25,7 +25,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -236,7 +235,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
         if (level == null) return;
         state.gameTime = level.getGameTime();
         BlockPos pos = entity.getBlockPos();
-        state.light = LevelRenderer.getLightCoords(level, pos.relative(state.exposed));
+        state.light = LightCoordsUtil.getLightCoords(level, pos.relative(state.exposed));
         Kind kind = kind(entity);
         state.kind = kind;
         if (kind == Kind.NONE || kind == Kind.HOLOGRAPHIC_SELECTOR) return;
@@ -245,14 +244,14 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
             case BLACK_HOLE -> state.front = front(entity);
             case WARP_CORE -> {
                 state.front = front(entity);
-                state.lightWarp = LevelRenderer.getLightCoords(level, pos.above(4));
+                state.lightWarp = LightCoordsUtil.getLightCoords(level, pos.above(4));
                 state.trim = FormedMaterialRenderer.trim(entity, pos, "WarpControls", 0, 1);
             }
             case BIOME_SCANNER -> {
                 var layout = PlacedMultiblock.of(entity, "biome_scanner");
                 BlockPos support = layout == null ? null : layout.first('R');
                 if (support != null) state.trim = FormedMaterialRenderer.trim(entity, support, "ScannerSupport", 0, 1);
-                state.lightAbove = LevelRenderer.getLightCoords(level, pos.above());
+                state.lightAbove = LightCoordsUtil.getLightCoords(level, pos.above());
             }
             case BEACON -> {
                 var layout = PlacedMultiblock.of(entity, "beacon");
@@ -340,7 +339,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
                 var offset = state.emitterOffset;
                 pose.translate(offset.getX() + .5, offset.getY() + .002, offset.getZ() + .5);
                 pose.scale(1.002f, 1.002f, 1.002f);
-                pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front)));
+                pose.rotate(Axis.YP.rotationDegrees(yaw(state.front)));
                 model(RAILGUN_MODEL)
                         .submitAll(collector, RenderTypes.entityCutout(RAILGUN_TEXTURE), pose, light, overlay, -1);
                 pose.popPose();
@@ -349,7 +348,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
                 FormedMaterialRenderer.submitSlabs(state.slabs, collector, pose);
                 pose.pushPose();
                 pose.translate(.5, 0, .5);
-                pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front)));
+                pose.rotate(Axis.YP.rotationDegrees(yaw(state.front)));
                 pose.translate(-.5, -1, -1.5);
                 model(PROCESSOR_MODEL)
                         .submitAll(collector, RenderTypes.entityCutout(PROCESSOR_TEXTURE), pose, light, overlay, -1);
@@ -359,7 +358,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
                 ObjModel terraformerModel = model(TERRAFORMER_MODEL);
                 pose.pushPose();
                 pose.translate(.5, 0, .5);
-                pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front)));
+                pose.rotate(Axis.YP.rotationDegrees(yaw(state.front)));
                 pose.translate(1, 0, 0);
                 RenderType terraformer = RenderTypes.entityCutout(TERRAFORMER_TEXTURE);
                 for (String group : new String[] {"Fan", "Body", "DarkBody", "Floor", "Tubes", "BlueRing"})
@@ -371,7 +370,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
             case LASER -> {
                 pose.pushPose();
                 pose.translate(.5, 0, .5);
-                pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front)));
+                pose.rotate(Axis.YP.rotationDegrees(yaw(state.front)));
                 pose.translate(2.5, 0, 4.5);
                 model(LASER_MODEL)
                         .submitAll(collector, RenderTypes.entityCutout(LASER_TEXTURE), pose, light, overlay, -1);
@@ -380,7 +379,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
             case SOLAR -> {
                 pose.pushPose();
                 pose.translate(.5, 0, .5);
-                pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front) + 180));
+                pose.rotate(Axis.YP.rotationDegrees(yaw(state.front) + 180));
                 pose.translate(-.5, .002, .5);
                 pose.translate(.5, 0, -.5);
                 pose.scale(1.004f, 1.002f, 1.004f);
@@ -396,7 +395,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
     private void submitBlackHole(State state, PoseStack pose, SubmitNodeCollector collector, int light, int overlay) {
         pose.pushPose();
         pose.translate(.5, -1, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front) + 90));
+        pose.rotate(Axis.YP.rotationDegrees(yaw(state.front) + 90));
         pose.translate(0, 0, 1);
         model(BLACK_HOLE_MODEL)
                 .submitAll(collector, RenderTypes.entityCutout(BLACK_HOLE_TEXTURE), pose, light, overlay, -1);
@@ -430,7 +429,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
             double time = moving ? (double) state.gameTime + state.partialTick : 0;
             int pulse = 190 + (int) (42 * Math.sin(time * .09));
             pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees((float) ((time * 1.2) % 360)));
+            pose.rotate(Axis.YP.rotationDegrees((float) ((time * 1.2) % 360)));
             warp.submitPart(
                     collector,
                     WARP_RADIATION,
@@ -463,9 +462,9 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
         RenderType type = RenderTypes.entityCutout(AREA_TEXTURE);
         areaModel.submitPart(collector, type, pose, "Hull", light, overlay);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees((state.gameTime + state.partialTick) * 10f * state.areaGravity));
+        pose.rotate(Axis.YP.rotationDegrees((state.gameTime + state.partialTick) * 10f * state.areaGravity));
         for (int arm = 0; arm < 5; arm++) {
-            pose.mulPose(Axis.YP.rotationDegrees(72));
+            pose.rotate(Axis.YP.rotationDegrees(72));
             areaModel.submitPart(collector, type, pose, "Arm", light, overlay);
         }
         pose.popPose();
@@ -479,8 +478,8 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
         Direction front = state.front;
         pose.pushPose();
         pose.translate(.5, 0, .5);
-        if (state.station) pose.mulPose((front.getAxis() == Direction.Axis.X ? Axis.XP : Axis.ZP).rotationDegrees(180));
-        pose.mulPose(Axis.YP.rotationDegrees(yaw(front)));
+        if (state.station) pose.rotate((front.getAxis() == Direction.Axis.X ? Axis.XP : Axis.ZP).rotationDegrees(180));
+        pose.rotate(Axis.YP.rotationDegrees(yaw(front)));
         pose.translate(4.5, state.station ? -1 : 0, .5);
         RenderType type = RenderTypes.entityCutout(ELEVATOR_TEXTURE);
         elevatorModel.submitPart(collector, type, pose, "Anchor", light, overlay);
@@ -536,7 +535,7 @@ public final class OrbitalRenderer implements BlockEntityRenderer<OrbitalBlockEn
         ObjModel observatoryModel = model(OBSERVATORY_MODEL);
         pose.pushPose();
         pose.translate(.5, 0, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(yaw(state.front)));
+        pose.rotate(Axis.YP.rotationDegrees(yaw(state.front)));
         pose.translate(2, -1, 0);
         RenderType type = RenderTypes.entityCutout(OBSERVATORY_TEXTURE);
         observatoryModel.submitPart(collector, type, pose, "Base", light, overlay);

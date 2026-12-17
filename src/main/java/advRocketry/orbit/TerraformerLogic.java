@@ -13,6 +13,7 @@ import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.space.TerraformBiomeLogic;
 import advRocketry.util.Texts;
+import advRocketry.util.handler.IFluidHandler;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** Original atmosphere density process with its full twelve-layer multiblock and power ports. */
 public final class TerraformerLogic {

@@ -4,6 +4,11 @@
 package advRocketry.transport;
 
 import advRocketry.util.Texts;
+import advRocketry.util.handler.IEnergyStorage;
+import advRocketry.util.handler.IFluidHandler;
+import advRocketry.util.handler.IFluidHandler.FluidAction;
+import advRocketry.util.handler.IItemHandler;
+import advRocketry.util.handler.ItemHandlerHelper;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,14 +30,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /** Cached loaded-only topology. One endpoint performs bounded work per network tick. */
 public final class TransportNetworks {

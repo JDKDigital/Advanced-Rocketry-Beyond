@@ -78,7 +78,7 @@ public final class RisingGasFluid extends BaseFlowingFluid {
         Block block = state.getBlock();
         if (block instanceof LiquidBlockContainer container)
             return container.canPlaceLiquid(null, level, pos, state, getSource());
-        return !state.blocksMotion()
+        return (!state.isSolid() || state.is(Blocks.COBWEB) || state.is(Blocks.BAMBOO_SAPLING))
                 && !(block instanceof DoorBlock)
                 && !state.is(BlockTags.SIGNS)
                 && !state.is(Blocks.LADDER)
