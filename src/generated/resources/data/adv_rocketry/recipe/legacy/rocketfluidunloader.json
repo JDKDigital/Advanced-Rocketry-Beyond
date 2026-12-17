@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
     "adv_rocketry:block_fluid_output_block",
     "adv_rocketry:tracking_circuit"

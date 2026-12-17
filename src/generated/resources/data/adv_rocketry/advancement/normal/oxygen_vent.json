@@ -3,16 +3,14 @@
   "criteria": {
     "oxygen_vent": {
       "conditions": {
-        "location": [
-          {
-            "condition": "minecraft:location_check",
-            "predicate": {
-              "block": {
-                "blocks": "adv_rocketry:oxygen_vent"
-              }
+        "location": {
+          "type": "minecraft:location_check",
+          "predicate": {
+            "block": {
+              "blocks": "adv_rocketry:oxygen_vent"
             }
           }
-        ]
+        }
       },
       "trigger": "minecraft:placed_block"
     }

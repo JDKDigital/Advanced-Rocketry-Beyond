@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "c": "adv_rocketry:control_circuit_board",
     "r": "#c:rods/titanium",

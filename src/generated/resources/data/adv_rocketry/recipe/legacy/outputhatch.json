@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "x": "minecraft:chest",
     "y": "adv_rocketry:block_structure_block"

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "d": "#c:gems/lapis",
     "p": "#c:plates/iron",

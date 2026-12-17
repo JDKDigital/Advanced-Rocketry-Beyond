@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "c": "adv_rocketry:tracking_circuit",
     "r": "#c:rods/copper",

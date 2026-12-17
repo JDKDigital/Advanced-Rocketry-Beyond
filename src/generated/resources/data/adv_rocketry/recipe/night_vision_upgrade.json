@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "C": "adv_rocketry:advanced_circuit",
     "G": "minecraft:glowstone_dust",

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "b": "adv_rocketry:battery",
     "p": "#c:plates/copper"

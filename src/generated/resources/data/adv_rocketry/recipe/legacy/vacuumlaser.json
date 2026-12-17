@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "c": "adv_rocketry:ruby_crystal_block",
     "l": "adv_rocketry:lens_block",

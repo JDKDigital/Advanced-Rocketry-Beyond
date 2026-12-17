@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "d": "adv_rocketry:mass_detector",
     "s": "#c:sheets/titanium",

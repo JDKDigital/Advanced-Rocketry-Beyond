@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "b": "adv_rocketry:advanced_battery",
     "c": "#c:gems/dilithium",

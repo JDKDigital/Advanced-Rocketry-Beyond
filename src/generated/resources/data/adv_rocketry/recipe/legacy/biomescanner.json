@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "b": "#c:batteries",
     "l": "adv_rocketry:satellite_biome_changer",

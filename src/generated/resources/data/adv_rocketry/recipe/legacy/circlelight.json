@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "l": "minecraft:glowstone",
     "p": "#c:sheets/iron"

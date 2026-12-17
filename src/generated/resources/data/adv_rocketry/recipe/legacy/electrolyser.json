@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "a": "adv_rocketry:fluid_io_circuit_board",
     "b": "adv_rocketry:block_structure_block",

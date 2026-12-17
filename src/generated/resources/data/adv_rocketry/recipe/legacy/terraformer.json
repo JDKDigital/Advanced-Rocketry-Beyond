@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "a": "adv_rocketry:block_advanced_structure_block",
     "b": "#c:batteries",

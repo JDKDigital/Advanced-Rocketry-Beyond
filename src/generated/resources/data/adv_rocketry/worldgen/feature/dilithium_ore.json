@@ -1,0 +1,20 @@
+{
+  "type": "adv_rocketry:configurable_ore",
+  "ore": "dilithium",
+  "targets": [
+    {
+      "state": "adv_rocketry:dilithium_ore",
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "minecraft:stone_ore_replaceables"
+      }
+    },
+    {
+      "state": "adv_rocketry:dilithium_ore",
+      "target": {
+        "predicate_type": "minecraft:tag_match",
+        "tag": "minecraft:deepslate_ore_replaceables"
+      }
+    }
+  ]
+}

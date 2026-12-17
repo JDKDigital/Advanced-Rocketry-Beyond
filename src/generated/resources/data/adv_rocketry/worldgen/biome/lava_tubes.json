@@ -6,6 +6,14 @@
         "tick_chance": 0.001
       }
     },
+    "minecraft:gameplay/creature_world_gen_spawn_probability": 0.0,
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {}
+      },
+      "modifier": "overlay"
+    },
     "minecraft:visual/ambient_particles": [
       {
         "particle": {
@@ -19,7 +27,6 @@
     "minecraft:visual/water_fog_color": "#050533"
   },
   "carvers": "minecraft:cave",
-  "creature_spawn_probability": 0.0,
   "downfall": 0.0,
   "effects": {
     "foliage_color": "#5d3e2d",
@@ -41,16 +48,5 @@
     ]
   ],
   "has_precipitation": false,
-  "spawn_costs": {},
-  "spawners": {
-    "ambient": [],
-    "axolotls": [],
-    "creature": [],
-    "misc": [],
-    "monster": [],
-    "underground_water_creature": [],
-    "water_ambient": [],
-    "water_creature": []
-  },
   "temperature": 1.2
 }

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "a": "adv_rocketry:advanced_circuit",
     "b": "#c:batteries",

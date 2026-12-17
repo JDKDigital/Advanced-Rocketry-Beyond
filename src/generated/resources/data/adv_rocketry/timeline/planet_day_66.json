@@ -18,6 +18,7 @@
       "show_in_commands": true,
       "ticks": 6000
     },
+    "minecraft:roll_village_siege": 18000,
     "minecraft:wake_up_from_sleep": 0
   },
   "tracks": {
@@ -138,19 +139,19 @@
       "keyframes": [
         {
           "ticks": 133,
-          "value": -1
+          "value": "#ffffffff"
         },
         {
           "ticks": 11867,
-          "value": -1
+          "value": "#ffffffff"
         },
         {
           "ticks": 13670,
-          "value": -15132378
+          "value": "#ff191926"
         },
         {
           "ticks": 22330,
-          "value": -15132378
+          "value": "#ff191926"
         }
       ],
       "modifier": "multiply"

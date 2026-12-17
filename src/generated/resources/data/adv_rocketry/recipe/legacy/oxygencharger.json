@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "b": "adv_rocketry:block_structure_block",
     "c": "minecraft:heavy_weighted_pressure_plate",

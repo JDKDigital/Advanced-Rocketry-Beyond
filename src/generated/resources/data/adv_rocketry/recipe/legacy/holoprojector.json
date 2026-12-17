@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "o": "adv_rocketry:optical_sensor",
     "p": "#c:plates/iron",

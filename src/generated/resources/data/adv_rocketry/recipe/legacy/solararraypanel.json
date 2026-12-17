@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "p": "adv_rocketry:solar_cell",
     "s": "adv_rocketry:structure_tower"

@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "d": "adv_rocketry:item_data_storage",
     "g": "#c:glass_panes"

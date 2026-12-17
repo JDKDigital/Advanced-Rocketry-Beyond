@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "b": "#c:coils/copper",
     "c": "adv_rocketry:advanced_circuit",

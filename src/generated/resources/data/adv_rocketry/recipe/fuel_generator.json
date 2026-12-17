@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "g": "adv_rocketry:coal_generator",
     "i": "#c:plates/iron",

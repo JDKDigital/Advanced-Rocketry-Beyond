@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "b": "adv_rocketry:guidance_computer",
     "c": "adv_rocketry:tracking_circuit",
