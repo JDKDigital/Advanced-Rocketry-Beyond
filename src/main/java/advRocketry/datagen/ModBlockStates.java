@@ -264,7 +264,7 @@ final class ModBlockStates extends ModBlockStateHelpers {
         connectedMachinePanel("creative_energy_input", "creative_energy_input");
         machineCabinet("crystallizer");
         machineCabinet("cutting_machine");
-        connectedMachinePanel("data_bus", "data_bus");
+        connectedMachinePort("data_bus", "data_bus");
         machineCabinet("deployable_rocket_builder");
         model(
                 "block/dilithium_ore",

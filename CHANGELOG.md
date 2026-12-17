@@ -3,6 +3,7 @@
 ## 1.2.1
 
 - The Fuel Tank has the same plated look as the Nuclear Fuel Tank.
+- New art for the Data Bus and Centrifuge Casing in the plated style of the hatches. The Data Bus shows its screen on the four sides, with plating on top and bottom.
 
 ## 1.2.0
 
