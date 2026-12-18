@@ -4,6 +4,7 @@
 package advRocketry.processing;
 
 import advRocketry.Main;
+import advRocketry.ModComponents;
 import advRocketry.util.HandlerBridge;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
 
 public final class MachinePorts {
     public enum Kind {
@@ -136,6 +138,15 @@ public final class MachinePorts {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerItem(
+                Capabilities.Energy.ITEM,
+                (stack, access) -> new ItemAccessEnergyHandler(
+                        access,
+                        ModComponents.JACKHAMMER_ENERGY.get(),
+                        JackhammerItem.CAPACITY,
+                        JackhammerItem.CAPACITY,
+                        0),
+                ProcessingRegistry.item("jackhammer"));
         event.registerBlockEntity(
                 Capabilities.Fluid.BLOCK,
                 FUEL_GENERATOR_ENTITY.get(),

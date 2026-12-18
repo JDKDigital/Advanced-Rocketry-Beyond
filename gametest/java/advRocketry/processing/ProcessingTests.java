@@ -11,8 +11,10 @@ import advRocketry.testing.CraftingProbe;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.TagIo;
+import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
@@ -26,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -35,6 +38,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -42,12 +46,16 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 @GameTestHolder("adv_rocketry")
 public final class ProcessingTests {
@@ -522,6 +530,95 @@ public final class ProcessingTests {
                         && stack.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState())
                         && jackhammer.getDestroySpeed(stack, Blocks.DIRT.defaultBlockState()) == 50,
                 "Jackhammer must be indestructible and cover diamond pickaxe and shovel blocks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void jackhammerUsesAndAcceptsEnergy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Excavator"));
+        player.setGameMode(GameType.SURVIVAL);
+        var stack = new ItemStack(ProcessingRegistry.item("jackhammer"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var battery = ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM);
+        helper.assertTrue(
+                battery != null && battery.getCapacityAsLong() == 1_000_000 && battery.getAmountAsLong() == 1_000_000,
+                "Expected a full, charge-only 1 MFE battery");
+        helper.assertTrue(
+                stack.isBarVisible() && stack.getBarWidth() == 13, "A full jackhammer should show a full energy bar");
+        var pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, Blocks.STONE);
+        helper.assertTrue(
+                player.gameMode.destroyBlock(helper.absolutePos(pos)) && battery.getAmountAsLong() == 999_900,
+                "Stone should cost 100 FE");
+        try (var tx = Transaction.openRoot()) {
+            helper.assertTrue(
+                    battery.extract(1, tx) == 0 && battery.insert(150, tx) == 100,
+                    "Expected charge-only storage capped at 1 MFE");
+        }
+        helper.assertTrue(battery.getAmountAsLong() == 999_900, "Uncommitted charge should roll back");
+        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var saved = ItemStack.CODEC
+                .parse(ops, ItemStack.CODEC.encodeStart(ops, stack).getOrThrow())
+                .getOrThrow();
+        helper.assertTrue(JackhammerItem.energy(saved) == 999_900, "Charge did not survive saving");
+        stack.set(ModComponents.JACKHAMMER_ENERGY, 100);
+        helper.setBlock(pos, Blocks.DIRT);
+        helper.assertTrue(
+                player.gameMode.destroyBlock(helper.absolutePos(pos)) && battery.getAmountAsLong() == 0,
+                "Last 100 FE should mine dirt");
+        helper.assertTrue(
+                stack.isBarVisible() && stack.getBarWidth() == 0,
+                "A depleted jackhammer should show an empty energy bar");
+        helper.setBlock(pos, Blocks.STONE);
+        helper.assertTrue(
+                !player.gameMode.destroyBlock(helper.absolutePos(pos))
+                        && stack.getDestroySpeed(Blocks.STONE.defaultBlockState()) == 0
+                        && !stack.isCorrectToolForDrops(Blocks.STONE.defaultBlockState()),
+                "Empty jackhammer mined a block");
+        helper.assertBlockPresent(Blocks.STONE, pos);
+        try (var tx = Transaction.openRoot()) {
+            helper.assertTrue(battery.insert(99, tx) == 99, "Incorrect charge accepted");
+            tx.commit();
+        }
+        helper.assertTrue(
+                !player.gameMode.destroyBlock(helper.absolutePos(pos)) && battery.getAmountAsLong() == 99,
+                "Partial charge should neither mine nor lose energy");
+        try (var tx = Transaction.openRoot()) {
+            helper.assertTrue(battery.insert(Integer.MAX_VALUE, tx) == 999_901, "Incorrect charge accepted");
+            tx.commit();
+        }
+        helper.assertTrue(
+                player.gameMode.destroyBlock(helper.absolutePos(pos)) && battery.getAmountAsLong() == 999_900,
+                "Recharging should restore mining");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void jackhammerAcceptsToolEnchantments(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var stack = new ItemStack(ProcessingRegistry.item("jackhammer"));
+        helper.assertTrue(
+                stack.isEnchantable() && stack.is(ItemTags.PICKAXES) && stack.is(ItemTags.SHOVELS),
+                "Jackhammer must count as both tool types");
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        var shovel = new ItemStack(Items.DIAMOND_SHOVEL);
+        enchantments.listElements().forEach(enchantment -> {
+            if (pickaxe.supportsEnchantment(enchantment) || shovel.supportsEnchantment(enchantment))
+                helper.assertTrue(
+                        stack.supportsEnchantment(enchantment), "Missing anvil support for " + enchantment.key());
+            if (pickaxe.isPrimaryItemFor(enchantment) || shovel.isPrimaryItemFor(enchantment))
+                helper.assertTrue(
+                        stack.isPrimaryItemFor(enchantment), "Missing table support for " + enchantment.key());
+        });
+        stack.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 3);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (int i = 0; i < 1024; i++) stack.mineBlock(level, Blocks.STONE.defaultBlockState(), BlockPos.ZERO, player);
+        int used = JackhammerItem.CAPACITY - JackhammerItem.energy(stack);
+        helper.assertTrue(
+                used > 12_800 && used < 38_400 && used % 100 == 0,
+                "Unbreaking III should spend roughly 100 FE per four blocks");
         helper.succeed();
     }
 

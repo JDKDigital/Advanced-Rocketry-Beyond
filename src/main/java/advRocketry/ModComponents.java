@@ -11,6 +11,7 @@ import advRocketry.orbit.SatelliteProperties;
 import advRocketry.orbit.StationDestinations;
 import advRocketry.orbit.StationLink;
 import advRocketry.orbit.StoredResearch;
+import advRocketry.processing.JackhammerItem;
 import advRocketry.processing.ProjectorChoice;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
@@ -31,6 +32,8 @@ public final class ModComponents {
             register("tank_content", SimpleFluidContent.CODEC, SimpleFluidContent.STREAM_CODEC);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SEALED_AIR =
             register("sealed_air", Codec.INT, ByteBufCodecs.VAR_INT);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> JACKHAMMER_ENERGY =
+            register("jackhammer_energy", Codec.intRange(0, JackhammerItem.CAPACITY), ByteBufCodecs.VAR_INT);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<SatelliteProperties>> SATELLITE =
             register("satellite", SatelliteProperties.CODEC, SatelliteProperties.STREAM_CODEC);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<SatelliteLink>> SATELLITE_LINK =

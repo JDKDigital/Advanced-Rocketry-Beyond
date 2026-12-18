@@ -174,6 +174,7 @@ final class ModLanguage extends LanguageProvider {
         add("item.adv_rocketry.solar_cell", "Solar Cell");
         add("item.adv_rocketry.thermite", "Thermite");
         add("item.adv_rocketry.jackhammer", "Jackhammer");
+        add("tooltip.adv_rocketry.jackhammer.energy", "%s / %s FE");
         add("item.adv_rocketry.basic_laser_gun", "Basic Laser Gun");
         add("item.adv_rocketry.optical_sensor", "Optical Sensor");
         add("item.adv_rocketry.linker", "Linker");

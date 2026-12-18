@@ -1,6 +1,17 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "adv_rocketry:item/jackhammer_display",
+  "children": {
+    "drive": {
+      "parent": "adv_rocketry:item/jackhammer_drive"
+    },
+    "housing": "adv_rocketry:item/jackhammer_housing"
+  },
+  "item_render_order": [
+    "housing",
+    "drive"
+  ],
+  "loader": "neoforge:composite",
   "textures": {
-    "layer0": "adv_rocketry:item/jackhammer"
+    "particle": "adv_rocketry:item/jackhammer"
   }
 }

@@ -1,11 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "adv_rocketry:item/copper_plate",
-    "tints": [
-      {
-        "type": "adv_rocketry:part_color"
-      }
-    ]
+    "model": "adv_rocketry:item/copper_plate"
   }
 }

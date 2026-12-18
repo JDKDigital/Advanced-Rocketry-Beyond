@@ -14,7 +14,9 @@ item_ids:
 
 Use the Linker on the source first, then on the block you want to link to it. If they won't link, read the status message. Some links have a range limit or require both ends to be in the same planetary system. Where unlinking is supported, sneak and use the Linker on the block to disconnect it.
 
-The Jackhammer quickly mines pickaxe and shovel blocks, including obsidian, dirt, and gravel. It has diamond-tier harvest strength, accepts pickaxe enchantments, and never wears out.
+The Jackhammer mines rock and loose ground at diamond tier and accepts both pickaxe and shovel enchantments. It starts with **1,000,000 FE** and spends **100 FE per block**. Unbreaking gives each block a chance to cost nothing. A full charge lasts 10,000 blocks, or about 40,000 with Unbreaking III.
+
+Check the charge in the tooltip. Below 100 FE, recharge it in an FE item charger to resume mining.
 
 To harvest a block with the Basic Laser Gun, keep the beam aimed at it until the gun finishes charging. The beam reaches **50 blocks** and can hit entities in its path, so check what's between you and the block.
 
