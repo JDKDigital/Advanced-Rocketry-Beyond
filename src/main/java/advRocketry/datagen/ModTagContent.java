@@ -252,6 +252,7 @@ final class ModTagContent {
 
     static void items(ModTagProvider<Item> tags) {
         tags.values("minecraft:pickaxes", "adv_rocketry:jackhammer");
+        tags.values("minecraft:shovels", "adv_rocketry:jackhammer");
         tags.values("minecraft:leaves", "adv_rocketry:rootwood_leaves", "adv_rocketry:alien_leaves");
         for (String stone : BiomeMaterials.STONES) {
             tags.values("minecraft:stone_tool_materials", "adv_rocketry:" + stone);

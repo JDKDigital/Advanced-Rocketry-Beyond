@@ -1,6 +1,40 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "adv_rocketry:item/jackhammer"
+    "type": "minecraft:range_dispatch",
+    "entries": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/jackhammer_1"
+        },
+        "threshold": 0.125
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/jackhammer_2"
+        },
+        "threshold": 0.375
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/jackhammer_3"
+        },
+        "threshold": 0.625
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/jackhammer_4"
+        },
+        "threshold": 0.875
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "adv_rocketry:item/jackhammer"
+    },
+    "property": "adv_rocketry:jackhammer_stroke"
   }
 }

@@ -32,6 +32,7 @@ import advRocketry.orbit.client.RailgunCargoRenderer;
 import advRocketry.orbit.client.StationChipScreen;
 import advRocketry.processing.HoloProjectorItem;
 import advRocketry.processing.LaserBeamSync;
+import advRocketry.processing.client.JackhammerAnimation;
 import advRocketry.processing.client.LaserBeamRenderer;
 import advRocketry.processing.client.ProcessingClient;
 import advRocketry.processing.client.ProjectorScreen;
@@ -92,6 +93,9 @@ public final class MainClient {
         bus.addListener(JetpackClient::registerKeys);
         bus.addListener(ProcessingClient::registerRenderers);
         bus.addListener(ProcessingClient::registerItemColors);
+        bus.addListener(JackhammerAnimation::register);
+        bus.addListener(JackhammerAnimation::registerProperty);
+        NeoForge.EVENT_BUS.addListener(JackhammerAnimation::tick);
         bus.addListener(ProcessingClient::registerBlockColors);
         bus.addListener(ProcessingClient::registerReloadListener);
         bus.addListener(ProcessingClient::registerFluidExtensions);

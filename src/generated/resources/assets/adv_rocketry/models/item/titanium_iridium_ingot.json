@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "adv_rocketry:item/ingot"
+    "layer0": "adv_rocketry:item/titanium_iridium_ingot"
   }
 }

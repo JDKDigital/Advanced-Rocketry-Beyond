@@ -1,12 +1,18 @@
 package advRocketry.datagen;
 
+import advRocketry.processing.client.JackhammerAnimation;
 import advRocketry.space.BiomeMaterials;
 import java.util.function.BiConsumer;
 import net.minecraft.client.data.models.ItemModelOutput;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelInstance;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
 import net.neoforged.neoforge.client.model.generators.loaders.ObjModelBuilder;
+import net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplateBuilder;
 
 final class ModItemModels extends ModItemModelHelpers {
 
@@ -40,11 +46,11 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/alien_sapling", "block/alien_sapling", null, true);
         model("item/aluminum_block", "block/aluminum_block", null, true);
         model("item/aluminum_coil", "block/aluminum_coil", null, true);
-        model("item/aluminum_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
-        model("item/aluminum_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("aluminum_dust");
+        material("aluminum_ingot");
         model("item/aluminum_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
         model("item/aluminum_ore", "block/aluminum_ore", null, true);
-        model("item/aluminum_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("aluminum_plate");
         model("item/aluminum_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/amethyst_crystal_block", "block/amethyst_crystal_block", null, true);
         bucket("item/ammonia_bucket", "adv_rocketry:ammonia");
@@ -117,9 +123,9 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/concrete", "block/concrete", null, true);
         model("item/control_circuit_board", "minecraft:item/generated", null, true, "layer0", "item/controliocircuit");
         model("item/copper_coil", "block/copper_coil", null, true);
-        model("item/copper_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
+        material("copper_dust");
         model("item/copper_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
-        model("item/copper_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("copper_plate");
         model("item/copper_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
         model("item/copper_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/creative_energy_input", "block/creative_energy_input", null, true);
@@ -128,7 +134,7 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/data_bus", "block/data_bus", null, true);
         model("item/deployable_rocket_builder", "block/deployable_rocket_builder", null, true);
         model("item/dilithium_crystal", "minecraft:item/generated", null, true, "layer0", "item/crystal");
-        model("item/dilithium_dust", "minecraft:item/generated", null, true, "layer0", "item/dilithium_dust");
+        material("dilithium_dust");
         model("item/dilithium_ore", "block/dilithium_ore", null, true);
         model("item/docking_port", "block/docking_port", null, true);
         model("item/electric_arc_furnace", "block/electric_arc_furnace", null, true);
@@ -148,8 +154,8 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/gas_intake", "block/gas_intake", null, true);
         model("item/geode", "block/geode", null, true);
         model("item/gold_coil", "block/gold_coil", null, true);
-        model("item/gold_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
-        model("item/gold_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("gold_dust");
+        material("gold_plate");
         model("item/guidance_access_hatch", "block/guidance_access_hatch", null, true);
         model("item/guidance_computer", "block/guidance_computer", null, true);
         bucket("item/helium3_bucket", "adv_rocketry:helium3");
@@ -161,21 +167,21 @@ final class ModItemModels extends ModItemModelHelpers {
         bucket("item/hydrogen_bucket", "adv_rocketry:hydrogen");
         model("item/iridium_block", "block/iridium_block", null, true);
         model("item/iridium_coil", "block/iridium_coil", null, true);
-        model("item/iridium_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
-        model("item/iridium_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("iridium_dust");
+        material("iridium_ingot");
         model("item/iridium_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
         model("item/iridium_ore", "block/iridium_ore", null, true);
-        model("item/iridium_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("iridium_plate");
         model("item/iridium_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
-        model("item/iron_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
-        model("item/iron_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("iron_dust");
+        material("iron_plate");
         model("item/iron_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
         model("item/iron_saw_blade", "minecraft:item/generated", null, true, "layer0", "item/sawbladeiron");
         model("item/iron_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/item_data_storage", "minecraft:item/generated", null, true, "layer0", "item/datastorageunit");
         model("item/item_holoprojector", "minecraft:item/generated", null, true, "layer0", "item/holoprojector");
         model("item/item_io_circuit_board", "minecraft:item/generated", null, true, "layer0", "item/itemiocircuit");
-        model("item/jackhammer", "minecraft:item/generated", null, true, "layer0", "item/jackhammer");
+        jackhammer();
         model("item/jetpack", "minecraft:item/generated", null, true, "layer0", "item/jetpack");
         model("item/landing_float", "block/landing_float", null, true);
         model("item/landing_pad", "block/landing_pad", null, true);
@@ -296,10 +302,10 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/seal_detector", "minecraft:item/generated", null, true, "layer0", "item/sealdetector");
         model("item/seat", "block/seat", null, true);
         model("item/silicon_boule", "minecraft:item/generated", null, true, "layer0", "item/boule");
-        model("item/silicon_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
-        model("item/silicon_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("silicon_dust");
+        material("silicon_ingot");
         model("item/silicon_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
-        model("item/silicon_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("silicon_plate");
         model("item/silicon_wafer", "minecraft:item/generated", null, true, "layer0", "item/siliconwafer");
         model("item/solar_array", "block/solar_array", null, true);
         model("item/solar_array_panel", "block/solar_array_panel", null, true);
@@ -317,12 +323,12 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/station_id_chip", "minecraft:item/generated", null, true, "layer0", "item/stationidchip");
         model("item/station_orientation_controller", "block/station_orientation_controller", null, true);
         model("item/steel_block", "block/steel_block", null, true);
-        model("item/steel_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
+        material("steel_dust");
         model("item/steel_fan", "minecraft:item/generated", null, true, "layer0", "item/fan");
         model("item/steel_gear", "minecraft:item/generated", null, true, "layer0", "item/gear");
-        model("item/steel_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("steel_ingot");
         model("item/steel_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
-        model("item/steel_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("steel_plate");
         model("item/steel_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
         model("item/steel_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/structure_tower", "block/structure_tower", null, true);
@@ -330,35 +336,35 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/thermite", "minecraft:item/generated", null, true, "layer0", "item/thermite");
         model("item/thermite_torch", "minecraft:item/generated", null, true, "layer0", "item/thermite_torch");
         model("item/tin_block", "block/tin_block", null, true);
-        model("item/tin_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
-        model("item/tin_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("tin_dust");
+        material("tin_ingot");
         model("item/tin_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
         model("item/tin_ore", "block/tin_ore", null, true);
-        model("item/tin_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("tin_plate");
         model("item/titanium_aluminide_block", "block/titanium_aluminide_block", null, true);
-        model("item/titanium_aluminide_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
+        material("titanium_aluminide_dust");
         model("item/titanium_aluminide_gear", "minecraft:item/generated", null, true, "layer0", "item/gear");
-        model("item/titanium_aluminide_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("titanium_aluminide_ingot");
         model("item/titanium_aluminide_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
-        model("item/titanium_aluminide_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("titanium_aluminide_plate");
         model("item/titanium_aluminide_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
         model("item/titanium_aluminide_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/titanium_block", "block/titanium_block", null, true);
         model("item/titanium_coil", "block/titanium_coil", null, true);
-        model("item/titanium_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
+        material("titanium_dust");
         model("item/titanium_gear", "minecraft:item/generated", null, true, "layer0", "item/gear");
-        model("item/titanium_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("titanium_ingot");
         model("item/titanium_iridium_block", "block/titanium_iridium_block", null, true);
-        model("item/titanium_iridium_dust", "minecraft:item/generated", null, true, "layer0", "item/dust");
+        material("titanium_iridium_dust");
         model("item/titanium_iridium_gear", "minecraft:item/generated", null, true, "layer0", "item/gear");
-        model("item/titanium_iridium_ingot", "minecraft:item/generated", null, true, "layer0", "item/ingot");
+        material("titanium_iridium_ingot");
         model("item/titanium_iridium_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
-        model("item/titanium_iridium_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("titanium_iridium_plate");
         model("item/titanium_iridium_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
         model("item/titanium_iridium_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/titanium_nugget", "minecraft:item/generated", null, true, "layer0", "item/nugget");
         model("item/titanium_ore", "block/titanium_ore", null, true);
-        model("item/titanium_plate", "minecraft:item/generated", null, true, "layer0", "item/plate");
+        material("titanium_plate");
         model("item/titanium_rod", "minecraft:item/generated", null, true, "layer0", "item/stick");
         model("item/titanium_sheet", "minecraft:item/generated", null, true, "layer0", "item/sheet");
         model("item/tracking_circuit", "minecraft:item/generated", null, true, "layer0", "item/trackingcircuit");
@@ -369,6 +375,40 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/warp_core", "block/warp_core", null, true);
         model("item/wireless_transceiver", "block/wireless_transceiver", null, true);
         model("item/wulfentite_crystal_block", "block/wulfentite_crystal_block", null, true);
+    }
+
+    private void material(String name) {
+        model("item/" + name, "minecraft:item/generated", null, true, "layer0", "item/" + name);
+    }
+
+    private void jackhammer() {
+        var frames = new RangeSelectItemModel.Entry[4];
+        for (int step = 1; step <= frames.length; step++) {
+            frames[step - 1] = ItemModelUtils.override(
+                    ItemModelUtils.plainModel(jackhammerFrame("item/jackhammer_" + step, step)),
+                    (step - 0.5f) / frames.length);
+        }
+        define(
+                "jackhammer",
+                ItemModelUtils.rangeSelect(
+                        new JackhammerAnimation.Stroke(),
+                        ItemModelUtils.plainModel(jackhammerFrame("item/jackhammer", 0)),
+                        frames));
+    }
+
+    private Identifier jackhammerFrame(String name, int step) {
+        // Four half-pixel steps move the piston rods, crosshead and chisel together.
+        var drive = ExtendedModelTemplateBuilder.builder()
+                .parent(location("item/jackhammer_drive"))
+                .rootTransforms(transform -> transform.translation(0, -step / 32f, 0))
+                .build();
+        getBuilder(name)
+                .parent(location("item/jackhammer_display").toString())
+                .texture("particle", location("item/jackhammer").toString())
+                .loader(new CompositeModelBuilder()
+                        .child("housing", location("item/jackhammer_housing"))
+                        .inlineChild("drive", drive, new TextureMapping()));
+        return location(name);
     }
 
     private void hovercraft() {
