@@ -106,7 +106,7 @@ public final class MainClient {
         bus.addListener(ProcessingClient::registerFluidExtensions);
         bus.addListener(JackhammerAnimation::register);
         bus.addListener(JackhammerAnimation::setup);
-        NeoForge.EVENT_BUS.addListener(JackhammerAnimation::strike);
+        NeoForge.EVENT_BUS.addListener(JackhammerAnimation::tick);
         NeoForge.EVENT_BUS.addListener(LaserBeamRenderer::render);
         NeoForge.EVENT_BUS.addListener(EffectGeometry::beginFrame);
         NeoForge.EVENT_BUS.addListener(SceneDistortion::render);

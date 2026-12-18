@@ -14,14 +14,15 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public final class JackhammerAnimation implements IClientItemExtensions {
     private static final ResourceLocation STROKE =
             ResourceLocation.fromNamespaceAndPath(Main.MODID, "jackhammer_stroke");
-    private static int lastStrike = -10;
+    private static float previousDrive;
+    private static float drive;
 
     private JackhammerAnimation() {}
 
@@ -33,31 +34,41 @@ public final class JackhammerAnimation implements IClientItemExtensions {
         event.enqueueWork(() -> ItemProperties.register(
                 ProcessingRegistry.item("jackhammer"),
                 STROKE,
-                (stack, level, holder, seed) -> active(holder, stack)
-                        ? extension(holder, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))
-                        : 0));
+                (stack, level, holder, seed) -> extension(
+                        holder, stack, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))));
     }
 
-    // Even a one-hit block needs a complete stroke after it disappears under the crosshair.
-    public static void strike(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getEntity() instanceof LocalPlayer player
-                && player.getMainHandItem().getItem() instanceof JackhammerItem
-                && (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
-                        || event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.CLIENT_HOLD)) {
-            lastStrike = player.tickCount;
+    // Follow the swing Minecraft already accepted, including misses, without consuming the click.
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
+        if (player == null || !(player.getMainHandItem().getItem() instanceof JackhammerItem)) {
+            previousDrive = drive = 0;
+            return;
         }
+        if (client.isPaused()) return;
+        previousDrive = drive;
+        // Reach the working pose in two ticks and return over five, even if another click interrupts it.
+        boolean running = swinging(player) && JackhammerItem.powered(player.getMainHandItem());
+        drive = running ? Math.min(1, drive + 0.5f) : Math.max(0, drive - 0.2f);
     }
 
-    private static boolean active(LivingEntity holder, ItemStack stack) {
-        if (holder == null || stack != holder.getMainHandItem() || !JackhammerItem.powered(stack)) return false;
-        if (holder instanceof LocalPlayer) {
-            int age = holder.tickCount - lastStrike;
-            return age >= 0 && (age < 4 || (age < 7 && holder.swinging));
-        }
+    private static boolean swinging(LivingEntity holder) {
         return holder.swinging && holder.swingingArm == InteractionHand.MAIN_HAND;
     }
 
-    private static float extension(LivingEntity holder, float partialTick) {
+    private static float strength(float partialTick) {
+        float t = Mth.lerp(partialTick, previousDrive, drive);
+        return t * t * (3 - 2 * t);
+    }
+
+    private static float extension(LivingEntity holder, ItemStack stack, float partialTick) {
+        if (holder == null || stack != holder.getMainHandItem()) return 0;
+        if (holder instanceof LocalPlayer) return strength(partialTick) * stroke(holder, partialTick);
+        return swinging(holder) && JackhammerItem.powered(stack) ? stroke(holder, partialTick) : 0;
+    }
+
+    private static float stroke(LivingEntity holder, float partialTick) {
         return 0.5f - 0.5f * Mth.cos((holder.tickCount % 4 + partialTick) * Mth.HALF_PI);
     }
 
@@ -70,9 +81,16 @@ public final class JackhammerAnimation implements IClientItemExtensions {
             float partialTick,
             float equip,
             float swing) {
-        if (!active(player, stack)) return false;
-        float recoil = extension(player, partialTick) * 0.025f;
-        pose.translate(arm == HumanoidArm.RIGHT ? 0.51f : -0.51f, -0.48f + recoil, -0.82f + recoil);
+        if (arm != player.getMainArm() || stack != player.getMainHandItem()) return false;
+        if (previousDrive == 0 && drive == 0 && swing == 0 && !swinging(player)) return false;
+        // Match the vanilla resting pose exactly at zero, ignoring the attack cooldown dip.
+        float amount = strength(partialTick);
+        float recoil = stroke(player, partialTick) * amount * 0.025f;
+        float side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        pose.translate(
+                side * Mth.lerp(amount, 0.56f, 0.51f),
+                Mth.lerp(amount, -0.52f, -0.48f) + recoil,
+                Mth.lerp(amount, -0.72f, -0.82f) + recoil);
         return true;
     }
 }

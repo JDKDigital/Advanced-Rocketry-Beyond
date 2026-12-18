@@ -556,6 +556,8 @@ public final class ProcessingTests {
                         && battery.getEnergyStored() == 1_000_000
                         && !battery.canExtract(),
                 "Expected a full, charge-only 1 MFE battery");
+        helper.assertTrue(
+                stack.isBarVisible() && stack.getBarWidth() == 13, "A full jackhammer should show a full energy bar");
         var pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, Blocks.STONE);
         helper.assertTrue(
@@ -572,6 +574,9 @@ public final class ProcessingTests {
         helper.assertTrue(
                 player.gameMode.destroyBlock(helper.absolutePos(pos)) && battery.getEnergyStored() == 0,
                 "Last 100 FE should mine dirt");
+        helper.assertTrue(
+                stack.isBarVisible() && stack.getBarWidth() == 0,
+                "A depleted jackhammer should show an empty energy bar");
         helper.setBlock(pos, Blocks.STONE);
         helper.assertTrue(
                 !player.gameMode.destroyBlock(helper.absolutePos(pos))

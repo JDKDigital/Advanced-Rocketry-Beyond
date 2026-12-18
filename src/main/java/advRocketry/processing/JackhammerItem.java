@@ -117,7 +117,7 @@ public final class JackhammerItem extends DiggerItem {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return energy(stack) < CAPACITY;
+        return true;
     }
 
     @Override
