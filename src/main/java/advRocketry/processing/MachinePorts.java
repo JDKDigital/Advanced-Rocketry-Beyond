@@ -143,6 +143,10 @@ public final class MachinePorts {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerItem(
+                Capabilities.EnergyStorage.ITEM,
+                (stack, context) -> JackhammerItem.storage(stack),
+                ProcessingRegistry.item("jackhammer"));
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK, FUEL_GENERATOR_ENTITY.get(), (generator, side) -> generator.tank);
         event.registerBlockEntity(

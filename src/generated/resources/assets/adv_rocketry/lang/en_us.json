@@ -1071,5 +1071,6 @@
   "subtitles.adv_rocketry.rollingmachine": "Rolling machine presses",
   "tooltip.adv_rocketry.horizon.bonus": "+%s%% linked black-hole generator output",
   "tooltip.adv_rocketry.horizon.no_power": "Each module multiplies generator output. The satellite itself generates no energy.",
-  "tooltip.adv_rocketry.horizon.orbit": "Requires orbit around a black-hole system"
+  "tooltip.adv_rocketry.horizon.orbit": "Requires orbit around a black-hole system",
+  "tooltip.adv_rocketry.jackhammer.energy": "%s / %s FE"
 }
