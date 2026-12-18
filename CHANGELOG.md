@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- The Jackhammer now stores 1,000,000 FE and uses 100 FE per block. Recharge it in an FE item charger.
+- The Jackhammer accepts pickaxe and shovel enchantments. Each level of Unbreaking increases the chance of mining a block without using FE.
+- The charge bar stays visible even when the Jackhammer is full, and the tooltip shows the exact charge.
+- The Jackhammer's new 3D model has twin pistons and a moving steel bit. Every swing plays the mining animation and eases back to idle.
+- Ingots, dusts and plates have new artwork with distinct colors for each material.
+
 ## 1.2.2
 
 - The Station Builder explains in chat why it could not pack a station module.
