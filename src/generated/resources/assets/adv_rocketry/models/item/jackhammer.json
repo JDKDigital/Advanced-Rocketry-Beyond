@@ -1,6 +1,45 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "adv_rocketry:item/jackhammer_display",
+  "children": {
+    "drive": {
+      "parent": "adv_rocketry:item/jackhammer_drive"
+    },
+    "housing": {
+      "parent": "adv_rocketry:item/jackhammer_housing"
+    }
+  },
+  "item_render_order": [
+    "housing",
+    "drive"
+  ],
+  "loader": "neoforge:composite",
+  "overrides": [
+    {
+      "model": "adv_rocketry:item/jackhammer_1",
+      "predicate": {
+        "adv_rocketry:jackhammer_stroke": 0.125
+      }
+    },
+    {
+      "model": "adv_rocketry:item/jackhammer_2",
+      "predicate": {
+        "adv_rocketry:jackhammer_stroke": 0.375
+      }
+    },
+    {
+      "model": "adv_rocketry:item/jackhammer_3",
+      "predicate": {
+        "adv_rocketry:jackhammer_stroke": 0.625
+      }
+    },
+    {
+      "model": "adv_rocketry:item/jackhammer_4",
+      "predicate": {
+        "adv_rocketry:jackhammer_stroke": 0.875
+      }
+    }
+  ],
   "textures": {
-    "layer0": "adv_rocketry:item/jackhammer"
+    "particle": "adv_rocketry:item/jackhammer"
   }
 }

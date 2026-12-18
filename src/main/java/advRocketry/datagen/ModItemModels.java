@@ -5,6 +5,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
 import net.neoforged.neoforge.client.model.generators.loaders.ObjModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -173,7 +174,7 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/item_data_storage", "minecraft:item/generated", null, true, "layer0", "item/datastorageunit");
         model("item/item_holoprojector", "minecraft:item/generated", null, true, "layer0", "item/holoprojector");
         model("item/item_io_circuit_board", "minecraft:item/generated", null, true, "layer0", "item/itemiocircuit");
-        model("item/jackhammer", "minecraft:item/generated", null, true, "layer0", "item/jackhammer");
+        jackhammer();
         model("item/jetpack", "minecraft:item/generated", null, true, "layer0", "item/jetpack");
         model("item/landing_float", "block/landing_float", null, true);
         model("item/landing_pad", "block/landing_pad", null, true);
@@ -367,6 +368,30 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/warp_core", "block/warp_core", null, true);
         model("item/wireless_transceiver", "block/wireless_transceiver", null, true);
         model("item/wulfentite_crystal_block", "block/wulfentite_crystal_block", null, true);
+    }
+
+    private void jackhammer() {
+        ItemModelBuilder ready = jackhammerFrame("item/jackhammer", 0);
+        for (int step = 1; step <= 4; step++) {
+            var frame = jackhammerFrame("item/jackhammer_" + step, step);
+            ready.override()
+                    .predicate(location("jackhammer_stroke"), (step - 0.5f) / 4)
+                    .model(frame)
+                    .end();
+        }
+    }
+
+    private ItemModelBuilder jackhammerFrame(String name, int step) {
+        var model = getBuilder(name)
+                .parent(getExistingFile(location("item/jackhammer_display")))
+                .texture("particle", location("item/jackhammer"));
+        var drive = nested().parent(getExistingFile(location("item/jackhammer_drive")));
+        // Four half-pixel steps move the piston rods, crosshead and chisel together.
+        drive.rootTransforms().translation(0, -step / 32f, 0);
+        model.customLoader(CompositeModelBuilder::begin)
+                .child("housing", nested().parent(getExistingFile(location("item/jackhammer_housing"))))
+                .child("drive", drive);
+        return model;
     }
 
     private void hovercraft() {

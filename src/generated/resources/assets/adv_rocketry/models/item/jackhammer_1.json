@@ -1,0 +1,26 @@
+{
+  "parent": "adv_rocketry:item/jackhammer_display",
+  "children": {
+    "drive": {
+      "parent": "adv_rocketry:item/jackhammer_drive",
+      "transform": {
+        "translation": [
+          0.0,
+          -0.03125,
+          0.0
+        ]
+      }
+    },
+    "housing": {
+      "parent": "adv_rocketry:item/jackhammer_housing"
+    }
+  },
+  "item_render_order": [
+    "housing",
+    "drive"
+  ],
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "adv_rocketry:item/jackhammer"
+  }
+}
