@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "adv_rocketry:item/plate"
+    "layer0": "adv_rocketry:item/tin_plate"
   }
 }
