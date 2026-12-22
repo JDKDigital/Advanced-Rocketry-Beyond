@@ -32,6 +32,10 @@ Keep your suit on while you check the vent's oxygen, FE, and room-size limit. Lo
 
 Check the station or satellite ID, the planetary system, available power, and orbit. A space elevator needs the correct station altitude and orientation. If you're trying to warp, unlink the elevator to release the anchor.
 
+## You lost a Station Id Chip
+
+Recover it with a blank chip in a Station Builder. See [replace a lost chip](station_building.md). Server operators can use `/advancedrocketry station list` and `/advancedrocketry station chip <number> [player]`.
+
 ## Recipes differ from defaults
 
 Reopen the recipe panel to see what your server accepts. Data packs can change recipes, costs, world generation, and atmosphere settings. If a recipe or resource still doesn't match the guide, check with your server operator.

@@ -13,6 +13,7 @@ public final class RocketryCommands {
                         .then(Commands.literal("showcase")
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .executes(context -> Showcase.build(context.getSource())))
+                        .then(StationCommands.create())
                         .then(Commands.literal("tp")
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("planet", IdentifierArgument.id())

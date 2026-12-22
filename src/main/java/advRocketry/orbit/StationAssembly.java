@@ -86,6 +86,7 @@ public final class StationAssembly {
             }
             Station record = new Station();
             record.structure = structure.save(true);
+            record.owner = player.getUUID();
             long id = GalaxyData.get(level.getServer()).newStation(record);
             ItemStack packed = new ItemStack(OrbitalRegistry.STATION.get());
             packed.set(ModComponents.STATION_LINK, new StationLink(id));
