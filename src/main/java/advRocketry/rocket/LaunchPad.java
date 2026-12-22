@@ -2,17 +2,19 @@ package advRocketry.rocket;
 
 import advRocketry.processing.MachinePorts;
 import advRocketry.util.AssemblyFailure;
+import advRocketry.util.Texts;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
 /** Shared loaded-only launch-pad and tower bounds for rockets and station modules. */
 public record LaunchPad(BlockPos origin, int width, int depth, int height) {
-    public static LaunchPad scan(ServerLevel level, BlockPos builder) {
+    public static final int ROCKET_SIZE = 16;
+
+    public static LaunchPad scan(ServerLevel level, BlockPos builder, int maxSize) {
         BlockPos pad = null;
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos candidate = builder.relative(direction).below();
@@ -29,7 +31,7 @@ public record LaunchPad(BlockPos origin, int width, int depth, int height) {
             BlockPos pos = pending.removeFirst();
             if (pads.contains(pos) || !pad(level, pos)) continue;
             pads.add(pos);
-            if (pads.size() > 256) throw failure("launch_pad_exceeds_16_by_16");
+            if (pads.size() > maxSize * maxSize) throw failure("launch_pad_exceeds_16_by_16", maxSize, maxSize);
             for (Direction direction : Direction.Plane.HORIZONTAL) pending.add(pos.relative(direction));
         }
         int minX = pads.stream().mapToInt(BlockPos::getX).min().orElseThrow();
@@ -37,7 +39,8 @@ public record LaunchPad(BlockPos origin, int width, int depth, int height) {
         int minZ = pads.stream().mapToInt(BlockPos::getZ).min().orElseThrow();
         int maxZ = pads.stream().mapToInt(BlockPos::getZ).max().orElseThrow();
         int width = maxX - minX + 1, depth = maxZ - minZ + 1;
-        if (width > 16 || depth > 16 || pads.size() != width * depth) throw failure("launch_pad_must_be_a_solid");
+        if (width > maxSize || depth > maxSize || pads.size() != width * depth)
+            throw failure("launch_pad_must_be_a_solid", maxSize, maxSize);
         int height = 0;
         for (int x = minX - 1; x <= maxX + 1; x++)
             for (int z = minZ - 1; z <= maxZ + 1; z++) {
@@ -61,7 +64,7 @@ public record LaunchPad(BlockPos origin, int width, int depth, int height) {
                         .is(RocketRegistry.PARTS.get("launch_pad").get());
     }
 
-    private static AssemblyFailure failure(String reason) {
-        return new AssemblyFailure(Component.translatable("message.adv_rocketry.rocket_assembly." + reason));
+    private static AssemblyFailure failure(String reason, Object... args) {
+        return new AssemblyFailure(Texts.translate("message.adv_rocketry.rocket_assembly." + reason, args));
     }
 }

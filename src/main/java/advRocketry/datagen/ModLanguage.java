@@ -948,10 +948,10 @@ final class ModLanguage extends LanguageProvider {
                 "message.adv_rocketry.rocket_assembly.insufficient_tank_capacity",
                 "Insufficient tank capacity for orbit: requires %s mB");
         add("message.adv_rocketry.rocket.no_configured_propellant", "No propellant is configured for this motor");
-        add("message.adv_rocketry.rocket_assembly.launch_pad_exceeds_16_by_16", "Launch pad exceeds 16 by 16 blocks");
+        add("message.adv_rocketry.rocket_assembly.launch_pad_exceeds_16_by_16", "Launch pad exceeds %s by %s blocks");
         add(
                 "message.adv_rocketry.rocket_assembly.launch_pad_must_be_a_solid",
-                "Launch pad must be a solid rectangle no larger than 16 by 16");
+                "Launch pad must be a solid rectangle no larger than %s by %s");
         add("message.adv_rocketry.rocket_assembly.name_deployable", "Deployable rocket");
         add("message.adv_rocketry.rocket_assembly.name_rocket", "Rocket");
         add("message.adv_rocketry.rocket_assembly.noun_deployable", "deployable rocket");

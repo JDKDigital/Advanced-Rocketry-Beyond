@@ -144,6 +144,35 @@ public final class RocketTests {
     }
 
     @GameTest(template = "empty")
+    public static void towerBesideHullDoesNotRaiseLanding(GameTestHelper helper) {
+        var level = helper.getLevel();
+        RocketStructure structure = new RocketStructure();
+        structure.width = structure.depth = 5;
+        structure.height = 6;
+        structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(2, 0, 2),
+                RocketRegistry.PARTS.get("rocket_motor").get().defaultBlockState(),
+                new CompoundTag()));
+        BlockPos center = helper.absolutePos(new BlockPos(5, 3, 5)).atY(180);
+        level.setBlock(center, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        for (int y = 0; y < 6; y++)
+            level.setBlock(
+                    center.offset(2, y, 0), MachinePorts.STRUCTURE_TOWER.get().defaultBlockState(), 2);
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        rocket.initialize(structure, center.offset(-2, 20, -2));
+        helper.assertTrue(
+                rocket.findLandingHeight(level) == center.getY() + 1,
+                "Rocket would stop at y=" + rocket.findLandingHeight(level) + " beside a tower");
+        level.setBlock(center.above(3), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        helper.assertTrue(
+                rocket.findLandingHeight(level) == center.getY() + 4, "Rocket would land inside a block under it");
+        level.removeBlock(center, false);
+        level.removeBlock(center.above(3), false);
+        for (int y = 0; y < 6; y++) level.removeBlock(center.offset(2, y, 0), false);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void originalMonopropellantMultiplier(GameTestHelper helper) {
         var fuel = RocketFuelRegistry.fluidId(new FluidStack(
                 ProcessingFluids.DEFINITIONS.get("rocket_fuel").source.get(), 1));

@@ -3,6 +3,7 @@
 
 package advRocketry.orbit;
 
+import advRocketry.AdvancedRocketryConfig;
 import advRocketry.ModComponents;
 import advRocketry.rocket.AssemblyAccess;
 import advRocketry.rocket.LaunchPad;
@@ -29,7 +30,7 @@ public final class StationAssembly {
     public static void pack(RocketBlockEntity builder, ServerPlayer player) {
         if (!(builder.getLevel() instanceof ServerLevel level)) return;
         try {
-            LaunchPad bounds = LaunchPad.scan(level, builder.getBlockPos());
+            LaunchPad bounds = LaunchPad.scan(level, builder.getBlockPos(), AdvancedRocketryConfig.stationPadSize());
             int width = bounds.width(), depth = bounds.depth(), height = bounds.height();
             BlockPos origin = bounds.origin();
             List<BlockPos> captured = new ArrayList<>();

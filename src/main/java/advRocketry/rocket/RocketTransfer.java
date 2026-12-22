@@ -93,12 +93,10 @@ final class RocketTransfer {
             x = arrivalPad.getX() + .5;
             z = arrivalPad.getZ() + .5;
         }
-        int top = rocket.findLandingHeight(destination, x, z);
-        if (station != null) {
-            int height = station.structure != null ? RocketStructure.load(station.structure).height : 1;
-            top = Math.max(top, station.y + Math.max(1, height));
-            if (arrivalPad != null) top = Math.max(top, arrivalPad.getY() + 1);
-        }
+        int top = station == null
+                ? rocket.findLandingHeight(destination, x, z)
+                : rocket.findLandingHeight(destination, x, z, station.y + 1);
+        if (arrivalPad != null) top = Math.max(top, arrivalPad.getY() + 1);
         destination.getChunkAt(BlockPos.containing(x, top, z));
         rocket.structure.destination = source;
         rocket.overridePlanet = Integer.MIN_VALUE;
