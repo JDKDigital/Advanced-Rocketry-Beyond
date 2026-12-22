@@ -3,6 +3,7 @@
 
 package advRocketry.orbit;
 
+import advRocketry.ModComponents;
 import advRocketry.rocket.RocketBlockEntity;
 import advRocketry.rocket.RocketPartBlock;
 import advRocketry.space.GalaxyData;
@@ -13,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +31,12 @@ public final class StationChipItem extends Item {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
+        if (entity instanceof ServerPlayer player && player.tickCount % 20 == 0)
+            StationRecovery.claim(GalaxyData.get(level.getServer()), StationLink.read(stack), player.getUUID());
+    }
+
+    @Override
     public void appendHoverText(
             ItemStack stack,
             TooltipContext context,
@@ -39,6 +48,7 @@ public final class StationChipItem extends Item {
                 id > 0
                         ? Texts.translate("message.adv_rocketry.station_chip.station", id)
                         : Component.translatable("message.adv_rocketry.station_chip.unprogrammed"));
+        if (id <= 0) tooltip.accept(Component.translatable("message.adv_rocketry.station_chip.how_to_link"));
         tooltip.accept(
                 Component.translatable("message.adv_rocketry.station_chip.crouch_use_to_manage_return_destinations"));
     }
@@ -60,8 +70,30 @@ public final class StationChipItem extends Item {
         return useOn(context);
     }
 
+    private static InteractionResult linkAtPad(UseOnContext context) {
+        if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        GalaxyData galaxy = GalaxyData.get(level.getServer());
+        Station station = StationLogic.at(galaxy, level, context.getClickedPos());
+        Player player = context.getPlayer();
+        if (station == null) {
+            if (player != null)
+                player.sendOverlayMessage(
+                        Component.translatable("message.adv_rocketry.station_chip.pad_is_not_on_a_station"));
+            return InteractionResult.FAIL;
+        }
+        context.getItemInHand().set(ModComponents.STATION_LINK, new StationLink(station.id));
+        if (player != null) {
+            StationRecovery.claim(galaxy, station.id, player.getUUID());
+            player.sendOverlayMessage(Texts.translate("message.adv_rocketry.station_chip.linked", station.id));
+        }
+        return InteractionResult.CONSUME;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (StationLink.read(context.getItemInHand()) <= 0
+                && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof LandingPadBlockEntity)
+            return linkAtPad(context);
         if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof RocketBlockEntity guidance)
                 || guidance.kind() != RocketPartBlock.Kind.GUIDANCE) return InteractionResult.PASS;
         if (context.getLevel() instanceof ServerLevel level) {

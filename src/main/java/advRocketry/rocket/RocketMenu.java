@@ -4,6 +4,8 @@
 package advRocketry.rocket;
 
 import advRocketry.orbit.StationAssembly;
+import advRocketry.orbit.StationRecovery;
+import advRocketry.space.GalaxyData;
 import advRocketry.util.ModMenu;
 import advRocketry.util.SplitIntData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -18,9 +20,10 @@ public final class RocketMenu extends ModMenu {
     public final RocketBlockEntity entity;
     private final SplitIntData data;
     private final int machineSlots;
+    private final int[] selectedStation;
 
     public RocketMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(id, inventory, readOpening(buffer), SplitIntData.client(7));
+        this(id, inventory, readOpening(buffer), SplitIntData.client(8), new int[1]);
     }
 
     private static RocketBlockEntity readOpening(RegistryFriendlyByteBuf buffer) {
@@ -33,21 +36,43 @@ public final class RocketMenu extends ModMenu {
     }
 
     public RocketMenu(int id, Inventory inventory, RocketBlockEntity entity) {
-        this(id, inventory, entity, SplitIntData.server(7, index -> switch (index) {
-            case 0 -> entity.destination;
-            case 1 -> entity.mass;
-            case 2 -> entity.thrust;
-            case 3 -> entity.fuel;
-            case 4 -> entity.energy.getEnergyStored() / 100;
-            case 5 -> entity.buildRemaining;
-            default -> entity.buildTotal;
-        }));
+        this(id, inventory, entity, new int[] {firstStation(inventory.player, entity)});
     }
 
-    private RocketMenu(int id, Inventory inventory, RocketBlockEntity entity, SplitIntData data) {
+    private RocketMenu(int id, Inventory inventory, RocketBlockEntity entity, int[] selectedStation) {
+        this(
+                id,
+                inventory,
+                entity,
+                SplitIntData.server(8, index -> switch (index) {
+                    case 0 -> entity.destination;
+                    case 1 -> entity.mass;
+                    case 2 -> entity.thrust;
+                    case 3 -> entity.fuel;
+                    case 4 -> entity.energy.getEnergyStored() / 100;
+                    case 5 -> entity.buildRemaining;
+                    case 6 -> entity.buildTotal;
+                    default -> selectedStation[0];
+                }),
+                selectedStation);
+    }
+
+    private static int firstStation(Player player, RocketBlockEntity entity) {
+        return entity.kind() == RocketPartBlock.Kind.STATION_BUILDER && player instanceof ServerPlayer serverPlayer
+                ? nextStation(serverPlayer, 0)
+                : 0;
+    }
+
+    private static int nextStation(ServerPlayer player, int current) {
+        return (int) StationRecovery.next(GalaxyData.get(player.level().getServer()), player.getUUID(), current);
+    }
+
+    private RocketMenu(
+            int id, Inventory inventory, RocketBlockEntity entity, SplitIntData data, int[] selectedStation) {
         super(RocketRegistry.MENU.get(), id);
         this.entity = entity;
         this.data = data;
+        this.selectedStation = selectedStation;
         boolean stationBuilder = entity.kind() == RocketPartBlock.Kind.STATION_BUILDER;
         boolean guidance = entity.kind() == RocketPartBlock.Kind.GUIDANCE;
         if (stationBuilder || guidance) {
@@ -57,7 +82,7 @@ public final class RocketMenu extends ModMenu {
                 addSlot(new SlotItemHandler(entity.stationInventory, 2, 124, 54));
                 addSlot(new SlotItemHandler(entity.stationInventory, 3, 148, 54));
             } else addSlot(new SlotItemHandler(entity.guidanceInventory, 0, 8, 54));
-            addPlayerInventory(inventory, 8, 116);
+            addPlayerInventory(inventory, 8, stationBuilder ? 140 : 116);
         }
         machineSlots = stationBuilder ? 4 : guidance ? 1 : 0;
         addDataSlots(data);
@@ -102,6 +127,13 @@ public final class RocketMenu extends ModMenu {
                 && player instanceof ServerPlayer serverPlayer) {
             if (!entity.allowScan(serverPlayer)) return false;
             StationAssembly.pack(entity, serverPlayer);
+            return true;
+        }
+        if ((button == 5 || button == 6)
+                && entity.kind() == RocketPartBlock.Kind.STATION_BUILDER
+                && player instanceof ServerPlayer serverPlayer) {
+            if (button == 6) return StationRecovery.recover(entity, serverPlayer, selectedStation[0]);
+            selectedStation[0] = nextStation(serverPlayer, selectedStation[0]);
             return true;
         }
         if (entity.kind() != RocketPartBlock.Kind.BUILDER && entity.kind() != RocketPartBlock.Kind.DEPLOYABLE_BUILDER)
