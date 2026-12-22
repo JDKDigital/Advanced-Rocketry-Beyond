@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -160,6 +161,12 @@ public final class SealedRooms {
         long key = pos.asLong();
         for (OxygenBlockEntity vent : vents) if (!vent.isRemoved() && vent.supplies(pos, key)) return true;
         return false;
+    }
+
+    public static BlockPos breathingPosition(Entity entity) {
+        BlockPos position = entity.blockPosition();
+        Entity vehicle = entity.getVehicle();
+        return vehicle == null || breathable(entity.level(), position) ? position : vehicle.blockPosition();
     }
 
     public static void neighborChanged(BlockEvent.NeighborNotifyEvent event) {

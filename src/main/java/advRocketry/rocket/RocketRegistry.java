@@ -53,6 +53,7 @@ public final class RocketRegistry {
             "seat_mount",
             () -> EntityType.Builder.of(SeatEntity::new, MobCategory.MISC)
                     .sized(.1f, .1f)
+                    .passengerAttachments(0)
                     .clientTrackingRange(16)
                     .updateInterval(1)
                     .build("seat_mount"));

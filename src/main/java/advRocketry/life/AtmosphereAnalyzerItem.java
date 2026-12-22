@@ -28,7 +28,7 @@ public final class AtmosphereAnalyzerItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack analyzer = player.getItemInHand(hand);
         if (level instanceof ServerLevel serverLevel) {
-            BlockPos position = player.blockPosition();
+            BlockPos position = SealedRooms.breathingPosition(player);
             AtmosphereDetectorBlockEntity.Target type = AtmosphereDetectorBlockEntity.atmosphere(serverLevel, position);
             Planet planet = GalaxyData.get(serverLevel.getServer()).planet(serverLevel);
             boolean pressurized = type == AtmosphereDetectorBlockEntity.Target.PRESSURIZED_AIR;

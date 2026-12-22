@@ -537,7 +537,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             callback.accept(
                     passenger,
                     getX() - structure.width / 2d + seat.getX() + .5,
-                    getY() + seat.getY() + .5,
+                    getY() + seat.getY() + RocketPartBlock.SEAT_HEIGHT - passenger.getVehicleAttachmentPoint(this).y,
                     getZ() - structure.depth / 2d + seat.getZ() + .5);
         }
     }

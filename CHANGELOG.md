@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- Sitting in a Seat inside an oxygenated room no longer hurts players without a suit. Seats count as part of the room instead of as a wall, and riders of seats, minecarts and boats breathe the air of the room they are in.
+- Players sit on the Seat's cushion instead of floating above it, both on placed Seats and in rockets.
+
 ## 1.3.1
 
 - Lost Station Id Chips can be replaced in survival. Put a blank chip and 1,000 FE in a Station Builder, pick your station and press Recover chip. It works from any planet.

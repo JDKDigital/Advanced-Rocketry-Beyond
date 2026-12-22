@@ -100,7 +100,7 @@ public final class PlanetEnvironment {
     }
 
     private static void applyAtmosphere(LivingEntity living, ServerLevel level, Planet planet) {
-        if (planet.breathable() || SealedRooms.breathable(level, living.blockPosition())) return;
+        if (planet.breathable() || SealedRooms.breathable(level, SealedRooms.breathingPosition(living))) return;
         boolean vacuum = planet.atmosphere <= 25;
         boolean fullSuit = vacuum || planet.atmosphere > 200 || planet.temperature > 450;
         boolean protectedSuit = suitProtected(living, level, fullSuit);
@@ -155,7 +155,9 @@ public final class PlanetEnvironment {
                 || isExempt(player)) return;
         var level = player.serverLevel();
         var planet = GalaxyData.get(player.server).planet(level);
-        if (planet.oxygen || planet.atmosphere <= 800 || SealedRooms.breathable(level, player.blockPosition())) return;
+        if (planet.oxygen
+                || planet.atmosphere <= 800
+                || SealedRooms.breathable(level, SealedRooms.breathingPosition(player))) return;
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
         boolean hasAir = chest.getItem() instanceof SpaceSuitItem suit && suit.oxygen(chest) > 0
                 || SpaceBreathing.sealed(level, chest) && SpaceBreathing.air(chest) > 0;
@@ -177,7 +179,7 @@ public final class PlanetEnvironment {
             AdvancementLogic.grant(player, Milestone.APOLLO_SITE);
         if (!planet.breathable()
                 && player.level().getGameTime() % 20 == 0
-                && SealedRooms.breathable(player.level(), player.blockPosition()))
+                && SealedRooms.breathable(player.level(), SealedRooms.breathingPosition(player)))
             AdvancementLogic.grant(player, Milestone.SEALED_ROOM);
         var gravity = player.getAttribute(Attributes.GRAVITY);
         if (gravity != null) {

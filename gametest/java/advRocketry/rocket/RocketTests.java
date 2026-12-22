@@ -123,6 +123,27 @@ public final class RocketTests {
     }
 
     @GameTest(template = "empty")
+    public static void rocketPassengerSitsOnTheSeat(GameTestHelper helper) {
+        var level = helper.getLevel();
+        RocketStructure structure = new RocketStructure();
+        structure.seats = 1;
+        structure.height = 2;
+        structure.cells.add(
+                new RocketStructure.Cell(BlockPos.ZERO, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
+        structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(0, 1, 0), RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level);
+        rocket.initialize(structure, helper.absolutePos(new BlockPos(5, 4, 5)));
+        var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(pilot.startRiding(rocket), "Pilot could not board");
+        rocket.positionRider(pilot);
+        double sitting = pilot.getY() + pilot.getVehicleAttachmentPoint(rocket).y - rocket.getY();
+        helper.assertTrue(Math.abs(sitting - 1 - 5.5 / 16) < .001, "Pilot sits at height " + sitting);
+        pilot.stopRiding();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void originalMonopropellantMultiplier(GameTestHelper helper) {
         var fuel = RocketFuelRegistry.fluidId(new FluidStack(
                 ProcessingFluids.DEFINITIONS.get("rocket_fuel").source.get(), 1));
