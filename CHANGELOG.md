@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+
+- Lost Station Id Chips can be replaced in survival. Put a blank chip and 1,000 FE in a Station Builder, pick your station and press Recover chip. It works from any planet.
+- Stations remember the player who packed them, and only that player can recover a chip for them. A station from an older version has no owner until someone carries its chip, flies to it with its chip or recovers a chip for it.
+- Using a blank Station Id Chip on a Landing Pad aboard a station links the chip to that station.
+- Added `/advancedrocketry station list` and `/advancedrocketry station chip <number> [player]` for operators.
+
 ## 1.3.0
 
 - The Jackhammer now stores 1M FE and uses 100 FE per block. Recharge it in an FE item charger.

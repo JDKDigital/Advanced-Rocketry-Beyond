@@ -17,6 +17,8 @@ Put a programmed chip in the Guidance Computer. A Planet Id Chip selects a plane
 
 Sneak and use a Station Id Chip to manage your named return locations on each planet. The protected **Last** entry records where you departed.
 
+If you lose a Station Id Chip, you can link a blank one again. See [replace a lost chip](station_building.md).
+
 Landing Pads register named station landing spots. A programmed Linker can override the departure rocket's return coordinates at a pad.
 
 If your rocket lands on lava, a Landing Float will form beneath it.

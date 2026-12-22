@@ -9,6 +9,7 @@ import advRocketry.orbit.LinkerItem;
 import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.orbit.Station;
 import advRocketry.orbit.StationLogic;
+import advRocketry.orbit.StationRecovery;
 import advRocketry.space.AdvancementLogic;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Milestone;
@@ -140,6 +141,7 @@ final class RocketLaunch {
         if (guidance.is(OrbitalRegistry.STATION_CHIP.get()) && rocket.structure.destination == GalaxyData.SPACE_ID) {
             int selectedDestination = rocket.structure.destination;
             long selectedStation = rocket.structure.stationId;
+            if (pilot != null) StationRecovery.claim(galaxy, selectedStation, pilot.getUUID());
             GuidanceComputer.rememberDeparture(level, guidance, rocket.blockPosition());
             rocket.setGuidanceChip(guidance);
             rocket.structure.destination = selectedDestination;

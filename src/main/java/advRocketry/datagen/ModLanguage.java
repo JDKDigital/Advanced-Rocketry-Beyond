@@ -1036,7 +1036,25 @@ final class ModLanguage extends LanguageProvider {
                 "message.adv_rocketry.station_chip.crouch_use_to_manage_return_destinations",
                 "Crouch-use to manage return destinations");
         add("message.adv_rocketry.station_chip.guidance_set_to_station", "Guidance set to station #%s");
+        add(
+                "message.adv_rocketry.station_chip.how_to_link",
+                "Use on a station's Landing Pad to link it, or recover a link in a Station Builder");
+        add("message.adv_rocketry.station_chip.linked", "Chip linked to station #%s");
+        add("message.adv_rocketry.station_chip.pad_is_not_on_a_station", "This Landing Pad is not on a station");
         add("message.adv_rocketry.station_chip.station", "Station #%s");
+        add("message.adv_rocketry.station_command.docked", "docked to station #%s");
+        add("message.adv_rocketry.station_command.entry", "Station #%s: %s, owner: %s");
+        add("message.adv_rocketry.station_command.given", "Gave a chip for station #%s to %s");
+        add("message.adv_rocketry.station_command.no_owner", "none");
+        add("message.adv_rocketry.station_command.none", "There are no stations in this world");
+        add("message.adv_rocketry.station_command.orbiting", "orbiting %s at %s, %s, %s");
+        add("message.adv_rocketry.station_command.packed", "not deployed");
+        add("message.adv_rocketry.station_command.unknown", "No station with the number %s");
+        add("message.adv_rocketry.station_recovery.not_available", "That station is not available to you");
+        add("message.adv_rocketry.station_recovery.requires_1_000_fe", "Recovering a station chip requires 1,000 FE");
+        add(
+                "message.adv_rocketry.station_recovery.supply_blank_chip",
+                "Supply a blank Station Id Chip and clear the chip output");
         add("message.adv_rocketry.station_chip.station_chip_destinations", "Station Chip Destinations");
         add(
                 "message.adv_rocketry.station_chip.this_station_is_not_deployed_in",
@@ -1247,7 +1265,13 @@ final class ModLanguage extends LanguageProvider {
         add("gui.adv_rocketry.rocket.launch", "Launch");
         add("gui.adv_rocketry.rocket.mass_thrust", "Mass: %s   Thrust: %s");
         add("gui.adv_rocketry.rocket.next_destination", "Next destination");
+        add("gui.adv_rocketry.rocket.no_stations", "No stations");
         add("gui.adv_rocketry.rocket.pack_station", "Pack station module");
+        add("gui.adv_rocketry.rocket.recover_chip", "Recover chip");
+        add(
+                "gui.adv_rocketry.rocket.recover_chip_tooltip",
+                "Links the blank chip to the selected station. Uses 1,000 FE.");
+        add("gui.adv_rocketry.rocket.station_at", "Station #%s (%s)");
         add("gui.adv_rocketry.rocket.scan", "Scan");
         add("gui.adv_rocketry.rocket.tank_capacity_mb", "Tank capacity: %s mB");
         add("gui.adv_rocketry.rocket_cargo_port.fluid_16000_mb", "Fluid: %s/16000 mB");

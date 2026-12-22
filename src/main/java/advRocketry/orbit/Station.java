@@ -3,6 +3,7 @@ package advRocketry.orbit;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 
 public final class Station {
@@ -11,6 +12,7 @@ public final class Station {
     private static final String[] AXES = {"x", "y", "z"};
 
     public long id;
+    public UUID owner;
     public boolean deployed;
     public Long attachedTo;
     public long deployedTime;
@@ -64,6 +66,7 @@ public final class Station {
 
     public CompoundTag save() {
         CompoundTag tag = snapshot();
+        if (owner != null) tag.putUUID("owner", owner);
         tag.putLong("deployed_time", deployedTime);
         tag.putInt("fuel", fuel);
         tag.putInt("target_altitude", targetAltitude);
@@ -110,6 +113,7 @@ public final class Station {
     public static Station load(CompoundTag tag) {
         Station station = new Station();
         station.id = tag.getLong("station_id");
+        if (tag.hasUUID("owner")) station.owner = tag.getUUID("owner");
         station.deployed = tag.getBoolean("deployed");
         if (tag.contains("attached_to")) station.attachedTo = tag.getLong("attached_to");
         station.deployedTime = tag.getLong("deployed_time");
