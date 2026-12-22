@@ -72,7 +72,8 @@ public final class AtmosphereSync {
                 player,
                 new WarningPayload(
                         player.level().dimension().identifier(),
-                        AtmosphereDetectorBlockEntity.atmosphere(player.level(), player.blockPosition())));
+                        AtmosphereDetectorBlockEntity.atmosphere(
+                                player.level(), SealedRooms.breathingPosition(player))));
     }
 
     public static Target clientWarning(Identifier dimension, int tick) {
@@ -85,7 +86,7 @@ public final class AtmosphereSync {
     }
 
     public static int pressure(ServerPlayer player) {
-        return SealedRooms.breathable(player.level(), player.blockPosition())
+        return SealedRooms.breathable(player.level(), SealedRooms.breathingPosition(player))
                 ? 100
                 : GalaxyData.get(player.level().getServer()).planet(player.level()).atmosphere;
     }
@@ -94,7 +95,7 @@ public final class AtmosphereSync {
         if (player.tickCount % 10 != 0) return;
         var dimension = player.level().dimension().identifier();
         Payload state;
-        if (SealedRooms.breathable(player.level(), player.blockPosition())) {
+        if (SealedRooms.breathable(player.level(), SealedRooms.breathingPosition(player))) {
             state = new Payload(dimension, 100, Target.PRESSURIZED_AIR);
         } else {
             var planet = GalaxyData.get(player.level().getServer()).planet(player.level());

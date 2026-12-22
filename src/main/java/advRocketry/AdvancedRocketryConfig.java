@@ -46,6 +46,7 @@ public final class AdvancedRocketryConfig {
     private static final ModConfigSpec.BooleanValue DEBUG_BLOCK_BREAKS;
     private static final ModConfigSpec.IntValue FUEL_POINTS_PER_DILITHIUM;
     private static final ModConfigSpec.IntValue STATION_BUILD_RADIUS;
+    private static final ModConfigSpec.IntValue STATION_PAD_SIZE;
     private static final ModConfigSpec.BooleanValue ALLOW_ZERO_G_STATIONS;
     private static final ModConfigSpec.DoubleValue WARP_TRAVEL_TIME;
     private static final ModConfigSpec.DoubleValue MINING_MISSION_TIME_MULTIPLIER;
@@ -160,6 +161,9 @@ public final class AdvancedRocketryConfig {
         builder.push("stations");
         FUEL_POINTS_PER_DILITHIUM = builder.defineInRange("pointsPerDilithium", 500, 1, 1000);
         STATION_BUILD_RADIUS = builder.defineInRange("SpaceStationBuildRadius", 1024, 128, 4096);
+        STATION_PAD_SIZE = builder.comment(
+                        "Longest side, in blocks, of the launch pad a Station Builder can pack into a station module")
+                .defineInRange("stationPadSize", 16, 16, 64);
         ALLOW_ZERO_G_STATIONS = builder.define("allowZeroGSpacestations", false);
         WARP_TRAVEL_TIME = builder.defineInRange("warpTravelTime", 1d, .01d, 100d);
         builder.pop();
@@ -469,6 +473,10 @@ public final class AdvancedRocketryConfig {
 
     public static int stationBuildRadius() {
         return get(STATION_BUILD_RADIUS);
+    }
+
+    public static int stationPadSize() {
+        return get(STATION_PAD_SIZE);
     }
 
     public static double warpTravelTime() {

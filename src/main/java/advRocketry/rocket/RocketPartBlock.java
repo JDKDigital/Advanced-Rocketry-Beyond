@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -31,6 +32,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 /** Native rocket components with the original engine thrust and tank capacities. */
@@ -69,6 +72,8 @@ public final class RocketPartBlock extends Block implements EntityBlock {
         }
     }
 
+    static final double SEAT_HEIGHT = 5.5 / 16;
+    private static final VoxelShape SEAT_COLLISION = Block.box(0, 0, 0, 16, SEAT_HEIGHT * 16, 16);
     public static final EnumProperty<TankState> TANK_STATE = EnumProperty.create("tankstates", TankState.class);
     public final Kind kind;
     public final Fuel fuel;
@@ -90,6 +95,12 @@ public final class RocketPartBlock extends Block implements EntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.FACING, TANK_STATE);
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return kind == Kind.SEAT ? SEAT_COLLISION : super.getCollisionShape(state, level, pos, context);
     }
 
     @Override
@@ -172,7 +183,7 @@ public final class RocketPartBlock extends Block implements EntityBlock {
                         : mounts.getFirst();
                 if (mount != null && mount.getPassengers().isEmpty()) {
                     if (mount.isRemoved() || mounts.isEmpty()) {
-                        mount.setPos(pos.getX() + .5, pos.getY() + .2, pos.getZ() + .5);
+                        mount.setPos(pos.getX() + .5, pos.getY() + SEAT_HEIGHT, pos.getZ() + .5);
                         level.addFreshEntity(mount);
                     }
                     player.startRiding(mount);

@@ -43,7 +43,7 @@ public final class RocketAssembly {
         if (!(builder.getLevel() instanceof ServerLevel level)) return;
         builder.ready = false;
         try {
-            LaunchPad bounds = LaunchPad.scan(level, builder.getBlockPos());
+            LaunchPad bounds = LaunchPad.scan(level, builder.getBlockPos(), LaunchPad.ROCKET_SIZE);
             int width = bounds.width(), depth = bounds.depth(), height = bounds.height();
             BlockPos origin = bounds.origin();
             RocketStructure structure = new RocketStructure();

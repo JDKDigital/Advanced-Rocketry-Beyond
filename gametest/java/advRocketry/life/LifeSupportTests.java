@@ -4,6 +4,8 @@ import advRocketry.ModTags;
 import advRocketry.TestTags;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.rocket.RocketRegistry;
+import advRocketry.rocket.SeatEntity;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.testing.GameTest;
@@ -12,10 +14,13 @@ import advRocketry.testing.Tanks;
 import advRocketry.transport.TransportRegistry;
 import advRocketry.util.TagIo;
 import advRocketry.util.handler.IFluidHandler;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +28,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 @GameTestHolder("adv_rocketry")
@@ -271,6 +280,75 @@ public final class LifeSupportTests {
         helper.assertTrue(
                 suit.transferOxygen(chest, hydrogen.copyWithAmount(1), false) == 1,
                 "Jetpack could not consume charge-pad fuel");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void seatedPlayerBreathesRoomAir(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var planet = GalaxyData.get(level.getServer()).planet(level);
+        int oldPressure = planet.atmosphere;
+        long oldTime = level.getGameTime();
+        var worldData = (ServerLevelData) level.getServer().overworld().getLevelData();
+        BlockPos start = helper.absolutePos(new BlockPos(5, 3, 5));
+        for (int x = 0; x < 5; x++)
+            for (int y = 0; y < 5; y++)
+                for (int z = 0; z < 5; z++)
+                    level.setBlock(
+                            start.offset(x, y, z),
+                            x == 0 || x == 4 || y == 0 || y == 4 || z == 0 || z == 4
+                                    ? Blocks.GLASS.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState(),
+                            2);
+        BlockPos seat = start.offset(2, 1, 2);
+        level.setBlock(seat, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), 2);
+        var room = SealedRooms.scan(level, start.offset(2, 2, 2));
+        helper.assertTrue(room.size() == 27 && room.contains(seat), "Seat was scanned as a wall: " + room.size());
+        BlockPos ventPos = start.offset(0, 2, 2);
+        level.setBlock(ventPos, LifeSupportRegistry.VENT.get().defaultBlockState(), 2);
+        var vent = (OxygenBlockEntity) level.getBlockEntity(ventPos);
+        vent.setRoom(room);
+        vent.energy.receiveEnergy(1000, false);
+        vent.tank.fill(
+                new FluidStack(ProcessingFluids.DEFINITIONS.get("oxygen").source.get(), 1000),
+                IFluidHandler.FluidAction.EXECUTE);
+        vent.tick();
+        helper.assertTrue(vent.active, "Vent did not pressurize the room");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(seat.getX() + .5, seat.getY() + 1, seat.getZ() + .5);
+        try {
+            planet.atmosphere = 0;
+            worldData.setGameTime(oldTime + Math.floorMod(-oldTime, 20));
+            level.getBlockState(seat)
+                    .useWithoutItem(
+                            level, player, new BlockHitResult(Vec3.atCenterOf(seat), Direction.UP, seat, false));
+            helper.assertTrue(player.getVehicle() instanceof SeatEntity, "Player did not sit down");
+            player.getVehicle().positionRider(player);
+            PlanetEnvironment.tickLiving(new EntityTickEvent.Post(player));
+            helper.assertTrue(player.getHealth() == 20, "Seated player suffocated in a pressurized room");
+            double sitting = player.getY() + player.getVehicleAttachmentPoint(player.getVehicle()).y - seat.getY();
+            helper.assertTrue(Math.abs(sitting - 5.5 / 16) < .001, "Player sits at height " + sitting);
+            player.stopRiding();
+            helper.assertTrue(
+                    level.noCollision(player) && player.getY() < seat.getY() + 1,
+                    "Player left the seat at height " + (player.getY() - seat.getY()));
+
+            var cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
+            cart.setPos(seat.getX() + 1.5, seat.getY(), seat.getZ() + .5);
+            level.addFreshEntity(cart);
+            helper.assertTrue(player.startRiding(cart), "Player could not board the minecart");
+            cart.positionRider(player);
+            PlanetEnvironment.tickLiving(new EntityTickEvent.Post(player));
+            helper.assertTrue(player.getHealth() == 20, "Minecart rider suffocated in a pressurized room");
+
+            vent.setRoom(Set.of());
+            PlanetEnvironment.tickLiving(new EntityTickEvent.Post(player));
+            helper.assertTrue(player.getHealth() < 20, "Rider was protected without room air");
+            cart.discard();
+        } finally {
+            planet.atmosphere = oldPressure;
+            worldData.setGameTime(oldTime);
+        }
         helper.succeed();
     }
 
