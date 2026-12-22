@@ -14,6 +14,8 @@ item_ids:
 
 Build your station module on launch pads inside the Station Builder's scan area. Pack the module, load it into a rocket's Satellite Hatch, and launch the rocket to deploy it.
 
+By default the launch pad can be up to **16 by 16** blocks. Server owners can raise this to **64 by 64** with the `stationPadSize` setting. You can keep building outward once the station is in space.
+
 Keep the programmed Station Id Chip so you can return to the module after it's deployed. Set up landing pads, power, and a sealed habitat there.
 
 ## Replace a lost chip

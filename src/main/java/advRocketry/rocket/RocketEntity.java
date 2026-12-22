@@ -30,7 +30,9 @@ import advRocketry.util.TagIo;
 import advRocketry.util.Texts;
 import advRocketry.util.TicketedTransit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -557,7 +559,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             callback.accept(
                     passenger,
                     getX() - structure.width / 2d + seat.getX() + .5,
-                    getY() + seat.getY() + .5,
+                    getY() + seat.getY() + RocketPartBlock.SEAT_HEIGHT - passenger.getVehicleAttachmentPoint(this).y,
                     getZ() - structure.depth / 2d + seat.getZ() + .5);
         }
     }
@@ -907,16 +909,25 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     int findLandingHeight(ServerLevel level, double centerX, double centerZ) {
+        return findLandingHeight(level, centerX, centerZ, LandingFloatLogic.voidLandingHeight(level));
+    }
+
+    int findLandingHeight(ServerLevel level, double centerX, double centerZ, int voidHeight) {
         int floor = level.getMinY() + 1;
-        int top = floor;
+        int pad = floor, hull = floor;
+        Set<BlockPos> columns = new HashSet<>();
+        for (RocketStructure.Cell cell : structure.cells)
+            columns.add(cell.position().atY(0));
         BlockPos origin = BlockPos.containing(centerX - structure.width / 2d, 0, centerZ - structure.depth / 2d);
         for (int x = 0; x < structure.width; x++)
             for (int z = 0; z < structure.depth; z++) {
                 int blockX = origin.getX() + x, blockZ = origin.getZ() + z;
                 level.getChunk(SectionPos.blockToSectionCoord(blockX), SectionPos.blockToSectionCoord(blockZ));
-                top = Math.max(top, LandingFloatLogic.groundHeight(level, blockX, blockZ, structure.height + 1));
+                int ground = LandingFloatLogic.groundHeight(level, blockX, blockZ, structure.height + 1);
+                pad = Math.max(pad, ground);
+                if (columns.contains(new BlockPos(x, 0, z))) hull = Math.max(hull, ground);
             }
-        return top > floor ? top : LandingFloatLogic.voidLandingHeight(level);
+        return hull > floor ? hull : pad > floor ? pad : voidHeight;
     }
 
     private void enterSpaceFlight(ServerLevel level) {

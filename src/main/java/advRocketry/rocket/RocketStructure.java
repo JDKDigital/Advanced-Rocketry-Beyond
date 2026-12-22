@@ -28,6 +28,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 /** Palette-compressed ship contents, including native block-entity inventories and components. */
 public final class RocketStructure {
     private static final String LEGACY_BIPROPELLANT = "BIPROPELLANT";
+    private static final int COMPACT_BITS = 4, WIDE_BITS = 6, HEIGHT_BITS = 6;
 
     public static void migrateLegacy(CompoundTag rocket) {
         if (LegacyStacks.upgrade(rocket))
@@ -120,15 +121,16 @@ public final class RocketStructure {
         Map<BlockState, Integer> states = new LinkedHashMap<>();
         int[] blocks = new int[cells.size()];
         ListTag entities = new ListTag();
+        int bits = Math.max(width, depth) > 16 ? WIDE_BITS : COMPACT_BITS;
         for (int i = 0; i < cells.size(); i++) {
             Cell cell = cells.get(i);
             int index = states.computeIfAbsent(cell.state(), state -> {
                 palette.add(NbtUtils.writeBlockState(state));
                 return states.size();
             });
-            blocks[i] = (index << 14)
-                    | (cell.position().getY() << 8)
-                    | (cell.position().getZ() << 4)
+            blocks[i] = (index << (2 * bits + HEIGHT_BITS))
+                    | (cell.position().getY() << (2 * bits))
+                    | (cell.position().getZ() << bits)
                     | cell.position().getX();
             if (inventories && !cell.data().isEmpty()) {
                 CompoundTag entity = new CompoundTag();
@@ -139,6 +141,7 @@ public final class RocketStructure {
         }
         tag.put("palette", palette);
         tag.putIntArray("blocks", blocks);
+        if (bits != COMPACT_BITS) tag.putInt("position_bits", bits);
         tag.put("block_entities", entities);
         tag.putInt("width", width);
         tag.putInt("height", height);
@@ -166,14 +169,19 @@ public final class RocketStructure {
             entities.put(entity.getIntOr("index", 0), entity.getCompoundOrEmpty("data"));
         }
         int[] blocks = tag.getIntArray("blocks").orElse(new int[0]);
+        int bits = tag.getIntOr("position_bits", COMPACT_BITS);
+        int mask = (1 << bits) - 1;
         for (int i = 0; i < blocks.length; i++) {
             int packed = blocks[i];
-            int state = packed >>> 14;
+            int state = packed >>> (2 * bits + HEIGHT_BITS);
             if (state >= palette.size())
                 throw new AssemblyFailure(Component.translatable(
                         "message.adv_rocketry.rocket_structure.rocket_contains_an_invalid_block_palette"));
             structure.cells.add(new Cell(
-                    new BlockPos(packed & 15, (packed >>> 8) & 63, (packed >>> 4) & 15),
+                    new BlockPos(
+                            packed & mask,
+                            (packed >>> (2 * bits)) & ((1 << HEIGHT_BITS) - 1),
+                            (packed >>> bits) & mask),
                     palette.get(state),
                     entities.getOrDefault(i, new CompoundTag()).copy()));
         }

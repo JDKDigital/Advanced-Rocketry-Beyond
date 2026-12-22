@@ -39,11 +39,6 @@ public final class SeatEntity extends Entity {
     }
 
     @Override
-    protected void positionRider(Entity passenger, MoveFunction callback) {
-        callback.accept(passenger, getX(), getY() + .2, getZ());
-    }
-
-    @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (!level().isClientSide() && getPassengers().isEmpty()) player.startRiding(this);
         return InteractionResult.SUCCESS;

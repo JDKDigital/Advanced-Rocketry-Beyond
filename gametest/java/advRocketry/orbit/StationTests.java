@@ -17,6 +17,7 @@ import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.IdOrTag;
+import java.lang.reflect.Field;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -334,6 +336,9 @@ public final class StationTests {
         long stationId = galaxy.newStation(station);
         var space = PlanetRuntime.create(level.getServer(), galaxy.planets.get(GalaxyData.SPACE_ID));
         space.setBlock(new BlockPos(1024, 120, 1024), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        RocketStructure module = new RocketStructure();
+        module.height = 40;
+        station.structure = module.save(true);
         RocketStructure structure = new RocketStructure();
         structure.cells.add(new RocketStructure.Cell(
                 BlockPos.ZERO, RocketRegistry.PARTS.get("rocket_motor").get().defaultBlockState(), new CompoundTag()));
@@ -361,6 +366,7 @@ public final class StationTests {
             helper.assertTrue(
                     ship.flight() == 0,
                     "Rocket has not landed at station: y=" + ship.getY() + ", flight=" + ship.flight());
+            helper.assertTrue(ship.getY() == 121, "Rocket stopped above the station floor at y=" + ship.getY());
             helper.assertTrue(
                     ship.structure().destination == GalaxyData.EARTH_ID,
                     "Station flight did not preserve Earth as return destination");
@@ -419,6 +425,82 @@ public final class StationTests {
         space.removeBlock(corePos, false);
         helper.assertTrue(
                 station.warpCores.length == 0, "Removed warp-core controller remained registered on the station");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void configuredPadSizePacksAndDeploysLargeStation(GameTestHelper helper)
+            throws ReflectiveOperationException {
+        var level = helper.getLevel();
+        Field field = AdvancedRocketryConfig.class.getDeclaredField("STATION_PAD_SIZE");
+        field.setAccessible(true);
+        var setting = (ModConfigSpec.IntValue) field.get(null);
+        int previous = setting.get();
+        int size = 25, height = 9;
+        BlockPos origin = helper.absolutePos(new BlockPos(3, 3, 3)).atY(200);
+        BlockPos corner = new BlockPos(size - 1, height - 1, size - 1);
+        BlockPos builderPos = origin.offset(-1, 0, 1);
+        for (int x = -1; x <= size; x++) for (int z = -1; z <= size; z++) level.getChunkAt(origin.offset(x, 0, z));
+        try {
+            for (int x = 0; x < size; x++)
+                for (int z = 0; z < size; z++)
+                    level.setBlock(
+                            origin.offset(x, -1, z),
+                            RocketRegistry.PARTS.get("launch_pad").get().defaultBlockState(),
+                            2);
+            for (int y = 0; y < height; y++)
+                level.setBlock(
+                        origin.offset(-1, y, 0),
+                        MachinePorts.STRUCTURE_TOWER.get().defaultBlockState(),
+                        2);
+            level.setBlock(origin, OrbitalRegistry.HATCH.get().defaultBlockState(), 2);
+            level.setBlock(origin.offset(17, 0, 3), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            level.setBlock(origin.offset(corner), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            level.setBlock(
+                    builderPos,
+                    RocketRegistry.PARTS.get("station_builder").get().defaultBlockState(),
+                    2);
+            RocketBlockEntity builder = (RocketBlockEntity) level.getBlockEntity(builderPos);
+            builder.energy.receiveEnergy(1000, false);
+            builder.stationInventory.setStackInSlot(0, new ItemStack(OrbitalRegistry.HATCH.get()));
+            builder.stationInventory.setStackInSlot(1, new ItemStack(OrbitalRegistry.STATION_CHIP.get()));
+            setting.set(16);
+            StationAssembly.pack(builder, FakePlayerFactory.getMinecraft(level));
+            helper.assertTrue(
+                    builder.stationInventory.getStackInSlot(2).isEmpty()
+                            && level.getBlockState(origin.offset(corner)).is(Blocks.IRON_BLOCK),
+                    "Default pad limit accepted a 25 by 25 station");
+            setting.set(size);
+            StationAssembly.pack(builder, FakePlayerFactory.getMinecraft(level));
+            ItemStack packed = builder.stationInventory.getStackInSlot(2).copy();
+            helper.assertTrue(!packed.isEmpty(), "Large station was not packed: " + builder.status);
+            BlockPos hatchPos = origin.offset(2, 0, 2);
+            level.setBlock(hatchPos, OrbitalRegistry.HATCH.get().defaultBlockState(), 2);
+            OrbitalBlockEntity hatch = (OrbitalBlockEntity) level.getBlockEntity(hatchPos);
+            hatch.inventory.setStackInSlot(0, packed);
+            RocketStructure rocket = new RocketStructure();
+            rocket.cells.add(new RocketStructure.Cell(
+                    BlockPos.ZERO,
+                    OrbitalRegistry.HATCH.get().defaultBlockState(),
+                    hatch.saveWithFullMetadata(level.registryAccess())));
+            hatch.inventory.setStackInSlot(0, ItemStack.EMPTY);
+            level.removeBlock(hatchPos, false);
+            helper.assertTrue(StationLogic.deployCargo(level, rocket, hatchPos) == 1, "Large station did not deploy");
+            var galaxy = GalaxyData.get(level.getServer());
+            var record = galaxy.stations.get(StationLink.read(packed));
+            var space = PlanetRuntime.create(level.getServer(), galaxy.planets.get(GalaxyData.SPACE_ID));
+            BlockPos deployed = new BlockPos(record.x, record.y, record.z);
+            helper.assertTrue(
+                    space.getBlockState(deployed).is(OrbitalRegistry.HATCH.get())
+                            && space.getBlockState(deployed.offset(17, 0, 3)).is(Blocks.GOLD_BLOCK)
+                            && space.getBlockState(deployed.offset(corner)).is(Blocks.IRON_BLOCK),
+                    "Blocks beyond the original 16 by 16 bounds were misplaced");
+        } finally {
+            setting.set(previous);
+            for (int x = -1; x < size; x++)
+                for (int z = 0; z < size; z++)
+                    for (int y = -1; y < height; y++) level.removeBlock(origin.offset(x, y, z), false);
+        }
         helper.succeed();
     }
 
