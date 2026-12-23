@@ -50,26 +50,27 @@ public final class GuidanceComputer {
         return station == null ? null : galaxy.planets.get(station.orbitPlanet);
     }
 
-    static List<Planet> destinations(ServerLevel level, BlockPos pos) {
+    static List<Planet> destinations(ServerLevel level, BlockPos pos, RocketPartStats.Guidance guidance) {
         var galaxy = GalaxyData.get(level.getServer());
         Planet origin = origin(galaxy, level, pos);
         return galaxy.planets.values().stream()
                 .filter(planet -> planet.landable()
                         && planet.id != GalaxyData.SPACE_ID
-                        && (origin == null || planet.star == origin.star))
+                        && (origin == null
+                                || planet.star == origin.star && guidance.allows(origin, planet, galaxy.planets::get)))
                 .toList();
     }
 
-    static int nextDestination(ServerLevel level, BlockPos pos, int destination) {
-        List<Planet> planets = destinations(level, pos);
+    static int nextDestination(ServerLevel level, BlockPos pos, int destination, RocketPartStats.Guidance guidance) {
+        List<Planet> planets = destinations(level, pos, guidance);
         if (planets.isEmpty()) return destination;
         int index = 0;
         for (int i = 0; i < planets.size(); i++) if (planets.get(i).id == destination) index = i + 1;
         return planets.get(index % planets.size()).id;
     }
 
-    static int reachable(ServerLevel level, BlockPos pos, int destination) {
-        List<Planet> planets = destinations(level, pos);
+    static int reachable(ServerLevel level, BlockPos pos, int destination, RocketPartStats.Guidance guidance) {
+        List<Planet> planets = destinations(level, pos, guidance);
         if (planets.isEmpty() || planets.stream().anyMatch(planet -> planet.id == destination)) return destination;
         var galaxy = GalaxyData.get(level.getServer());
         Planet origin = origin(galaxy, level, pos);

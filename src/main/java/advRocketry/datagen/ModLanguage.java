@@ -935,6 +935,9 @@ final class ModLanguage extends LanguageProvider {
         add(
                 "message.adv_rocketry.rocket.this_flight_requires_a_trans_body",
                 "This planet is reached by launching from a space station in orbit");
+        add(
+                "message.adv_rocketry.rocket.destination_is_beyond_guidance_range",
+                "This destination is beyond the guidance computer's range");
         add("message.adv_rocketry.rocket_assembly.a_guidance_computer_is_required", "A guidance computer is required");
         add(
                 "message.adv_rocketry.rocket_assembly.a_structure_tower_at_least_four",

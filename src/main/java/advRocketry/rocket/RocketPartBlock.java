@@ -4,7 +4,9 @@
 package advRocketry.rocket;
 
 import advRocketry.AdvancedRocketryConfig;
+import advRocketry.DataMaps;
 import advRocketry.util.Texts;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +38,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.FluidUtil;
 
-/** Native rocket components with the original engine thrust and tank capacities. */
+/**
+ * Rocket components. Any mod can register its own parts as instances of this block: the kind decides how rocket
+ * assembly treats the block, and the block data map for that kind supplies its stats: {@code
+ * adv_rocketry:rocket_engine}, {@code adv_rocketry:rocket_tank} or {@code adv_rocketry:rocket_guidance} (see {@link
+ * RocketPartStats}). Tank, guidance and builder parts use the {@code adv_rocketry:rocket_component} block entity,
+ * which accepts every registered rocket part of those kinds.
+ */
 public final class RocketPartBlock extends Block implements EntityBlock {
     public enum Kind {
         ENGINE,
@@ -51,9 +59,21 @@ public final class RocketPartBlock extends Block implements EntityBlock {
         CORE
     }
 
-    public enum Fuel {
-        MONOPROPELLANT,
-        NUCLEAR
+    public enum Fuel implements StringRepresentable {
+        MONOPROPELLANT("monopropellant"),
+        NUCLEAR("nuclear");
+
+        public static final Codec<Fuel> CODEC = StringRepresentable.fromEnum(Fuel::values);
+        private final String name;
+
+        Fuel(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
     }
 
     public enum TankState implements StringRepresentable {
@@ -76,20 +96,43 @@ public final class RocketPartBlock extends Block implements EntityBlock {
     private static final VoxelShape SEAT_COLLISION = Block.box(0, 0, 0, 16, SEAT_HEIGHT * 16, 16);
     public static final EnumProperty<TankState> TANK_STATE = EnumProperty.create("tankstates", TankState.class);
     public final Kind kind;
-    public final Fuel fuel;
-    public final int thrust;
-    public final int consumption;
 
-    public RocketPartBlock(Kind kind, Fuel fuel, int thrust, int consumption, Properties properties) {
+    public RocketPartBlock(Kind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        this.fuel = fuel;
-        this.thrust = thrust;
-        this.consumption = consumption;
         registerDefaultState(stateDefinition
                 .any()
                 .setValue(BlockStateProperties.FACING, Direction.DOWN)
                 .setValue(TANK_STATE, TankState.MIDDLE));
+    }
+
+    /** This part's {@code adv_rocketry:rocket_engine} entry, or {@link RocketPartStats.Engine#NONE} without one. */
+    public RocketPartStats.Engine engine() {
+        RocketPartStats.Engine entry = builtInRegistryHolder().getData(DataMaps.ROCKET_ENGINE);
+        return entry != null ? entry : RocketPartStats.Engine.NONE;
+    }
+
+    /** This part's {@code adv_rocketry:rocket_tank} entry, or {@link RocketPartStats.Tank#DEFAULT} without one. */
+    public RocketPartStats.Tank tank() {
+        RocketPartStats.Tank entry = builtInRegistryHolder().getData(DataMaps.ROCKET_TANK);
+        return entry != null ? entry : RocketPartStats.Tank.DEFAULT;
+    }
+
+    /**
+     * This part's {@code adv_rocketry:rocket_guidance} entry, or {@link RocketPartStats.Guidance#DEFAULT} without one.
+     */
+    public RocketPartStats.Guidance guidance() {
+        RocketPartStats.Guidance entry = builtInRegistryHolder().getData(DataMaps.ROCKET_GUIDANCE);
+        return entry != null ? entry : RocketPartStats.Guidance.DEFAULT;
+    }
+
+    /** Whether this part keeps an {@code adv_rocketry:rocket_component} block entity. */
+    public boolean hasBlockEntity() {
+        return kind == Kind.TANK
+                || kind == Kind.GUIDANCE
+                || kind == Kind.BUILDER
+                || kind == Kind.DEPLOYABLE_BUILDER
+                || kind == Kind.STATION_BUILDER;
     }
 
     @Override
@@ -136,13 +179,7 @@ public final class RocketPartBlock extends Block implements EntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return kind == Kind.TANK
-                        || kind == Kind.GUIDANCE
-                        || kind == Kind.BUILDER
-                        || kind == Kind.DEPLOYABLE_BUILDER
-                        || kind == Kind.STATION_BUILDER
-                ? new RocketBlockEntity(pos, state)
-                : null;
+        return hasBlockEntity() ? new RocketBlockEntity(pos, state) : null;
     }
 
     @Override
@@ -151,7 +188,9 @@ public final class RocketPartBlock extends Block implements EntityBlock {
         return !level.isClientSide()
                         && (kind == Kind.BUILDER || kind == Kind.DEPLOYABLE_BUILDER)
                         && type == RocketRegistry.BLOCK_ENTITY.get()
-                ? (world, pos, blockState, entity) -> ((RocketBlockEntity) entity).tick()
+                ? (world, pos, blockState, entity) -> {
+                    if (entity instanceof RocketBlockEntity builder) builder.tick();
+                }
                 : null;
     }
 

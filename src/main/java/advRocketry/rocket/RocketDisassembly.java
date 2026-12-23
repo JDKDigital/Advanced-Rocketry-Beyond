@@ -39,12 +39,11 @@ final class RocketDisassembly {
             }
         }
         int primary = Math.max(0, (int) Math.floor(rocket.propellant - rocket.primaryFuelCarry + 1e-9));
-        int tanks = 0;
+        long capacity = 0;
         for (var cell : rocket.structure.cells)
             if (cell.state().getBlock() instanceof RocketPartBlock part && part.kind == RocketPartBlock.Kind.TANK)
-                tanks++;
-        int perTank = RocketBlockEntity.tankCapacity();
-        if ((long) tanks * perTank < primary) {
+                capacity += part.tank().scaledCapacity();
+        if (capacity < primary) {
             refuseDisassembly(
                     player, Component.translatable("message.adv_rocketry.rocket.the_rocket_tanks_cannot_hold_its"));
             return;
@@ -86,7 +85,7 @@ final class RocketDisassembly {
                 if (entity instanceof RocketBlockEntity component
                         && cell.state().getBlock() instanceof RocketPartBlock part
                         && part.kind == RocketPartBlock.Kind.TANK) {
-                    int amount = Math.min(perTank, primary);
+                    int amount = Math.min(part.tank().scaledCapacity(), primary);
                     component.tank.setFluid(
                             new FluidStack(BuiltInRegistries.FLUID.getValue(rocket.primaryFluid), amount));
                     primary -= amount;

@@ -1,5 +1,6 @@
 package advRocketry;
 
+import advRocketry.rocket.RocketPartStats;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -85,6 +86,12 @@ public final class DataMaps {
             type("satellite_module", Registries.ITEM, SatelliteModule.CODEC);
     public static final DataMapType<Block, Float> PROCESSING_TIME =
             type("processing_time", Registries.BLOCK, Codec.floatRange(.001f, 1000f));
+    public static final DataMapType<Block, RocketPartStats.Engine> ROCKET_ENGINE =
+            type("rocket_engine", Registries.BLOCK, RocketPartStats.Engine.CODEC);
+    public static final DataMapType<Block, RocketPartStats.Tank> ROCKET_TANK =
+            type("rocket_tank", Registries.BLOCK, RocketPartStats.Tank.CODEC);
+    public static final DataMapType<Block, RocketPartStats.Guidance> ROCKET_GUIDANCE =
+            type("rocket_guidance", Registries.BLOCK, RocketPartStats.Guidance.CODEC);
 
     private DataMaps() {}
 
@@ -104,5 +111,8 @@ public final class DataMaps {
         event.register(GAS_GIANT_GAS);
         event.register(SATELLITE_MODULE);
         event.register(PROCESSING_TIME);
+        event.register(ROCKET_ENGINE);
+        event.register(ROCKET_TANK);
+        event.register(ROCKET_GUIDANCE);
     }
 }

@@ -107,9 +107,9 @@ public final class ProcessingJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(OrbitalRegistry.ASTEROID_CHIP.get()), AsteroidMiningCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(OrbitalRegistry.OBSERVATORY.get()), AsteroidMiningCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(ProcessingRegistry.part("gas_intake")), GasHarvestCategory.TYPE);
-        for (var part : RocketRegistry.PARTS.values())
-            if (part.get().kind == RocketPartBlock.Kind.ENGINE)
-                registration.addRecipeCatalyst(new ItemStack(part.get()), RocketPropellantCategory.TYPE);
+        RocketRegistry.parts()
+                .filter(part -> part.kind == RocketPartBlock.Kind.ENGINE)
+                .forEach(part -> registration.addRecipeCatalyst(new ItemStack(part), RocketPropellantCategory.TYPE));
         types.forEach((machine, type) -> registration.addRecipeCatalyst(catalyst(machine), type));
     }
 

@@ -1,0 +1,16 @@
+{
+  "values": {
+    "adv_rocketry:advanced_rocket_motor": {
+      "consumption": 3,
+      "thrust": 50
+    },
+    "adv_rocketry:nuclear_rocket_motor": {
+      "consumption": 1,
+      "fuel": "nuclear"
+    },
+    "adv_rocketry:rocket_motor": {
+      "consumption": 1,
+      "thrust": 10
+    }
+  }
+}

@@ -375,6 +375,127 @@ The slots appear when at least one asteroid requires an artifact and accept only
 asteroid calls for. The screen shows the stored artifacts plus one free slot. Scroll to see more
 than seven slots.
 
+## Rocket parts
+
+Each kind of rocket part reads its stats from its own block data map, ARB's parts included.
+Entries go in `data/adv_rocketry/data_maps/block/<map>.json`, and entries from several packs
+merge. An entry replaces the part's whole set of stats, so repeat any field you want to keep.
+
+**Engines: `adv_rocketry:rocket_engine`**
+
+| Field | Required | Default | Meaning |
+|---|---|---|---|
+| `consumption` | yes | | Fuel points the engine burns per tick of ascent. |
+| `thrust` | no | `0` | Thrust per engine, before the `thrustMultiplier` server config. Nuclear engines take their thrust from the propellant and ignore this. |
+| `fuel` | no | `monopropellant` | `monopropellant` or `nuclear`. A rocket's engines must share one fuel. |
+
+An engine without an entry produces no thrust.
+
+**Tanks: `adv_rocketry:rocket_tank`**
+
+| Field | Required | Default | Meaning |
+|---|---|---|---|
+| `capacity` | yes | | Millibuckets per tank, before the `fuelCapacityMultiplier` server config. |
+| `fuel` | no | `monopropellant` | `monopropellant` or `nuclear`. A rocket's tanks must match its engines' fuel. |
+
+A tank without an entry holds 1000 mB of monopropellant.
+
+**Guidance parts: `adv_rocketry:rocket_guidance`**
+
+| Field | Required | Default | Meaning |
+|---|---|---|---|
+| `min_orbit` | no | no limit | The closest `orbital_distance` from the star the guidance part can target. |
+| `max_orbit` | no | no limit | The furthest `orbital_distance` from the star the guidance part can target. |
+
+A guidance part without an entry, or without either bound, can select any body around the same
+star. See Guidance window below.
+
+ARB ships these entries:
+
+| Part | Map | Stats |
+|---|---|---|
+| Rocket Motor | `rocket_engine` | thrust 10, consumption 1 |
+| Advanced Rocket Motor | `rocket_engine` | thrust 50, consumption 3 |
+| Nuclear Rocket Motor | `rocket_engine` | `nuclear`, consumption 1 |
+| Fuel Tank | `rocket_tank` | 1000 mB |
+| Nuclear Fuel Tank | `rocket_tank` | `nuclear`, 1000 mB |
+| Guidance Computer | `rocket_guidance` | no window |
+
+This example retunes two of ARB's parts and adds an engine, a tank and two guidance parts from
+another mod.
+
+`data/adv_rocketry/data_maps/block/rocket_engine.json`:
+
+```json
+{
+  "values": {
+    "adv_rocketry:rocket_motor": { "fuel": "monopropellant", "thrust": 12, "consumption": 1 },
+    "examplemod:scrap_rocket_motor": { "fuel": "monopropellant", "thrust": 6, "consumption": 3 }
+  }
+}
+```
+
+`data/adv_rocketry/data_maps/block/rocket_tank.json`:
+
+```json
+{
+  "values": {
+    "adv_rocketry:nuclear_fuel_tank": { "fuel": "nuclear", "capacity": 2000 },
+    "examplemod:scrap_fuel_tank": { "fuel": "monopropellant", "capacity": 600 }
+  }
+}
+```
+
+`data/adv_rocketry/data_maps/block/rocket_guidance.json`:
+
+```json
+{
+  "values": {
+    "examplemod:jury_rigged_guidance": { "max_orbit": 0 },
+    "examplemod:navigation_computer": { "min_orbit": 50, "max_orbit": 600 }
+  }
+}
+```
+
+The Rocket Motor gains thrust, and the Nuclear Fuel Tank holds twice as much. The scrap motor
+gives little thrust and burns fuel three times as fast as the Rocket Motor. The scrap tank holds
+600 mB of the same propellant, so both can share a rocket with ARB's monopropellant parts. The
+jury-rigged guidance only selects bodies in the launch planet's moon system, since no planet
+orbits at 0. The navigation computer also reaches planets that orbit their star between 50 and
+600.
+
+When data maps load, the server logs a warning for each entry whose block is not a part of that
+map's kind (for example a tank in `rocket_guidance`), and for each non-nuclear engine without
+thrust. A rocket keeps the stats it was assembled with. A placed tank takes a changed capacity the
+next time it is filled.
+
+**Guidance window.** A guidance part can target a body only if that body's planet orbits its star
+within the window; a moon counts as its parent planet. Bodies in the launch planet's own moon
+system, including the stations that orbit them, are always allowed. A launch from a station
+counts the planet the station orbits as its launch planet. Earth sits at 100 by default, Rime at
+525 and Tholin at 760, so `"max_orbit": 600` reaches Rime but not Tholin, from Earth or from Rime
+alike: reaching a planet never extends the window. Randomly generated planets are simply inside
+or outside it. A pack tiers its guidance parts by where it places its planets; moving a planet
+also changes its default temperature and how large and bright its sun looks. To limit ARB's own
+Guidance Computer, give `adv_rocketry:guidance_computer` an entry in a datapack.
+
+Destination cycling skips bodies outside the window, and a launch toward one is refused. If a
+rocket carries several guidance parts, the window covering all of them applies: the lowest
+`min_orbit` and the highest `max_orbit`, where a part without a bound lifts that bound. The window
+does not limit asteroid mining, gas missions or free flight. Launches still follow the usual rules
+on top of the window: from a planet's surface a rocket only reaches its own moon system, and other
+planets need a launch from a station.
+
+**Parts from other mods.** A mod adds a part by registering a block of the class
+`advRocketry.rocket.RocketPartBlock`, constructed with its kind, for example
+`new RocketPartBlock(RocketPartBlock.Kind.TANK, properties)`. Rocket assembly recognises the kinds
+`ENGINE`, `TANK`, `GUIDANCE`, `SEAT` and `DRILL`. ARB gives tank, guidance and builder parts its
+`adv_rocketry:rocket_component` block entity, including their fluid, item and energy handlers, so
+the mod registers no block entity of its own. The block has the block-state properties `facing`
+and `tankstates`, which its blockstate file must cover. Engines are placed facing down, and
+sneak-using an engine rotates it. JEI lists every registered part under the propellants that fit
+it.
+
 ## Multiblocks
 
 `data/<namespace>/adv_rocketry/multiblock/`. Each definition names its
@@ -416,6 +537,9 @@ Under `data/<namespace>/data_maps/<registry>/`:
 | `adv_rocketry:rocket_propellant` | fluid | Fuel points per mB for `monopropellant` or `nuclear`, plus optional `nuclear_thrust` per motor |
 | `adv_rocketry:gas_giant_gas` | fluid | `min_gravity`, `max_gravity`, `chance` |
 | `adv_rocketry:satellite_module` | item | `power_generation`, `energy_storage`, `data_storage` |
+| `adv_rocketry:rocket_engine` | block | `consumption`, `thrust`, `fuel`; see [Rocket parts](#rocket-parts) |
+| `adv_rocketry:rocket_tank` | block | `capacity`, `fuel`; see [Rocket parts](#rocket-parts) |
+| `adv_rocketry:rocket_guidance` | block | `min_orbit`, `max_orbit`; see [Rocket parts](#rocket-parts) |
 
 ### Nuclear rocket propellants
 

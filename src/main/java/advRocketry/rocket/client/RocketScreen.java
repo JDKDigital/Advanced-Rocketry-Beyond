@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import org.jspecify.annotations.Nullable;
 
 public final class RocketScreen extends ModContainerScreen<RocketMenu> {
     private Button destinationButton;
@@ -22,16 +23,16 @@ public final class RocketScreen extends ModContainerScreen<RocketMenu> {
     private Button recoverButton;
 
     public RocketScreen(RocketMenu menu, Inventory inventory, Component title) {
-        super(
-                menu,
-                inventory,
-                title,
-                236,
-                switch (menu.entity.kind()) {
-                    case STATION_BUILDER -> 234;
-                    case GUIDANCE -> 210;
-                    default -> 144;
-                });
+        super(menu, inventory, title, 236, height(menu.entity.kind()));
+    }
+
+    private static int height(RocketPartBlock.@Nullable Kind kind) {
+        if (kind == null) return 144;
+        return switch (kind) {
+            case STATION_BUILDER -> 234;
+            case GUIDANCE -> 210;
+            default -> 144;
+        };
     }
 
     @Override

@@ -97,6 +97,12 @@ final class RocketLaunch {
         else if (!free
                 && !mining
                 && !gasMission
+                && effectiveCurrent != null
+                && !rocket.structure.guidance.allows(effectiveCurrent, destinationBody, galaxy.planets::get))
+            error = Component.translatable("message.adv_rocketry.rocket.destination_is_beyond_guidance_range");
+        else if (!free
+                && !mining
+                && !gasMission
                 && (effectiveCurrent == null || destinationBody.star != effectiveCurrent.star))
             error = Component.translatable("message.adv_rocketry.rocket.interstellar_travel_requires_a_warp_capable");
         else if (!free

@@ -33,8 +33,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jspecify.annotations.Nullable;
 
 public final class RocketBlockEntity extends TagBlockEntity implements MenuProvider {
     public int destination = 1;
@@ -155,7 +157,19 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
     };
     public final MachineEnergy energy = MachineEnergy.consumer(500000, this::setChanged);
     private final ClientSync clientSync = new ClientSync();
-    public final FluidTank tank = new FluidTank(tankCapacity(), this::validFuel) {
+    // Capacity follows the part's data map entry, which can change on a datapack reload.
+    public final FluidTank tank = new FluidTank(tankStats().scaledCapacity(), this::validFuel) {
+        @Override
+        public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
+            setCapacity(tankStats().scaledCapacity());
+            return super.fill(resource, action);
+        }
+
+        @Override
+        public int getCapacity() {
+            return tankStats().scaledCapacity();
+        }
+
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -166,22 +180,28 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
         super(RocketRegistry.BLOCK_ENTITY.get(), pos, state);
     }
 
-    public static int tankCapacity() {
-        return Math.max(1, (int) Math.round(1000 * AdvancedRocketryConfig.fuelCapacityMultiplier()));
+    public RocketPartBlock.@Nullable Kind kind() {
+        return getBlockState().getBlock() instanceof RocketPartBlock part ? part.kind : null;
     }
 
-    public RocketPartBlock.Kind kind() {
-        return ((RocketPartBlock) getBlockState().getBlock()).kind;
+    public RocketPartStats.Tank tankStats() {
+        return getBlockState().getBlock() instanceof RocketPartBlock part ? part.tank() : RocketPartStats.Tank.DEFAULT;
+    }
+
+    public RocketPartStats.Guidance guidanceStats() {
+        return getBlockState().getBlock() instanceof RocketPartBlock part
+                ? part.guidance()
+                : RocketPartStats.Guidance.DEFAULT;
     }
 
     private boolean validFuel(FluidStack stack) {
-        if (!(getBlockState().getBlock() instanceof RocketPartBlock block)) return false;
-        return RocketFuelRegistry.allowed(block.fuel, stack);
+        return getBlockState().getBlock() instanceof RocketPartBlock
+                && RocketFuelRegistry.allowed(tankStats().fuel(), stack);
     }
 
     public void cycleDestination() {
         if (!(level instanceof ServerLevel serverLevel)) return;
-        destination = GuidanceComputer.nextDestination(serverLevel, worldPosition, destination);
+        destination = GuidanceComputer.nextDestination(serverLevel, worldPosition, destination, guidanceStats());
         if (destination != GalaxyData.SPACE_ID) stationId = 0;
         setChanged();
     }

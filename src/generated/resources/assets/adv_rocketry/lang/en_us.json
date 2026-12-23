@@ -839,6 +839,7 @@
   "message.adv_rocketry.rocket.choose_a_landable_planet_in_the": "Choose a landable planet in the guidance computer",
   "message.adv_rocketry.rocket.collecting": "Collecting %s",
   "message.adv_rocketry.rocket.deployable_rockets_require_a_gas_giant": "Deployable rockets require a gas-giant orbit station",
+  "message.adv_rocketry.rocket.destination_is_beyond_guidance_range": "This destination is beyond the guidance computer's range",
   "message.adv_rocketry.rocket.gas_mission_needs_an_intake_fluid": "Gas mission needs an intake, fluid storage and gas-giant orbit",
   "message.adv_rocketry.rocket.guidance_target_is_not_available": "Guidance target is not available",
   "message.adv_rocketry.rocket.insufficient_propellant_for_orbit_requires_mb": "Insufficient propellant for orbit: requires %s mB",
