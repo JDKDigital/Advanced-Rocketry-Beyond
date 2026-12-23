@@ -2,9 +2,9 @@
 
 ## 1.3.2
 
-- Sitting in a Seat inside an oxygenated room no longer hurts players without a suit. Seats count as part of the room instead of as a wall, and riders of seats, minecarts and boats breathe the air of the room they are in.
-- Players sit on the Seat's cushion instead of floating above it, both on placed Seats and in rockets.
-- Rockets land on the floor of a station instead of stopping above it at the height of the structure tower the station was packed with. A tower beside the rocket no longer holds it up either.
+- Sitting in a Seat inside an oxygenated room no longer hurts players without a suit.
+- Fixed it so players sit on the Seat's cushion instead of floating above it.
+- Rockets land on the floor of a station instead of stopping above it at the height of the structure tower the station was packed with.
 - Added the `stationPadSize` server config, which sets how large a launch pad the Station Builder can pack. It defaults to 16 and goes up to 64. Rockets are still limited to 16 by 16.
 
 ## 1.3.1
