@@ -77,6 +77,12 @@ public final class Planet {
     public float volcanoFrequency = 1;
     public float geodeFrequency = 1;
     public final List<Identifier> biomes = new ArrayList<>();
+    public final List<Identifier> caveBiomes = new ArrayList<>();
+    public Identifier riverBiome;
+    public Identifier frozenRiverBiome;
+    public Identifier surfaceRules;
+    public final List<IdOrTag> excludedFeatures = new ArrayList<>();
+    public final List<IdOrTag> excludedSpawns = new ArrayList<>();
     public final Map<Identifier, Integer> biomeWeights = new LinkedHashMap<>();
     public final Map<Identifier, Integer> craterBiomeWeights = new LinkedHashMap<>();
     public final List<Identifier> terraformedBiomes = new ArrayList<>();
@@ -216,6 +222,13 @@ public final class Planet {
         tag.putFloat("volcano_frequency", volcanoFrequency);
         tag.putFloat("geode_frequency", geodeFrequency);
         putStrings(tag, "biomes", biomes.stream().map(Identifier::toString).toList());
+        var caves = caveBiomes.stream().map(Identifier::toString).toList();
+        putStrings(tag, "cave_biomes", caves);
+        if (riverBiome != null) tag.putString("river_biome", riverBiome.toString());
+        if (frozenRiverBiome != null) tag.putString("frozen_river_biome", frozenRiverBiome.toString());
+        if (surfaceRules != null) tag.putString("surface_rules", surfaceRules.toString());
+        tag.put("excluded_features", IdOrTag.save(excludedFeatures));
+        tag.put("excluded_spawns", IdOrTag.save(excludedSpawns));
         CompoundTag weights = new CompoundTag();
         biomeWeights.forEach((biome, weight) -> weights.putInt(biome.toString(), weight));
         tag.put("biome_weights", weights);
@@ -293,6 +306,12 @@ public final class Planet {
         planet.volcanoFrequency = tag.getFloatOr("volcano_frequency", 0F);
         planet.geodeFrequency = tag.getFloatOr("geode_frequency", 0F);
         strings(tag, "biomes").stream().map(Identifier::parse).forEach(planet.biomes::add);
+        strings(tag, "cave_biomes").stream().map(Identifier::parse).forEach(planet.caveBiomes::add);
+        planet.riverBiome = identifier(tag, "river_biome");
+        planet.frozenRiverBiome = identifier(tag, "frozen_river_biome");
+        planet.surfaceRules = identifier(tag, "surface_rules");
+        planet.excludedFeatures.addAll(IdOrTag.load(tag.getListOrEmpty("excluded_features")));
+        planet.excludedSpawns.addAll(IdOrTag.load(tag.getListOrEmpty("excluded_spawns")));
         CompoundTag weights = tag.getCompoundOrEmpty("biome_weights");
         for (String biome : weights.keySet())
             planet.biomeWeights.put(Identifier.parse(biome), weights.getIntOr(biome, 0));
@@ -313,6 +332,10 @@ public final class Planet {
         ListTag list = new ListTag();
         values.forEach(value -> list.add(StringTag.valueOf(value)));
         tag.put(key, list);
+    }
+
+    private static Identifier identifier(CompoundTag tag, String key) {
+        return tag.getString(key).map(Identifier::parse).orElse(null);
     }
 
     private static List<String> strings(CompoundTag tag, String key) {

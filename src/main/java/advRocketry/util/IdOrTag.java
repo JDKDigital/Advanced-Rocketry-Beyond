@@ -6,11 +6,13 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
@@ -79,6 +81,10 @@ public record IdOrTag(String id, int count) {
         return tag()
                 ? stack.is(TagKey.create(Registries.ITEM, location()))
                 : BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(location());
+    }
+
+    public <T> boolean matches(Holder<T> holder, ResourceKey<? extends Registry<T>> registry) {
+        return tag() ? holder.is(TagKey.create(registry, location())) : holder.is(location());
     }
 
     public static ListTag save(List<IdOrTag> entries) {

@@ -16,10 +16,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
@@ -29,12 +31,15 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.neoforged.neoforge.common.Tags;
@@ -42,19 +47,35 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /** Original XMLOreLoader rules and CustomizableOreGen, using native ore features. */
 public final class PlanetOres {
-    public record Entry(Identifier block, int minHeight, int maxHeight, int size, int count) {
+    public record Entry(
+            Identifier block,
+            int minHeight,
+            int maxHeight,
+            int size,
+            int count,
+            Optional<Identifier> deepslateBlock,
+            Optional<Identifier> fillerBlock) {
+        public Entry(Identifier block, int minHeight, int maxHeight, int size, int count) {
+            this(block, minHeight, maxHeight, size, count, Optional.empty(), Optional.empty());
+        }
+
         private static final Codec<Entry> UNCHECKED = RecordCodecBuilder.create(instance -> instance.group(
                         Identifier.CODEC.fieldOf("block").forGetter(Entry::block),
                         Codec.INT.fieldOf("min_height").forGetter(Entry::minHeight),
                         Codec.INT.fieldOf("max_height").forGetter(Entry::maxHeight),
                         Codec.intRange(1, MAX_CLUMP).fieldOf("size").forGetter(Entry::size),
-                        Codec.intRange(1, 255).fieldOf("count").forGetter(Entry::count))
+                        Codec.intRange(1, 255).fieldOf("count").forGetter(Entry::count),
+                        Identifier.CODEC.optionalFieldOf("deepslate_block").forGetter(Entry::deepslateBlock),
+                        Identifier.CODEC.optionalFieldOf("filler_block").forGetter(Entry::fillerBlock))
                 .apply(instance, Entry::new));
-        public static final Codec<Entry> CODEC = UNCHECKED.validate(entry -> entry.minHeight >= entry.maxHeight
-                ? DataResult.error(() -> "Empty ore height range for " + entry.block)
-                : !BuiltInRegistries.BLOCK.containsKey(entry.block)
-                        ? DataResult.error(() -> "Unknown ore block: " + entry.block)
-                        : DataResult.success(entry));
+        public static final Codec<Entry> CODEC = UNCHECKED.validate(entry -> {
+            if (entry.minHeight >= entry.maxHeight)
+                return DataResult.error(() -> "Empty ore height range for " + entry.block);
+            for (var block : List.of(Optional.of(entry.block), entry.deepslateBlock, entry.fillerBlock))
+                if (block.isPresent() && !BuiltInRegistries.BLOCK.containsKey(block.get()))
+                    return DataResult.error(() -> "Unknown ore block: " + block.get());
+            return DataResult.success(entry);
+        });
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -63,6 +84,8 @@ public final class PlanetOres {
             tag.putInt("max", maxHeight);
             tag.putInt("size", size);
             tag.putInt("count", count);
+            deepslateBlock.ifPresent(block -> tag.putString("deepslate_block", block.toString()));
+            fillerBlock.ifPresent(block -> tag.putString("filler_block", block.toString()));
             return tag;
         }
     }
@@ -204,7 +227,9 @@ public final class PlanetOres {
                     tag.getIntOr("min", 0),
                     tag.getIntOr("max", 0),
                     tag.getIntOr("size", 0),
-                    tag.getIntOr("count", 0)));
+                    tag.getIntOr("count", 0),
+                    tag.getString("deepslate_block").map(Identifier::parse),
+                    tag.getString("filler_block").map(Identifier::parse)));
         }
         return List.copyOf(entries);
     }
@@ -226,27 +251,38 @@ public final class PlanetOres {
                         if (!feature.is(BiomeMaterials.id("planet_ecosystem"))) legacy.addFeature(step, feature);
                 original = legacy.build();
             }
-            return select(planet).isEmpty() ? original : withoutOres(original);
+            if (!select(planet).isEmpty()) original = withoutOres(original);
+            if (planet.excludedFeatures.isEmpty()) return original;
+            return without(original, feature -> excluded(planet, feature));
         });
     }
 
+    private static boolean excluded(Planet planet, Holder<PlacedFeature> feature) {
+        return planet.excludedFeatures.stream().anyMatch(entry -> entry.matches(feature, Registries.PLACED_FEATURE));
+    }
+
     public static BiomeGenerationSettings withoutOres(BiomeGenerationSettings original) {
-        var result = new BiomeGenerationSettings.PlainBuilder();
-        original.getCarvers().forEach(result::addCarver);
-        for (int step = 0; step < original.features().size(); step++)
-            for (var feature : original.features().get(step)) {
-                boolean ore = feature.value()
-                        .getFeatures()
-                        .anyMatch(configured -> configured.value().config() instanceof OreConfiguration config
-                                && config.targetStates.stream().anyMatch(target -> isOre(target.state)));
-                if (!ore) result.addFeature(step, feature);
-            }
-        return result.build();
+        return without(original, feature -> feature.value().getFeatures().anyMatch(PlanetOres::placesOre));
+    }
+
+    private static boolean placesOre(Holder<ConfiguredFeature<?, ?>> feature) {
+        return feature.value().config() instanceof OreConfiguration ore
+                && ore.targetStates.stream().anyMatch(target -> isOre(target.state));
     }
 
     private static boolean isOre(BlockState state) {
         String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
         return state.is(Tags.Blocks.ORES) || path.endsWith("_ore");
+    }
+
+    private static BiomeGenerationSettings without(
+            BiomeGenerationSettings original, Predicate<Holder<PlacedFeature>> removed) {
+        var result = new BiomeGenerationSettings.PlainBuilder();
+        original.getCarvers().forEach(result::addCarver);
+        for (int step = 0; step < original.features().size(); step++)
+            for (var feature : original.features().get(step))
+                if (!removed.test(feature)) result.addFeature(step, feature);
+        return result.build();
     }
 
     public static boolean generate(
@@ -260,12 +296,14 @@ public final class PlanetOres {
             int max = Math.min(level.getMaxY() + 1, entry.maxHeight);
             if (min >= max || !BuiltInRegistries.BLOCK.containsKey(entry.block)) continue;
             var state = BuiltInRegistries.BLOCK.getValue(entry.block).defaultBlockState();
+            var deepslate = variant(entry.deepslateBlock, state);
+            var filler = variant(entry.fillerBlock, state);
             var config = new OreConfiguration(
                     List.of(
                             OreConfiguration.target(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), state),
-                            OreConfiguration.target(new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES), state),
+                            OreConfiguration.target(new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES), deepslate),
                             OreConfiguration.target(
-                                    new BlockMatchTest(planet.fillerState().getBlock()), state)),
+                                    new BlockMatchTest(planet.fillerState().getBlock()), filler)),
                     Math.min(entry.size, MAX_CLUMP));
             for (int attempt = 0; attempt < entry.count; attempt++) {
                 BlockPos pos = new BlockPos(
@@ -276,5 +314,10 @@ public final class PlanetOres {
             }
         }
         return true;
+    }
+
+    private static BlockState variant(Optional<Identifier> block, BlockState fallback) {
+        var found = block.flatMap(BuiltInRegistries.BLOCK::getOptional);
+        return found.map(Block::defaultBlockState).orElse(fallback);
     }
 }

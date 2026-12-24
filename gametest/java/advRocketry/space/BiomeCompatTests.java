@@ -162,7 +162,7 @@ public final class BiomeCompatTests {
                 "incendium:volcanic_deltas",
                 "nullscape:void_barrens")) {
             var holder = registry.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
-            var rules = PlanetBiomeSurfaces.rules(registries, List.of(holder));
+            var rules = PlanetBiomeSurfaces.rules(registries, null, List.of(holder));
             h.assertTrue(!rules.isEmpty(), "No imported surface rule: " + id);
             String encoded = SurfaceRules.RuleSource.CODEC
                     .encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), rules.getFirst())

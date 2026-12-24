@@ -161,7 +161,8 @@ position `x` and `z`, `black_hole`, `companions` (each with `temperature`,
   `ring_color`, `sky_render_override`, `color_override`, `shading`.
 - **Terrain:** `terrain` (`terrestrial`, `asteroid`, `cave`, `moon`,
   `volcanic`), `sea_level`, `filler_block`, `ocean_block`, `caves`,
-  `structures`, `force_rivers`, `noise_profile`, and `biome_features`. Planets use
+  `structures`, `force_rivers`, `noise_profile`, `biome_features`, `cave_biomes`,
+  `river_biome`, `frozen_river_biome`, and `surface_rules`. Planets use
   native biome features and modifiers. Each plant has its own requirements for
   pressure, temperature, and the block it grows on.
   `structure_sets` lists the structure sets a planet with `structures` may generate, by id or as a
@@ -257,13 +258,17 @@ position `x` and `z`, `black_hole`, `companions` (each with `temperature`,
   names the fluid `block` to fill it with and takes `chance` (per cell), `spacing` (cell size in chunks,
   default 10), `min_radius`/`max_radius` (default 26/32), `min_depth`/`max_depth` (default 8/10) and
   `min_top`/`max_top` (default 0/30). A pocket is a half ellipsoid under a flat roof, and any open
-  block around it is sealed with `filler_block`.
+  block around it is sealed with `filler_block`. `excluded_features` lists placed features, by id or
+  `#` tag, that the planet leaves out of its biomes, including features other mods add through biome
+  modifiers. Other dimensions with the same biomes keep them.
 - **Resources:** `ores`, `laser_drill_ores`, `laser_drillable`, `geode_ores`,
   `crater_ores`, `warp_artifacts`. These take an id or `#tag` with an optional
   `count`.
 - **Spawns:** `spawns`, e.g.
   `{"entity": "minecraft:sheep", "weight": 100, "min": 2, "max": 4}`, with an
-  optional `data` compound for the spawned mob.
+  optional `data` compound for the spawned mob. Each entry spawns in its mob's own category, so
+  monsters follow the usual monster spawn rules. `excluded_spawns` lists entity types, by id or `#`
+  tag, removed from the spawns the planet's biomes provide; its own `spawns` still apply.
 
 Planet terrain uses AR's density fields for continents, ridges, warped channels,
 chambers and tunnels, alongside native carvers. Caves default to enabled.
@@ -273,6 +278,18 @@ retain vanilla lush and dripstone caves alongside root, fungal and mineral caves
 Cold planets select subglacial caves; hot and airless profiles use mineral and
 lava/lunar tube habitats. River biomes follow the same channel field as terrain
 and stop at the cave layer. Fractured islands and enclosed caverns omit rivers.
+
+`cave_biomes` replaces the cave biomes the profile would choose. With one or two biomes, the first
+fills the caves and the last the deep caves. Longer lists assign roles by position: wet warm caves
+and caves beside rivers, wet cold caves, dry caves, all other caves, then deep caves, and any further
+biomes form scattered patches. A role past the end of the list uses the last biome. `river_biome` and
+`frozen_river_biome` replace the default river biomes where rivers form; they do not add rivers to a
+planet without them.
+
+A planet's biomes take their surface blocks from the dimension they generate in, so biomes from
+another mod's dimension keep that mod's surfaces; biomes from no dimension use the Overworld, Nether
+or End surfaces by tag. `surface_rules` names the noise settings whose surface rule all of the
+planet's biomes from other mods use instead, for example `"the_bumblezone:bz_noise_settings"`.
 Terraforming resolves biomes at each vertical quart cell rather than flattening
 an entire column into its surface biome.
 
@@ -358,8 +375,11 @@ warning and use the available vanilla-program fallback.
 climate. A profile names a `pressure` (`super_high`, `high`, `normal`, `low`,
 `none`), a `temperature` (`too_hot`, `hot`, `normal`, `cold`, `frigid`,
 `snowball`) or both, and an `ores` list of
-`{"block", "min_height", "max_height", "size", "count"}`. A profile that matches both pressure and temperature takes precedence over one
-that matches only one of them. A planet's own `ores` list overrides all profiles.
+`{"block", "min_height", "max_height", "size", "count"}`, with optional `deepslate_block` and
+`filler_block` that replace `block` where the ore lands in deepslate or in the planet's
+`filler_block`. A profile that matches both pressure and temperature takes precedence over one
+that matches only one of them. A planet's own `ores` list takes the same entries and overrides all
+profiles.
 
 ## Asteroids
 

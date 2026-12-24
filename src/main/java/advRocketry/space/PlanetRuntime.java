@@ -162,9 +162,11 @@ public final class PlanetRuntime {
                                 .orElse(30))
                         .toList();
         PlanetBiomeSource source = PlanetBiomeSource.forPlanet(biomes, biomeWeights, seed, planet, biomeRegistry);
-        if (planet.generationVersion >= 2)
-            settings = PlanetNoise.settings(
-                    planet, seed, PlanetBiomeSurfaces.rules(registries, List.copyOf(source.possibleBiomes())));
+        if (planet.generationVersion >= 2) {
+            var possible = List.copyOf(source.possibleBiomes());
+            var surfaces = PlanetBiomeSurfaces.rules(registries, planet.surfaceRules, possible);
+            settings = PlanetNoise.settings(planet, seed, surfaces);
+        }
         PlanetTerrain terrain = new PlanetTerrain(source, Holder.direct(settings), planet, seed);
         PlanetLevelData levelData = new PlanetLevelData(server.getWorldData(), planet.key());
         Runnable changed = GalaxyData.get(server)::setDirty;

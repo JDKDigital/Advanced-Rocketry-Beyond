@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
@@ -22,7 +23,6 @@ import net.minecraft.util.random.Weighted;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -92,11 +92,18 @@ public final class PlanetSpawns {
         if (!(event.getLevel() instanceof ServerLevelAccessor access)) return;
         Planet planet = GalaxyData.get(access.getLevel().getServer()).find(access.getLevel());
         if (planet == null) return;
+        if (!planet.excludedSpawns.isEmpty())
+            for (var spawner : List.copyOf(event.getSpawnerDataList()))
+                if (excluded(planet, spawner.value().type())) event.removeSpawnerData(spawner);
         for (Entry entry : planet.spawns) {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(entry.entity);
-            if (event.getMobCategory() != MobCategory.MONSTER && type.getCategory() == event.getMobCategory())
-                event.addSpawnerData(entry.spawner());
+            if (type.getCategory() == event.getMobCategory()) event.addSpawnerData(entry.spawner());
         }
+    }
+
+    private static boolean excluded(Planet planet, EntityType<?> type) {
+        var holder = BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type);
+        return planet.excludedSpawns.stream().anyMatch(entry -> entry.matches(holder, Registries.ENTITY_TYPE));
     }
 
     public static void finalizeSpawn(FinalizeSpawnEvent event) {
