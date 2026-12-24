@@ -11,6 +11,7 @@ import advRocketry.rocket.RocketBlockEntity;
 import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketRegistry;
 import advRocketry.rocket.RocketStructure;
+import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
@@ -26,6 +27,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -620,6 +622,15 @@ public final class StationTests {
                 space.getBlockState(stationPos).is(OrbitalRegistry.HATCH.get())
                         && space.getBlockState(stationPos.east()).is(Blocks.IRON_BLOCK),
                 "Station blocks were not restored in space");
+        TransferSaves.flush(level.getServer());
+        String stored = space.getChunkSource()
+                .chunkMap
+                .read(ChunkPos.containing(stationPos))
+                .join()
+                .orElseThrow()
+                .toString();
+        helper.assertTrue(
+                stored.contains("minecraft:iron_block"), "Station blocks were not on disk with their galaxy record");
         helper.succeed();
     }
 }

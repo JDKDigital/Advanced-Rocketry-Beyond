@@ -6,6 +6,7 @@
 - Other mods can register their own rocket engines, fuel tanks, guidance computers and rocket builders. Datapacks can change the stats of any rocket part, limit how far a guidance computer reaches and limit which parts a builder assembles. See Rocket parts in `DATAPACKS.md`. Thanks JaisDK!
 - Fixed rockets disappearing with their cargo when the server crashed shortly after they arrived in another dimension. This affected rockets carrying two or more players and rockets with nobody aboard.
 - Fixed rockets on mining and gas missions being lost or duplicated when the server crashed after they left or came back.
+- Fixed a new station, or a module docked to one, disappearing when the server crashed shortly after a rocket deployed it.
 - When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
 - Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before.
 

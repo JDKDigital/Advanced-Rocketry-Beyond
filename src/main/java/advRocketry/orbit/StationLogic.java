@@ -5,6 +5,7 @@ package advRocketry.orbit;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.rocket.RocketStructure;
+import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
@@ -106,6 +107,7 @@ public final class StationLogic {
             TagIo.load(entity, data, space.registryAccess());
             entity.setChanged();
         }
+        TransferSaves.blocksPlaced(space, pos);
     }
 
     public static int deployCargo(ServerLevel level, RocketStructure rocket, BlockPos launchPos) {
@@ -138,11 +140,14 @@ public final class StationLogic {
             int z = radius / 2 + (int) (id / 100) * 2 * radius;
             BlockPos origin = new BlockPos(x, 120, z);
             boolean clear = true;
-            for (RocketStructure.Cell cell : module.cells)
-                if (!canPlace(space, origin.offset(cell.position()), x, z, radius)) {
+            for (RocketStructure.Cell cell : module.cells) {
+                BlockPos position = origin.offset(cell.position());
+                if (!canPlace(space, position, x, z, radius)
+                        && !space.getBlockState(position).is(cell.state().getBlock())) {
                     clear = false;
                     break;
                 }
+            }
             if (!clear) continue;
             for (RocketStructure.Cell cell : module.cells)
                 place(space, origin.offset(cell.position()), cell.state(), cell.data());
