@@ -12,6 +12,7 @@ import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketRegistry;
 import advRocketry.rocket.RocketStructure;
 import advRocketry.space.GalaxyData;
+import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
 import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
@@ -320,6 +321,58 @@ public final class StationTests {
         } finally {
             target.artifacts.remove(requirement);
             target.artifacts.remove(batteryRequirement);
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void warpReachesGasGiantOrbit(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var galaxy = GalaxyData.get(server);
+        Planet earth = galaxy.planets.get(GalaxyData.EARTH_ID);
+        Planet giant = galaxy.planets.values().stream()
+                .filter(planet -> planet.gasGiant)
+                .findFirst()
+                .orElseThrow();
+        Station station = new Station();
+        station.deployed = true;
+        station.orbitPlanet = GalaxyData.EARTH_ID;
+        station.fuel = WarpLogic.cost(earth, giant, galaxy, server.overworld().getGameTime());
+        long id = galaxy.newStation(station);
+        int coordinate = 700000 + (int) id * 256;
+        station.x = coordinate;
+        station.y = 120;
+        station.z = coordinate;
+        var space = PlanetRuntime.create(server, galaxy.planets.get(GalaxyData.SPACE_ID));
+        BlockPos corePos = new BlockPos(coordinate, 120, coordinate);
+        BlockPos controlPos = corePos.north(40);
+        BlockPos selectorPos = corePos.north(44);
+        buildWarpCore(space, corePos);
+        space.setBlock(controlPos, OrbitalRegistry.WARP_CONTROLLER.get().defaultBlockState(), 2);
+        space.setBlock(selectorPos, OrbitalRegistry.HOLOGRAPHIC_SELECTOR.get().defaultBlockState(), 2);
+        OrbitalBlockEntity core = (OrbitalBlockEntity) space.getBlockEntity(corePos);
+        OrbitalBlockEntity controller = (OrbitalBlockEntity) space.getBlockEntity(controlPos);
+        OrbitalBlockEntity selector = (OrbitalBlockEntity) space.getBlockEntity(selectorPos);
+        core.tick();
+        controller.energy.receiveEnergy(1000, false);
+        try {
+            helper.assertTrue(
+                    WarpLogic.destinations(galaxy.planets.values(), station).contains(giant),
+                    "Warp Controller did not list the gas giant");
+            selector.hologram.target = giant.id;
+            HolographicSelectorLogic.control(selector, OrbitalAction.SELECTOR_TARGET.id());
+            helper.assertTrue(
+                    station.warpTarget != null && station.warpTarget == giant.id,
+                    "Holographic selector refused the gas giant: " + selector.status);
+            station.warpTarget = null;
+            WarpLogic.selectDestination(controller, giant.id);
+            helper.assertTrue(
+                    controller.warpDestination == giant.id, "Warp Controller refused the gas giant as a destination");
+            helper.assertTrue(WarpLogic.warp(controller), "Warp to a gas giant did not start: " + controller.status);
+            WarpLogic.complete(galaxy, station.warpEta);
+            helper.assertTrue(station.orbitPlanet == giant.id, "Station did not reach gas giant orbit");
+            helper.succeed();
+        } finally {
+            galaxy.stations.remove(id);
         }
     }
 

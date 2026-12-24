@@ -11,7 +11,9 @@ item_ids:
 
 # Gas collection missions
 
-On a station orbiting a gas giant, build an uncrewed rocket with Gas Intakes and fluid cargo hatches. For the same cargo capacity, more intake power will shorten the trip.
+A gas giant has no surface to launch a station from. Launch your station above another planet, then [warp](warp_travel.md) it to the gas giant.
+
+Once the station is in orbit there, build an uncrewed rocket with Gas Intakes and fluid cargo hatches. For the same cargo capacity, more intake power will shorten the trip.
 
 Use the Atmosphere Analyzer on the rocket until it shows the gas you want. The rocket will collect that gas in its hatches when you launch it. It won't use propellant on the trip.
 

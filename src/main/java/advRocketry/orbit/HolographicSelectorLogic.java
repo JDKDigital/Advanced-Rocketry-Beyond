@@ -265,9 +265,8 @@ public final class HolographicSelectorLogic {
 
     private static void target(OrbitalBlockEntity selector, GalaxyData galaxy) {
         Planet selected = galaxy.planets.get(selector.hologram.target);
-        if (selected == null || !selected.landable()) {
-            selector.status =
-                    Component.translatable("status.adv_rocketry.holographic_selector.choose_a_landable_planet");
+        if (selected == null) {
+            selector.status = Component.translatable("status.adv_rocketry.holographic_selector.choose_a_planet");
             return;
         }
         Station station = selector.getLevel() == null

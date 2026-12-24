@@ -177,6 +177,7 @@ public final class OrbitalLaserLogic {
         var station = StationLogic.at(galaxy, level, controller.getBlockPos());
         Planet target = station == null ? null : galaxy.planets.get(station.orbitPlanet);
         if (target == null
+                || !target.landable()
                 || !target.laserDrillable
                 || controller.laser.targetPlanet != Integer.MIN_VALUE && target.id != controller.laser.targetPlanet) {
             controller.laser.running = false;

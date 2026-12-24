@@ -636,7 +636,7 @@ final class ModLanguage extends LanguageProvider {
         add(
                 "status.adv_rocketry.deployable_assembly.ready_mb_propellant_and_mb_gas",
                 "Ready: %s mB propellant and %s mB gas storage");
-        add("status.adv_rocketry.holographic_selector.choose_a_landable_planet", "Choose a landable planet");
+        add("status.adv_rocketry.holographic_selector.choose_a_planet", "Choose a planet");
         add("status.adv_rocketry.holographic_selector.selected", "Selected %s");
         add(
                 "status.adv_rocketry.holographic_selector.selector_must_be_on_a_space",
@@ -798,9 +798,7 @@ final class ModLanguage extends LanguageProvider {
         add("status.adv_rocketry.transport.idle", "Idle");
         add("status.adv_rocketry.transport.too_large_split_at_4_096", "Too large: split at 4,096 sections");
         add("status.adv_rocketry.transport.transferring", "Transferring");
-        add(
-                "status.adv_rocketry.warp.choose_another_landable_destination_planet",
-                "Choose another landable destination planet");
+        add("status.adv_rocketry.warp.choose_another_destination_planet", "Choose another destination planet");
         add(
                 "status.adv_rocketry.warp.destination_planet_has_not_been_discovered",
                 "Destination planet has not been discovered");

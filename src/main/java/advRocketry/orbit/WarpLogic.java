@@ -67,9 +67,8 @@ public final class WarpLogic {
         int destination =
                 station != null && station.warpTarget != null ? station.warpTarget : controller.warpDestination;
         Planet target = galaxy.planets.get(destination);
-        if (source == null || target == null || target.id < 0 || !target.landable() || source.id == target.id) {
-            controller.status =
-                    Component.translatable("status.adv_rocketry.warp.choose_another_landable_destination_planet");
+        if (source == null || target == null || target.id < 0 || source.id == target.id) {
+            controller.status = Component.translatable("status.adv_rocketry.warp.choose_another_destination_planet");
             return false;
         }
         if (AdvancedRocketryConfig.planetsMustBeDiscovered()
@@ -165,7 +164,6 @@ public final class WarpLogic {
     public static List<Planet> destinations(Collection<Planet> planets, Station station) {
         return planets.stream()
                 .filter(planet -> planet.id >= 0
-                        && planet.landable()
                         && (!AdvancedRocketryConfig.planetsMustBeDiscovered()
                                 || planet.known
                                 || station != null && PlanetDiscoveryLogic.known(station, planet.id)))
