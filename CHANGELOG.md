@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.3
+## 1.4.0
 
 - Stations can warp to gas giants. The Warp Controller and the Planet Selectors only accepted planets with a surface, so no station could reach the orbit that gas collection missions and the Deployable Rocket Assembler need.
 - Other mods can register their own rocket engines, fuel tanks, guidance computers and rocket builders. Datapacks can change the stats of any rocket part, limit how far a guidance computer reaches and limit which parts a builder assembles. See Rocket parts in `DATAPACKS.md`. Thanks JaisDK!
