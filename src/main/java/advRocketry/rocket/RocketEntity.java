@@ -55,6 +55,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -74,6 +75,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -479,6 +481,11 @@ public final class RocketEntity extends ServerDrivenEntity {
         if (event.getEntity().getVehicle() instanceof RocketEntity rocket
                 && rocket.flight() != 0
                 && !rocket.awaitingCrew.contains(id)) rocket.awaitingCrew.add(id);
+    }
+
+    static void protectPassengers(EntityInvulnerabilityCheckEvent event) {
+        boolean inFlight = event.getEntity().getVehicle() instanceof RocketEntity rocket && rocket.flight() != 0;
+        if (inFlight && event.getSource().is(DamageTypes.IN_WALL)) event.setInvulnerable(true);
     }
 
     @Nullable

@@ -147,6 +147,31 @@ public final class RocketTests {
     }
 
     @GameTest(template = "empty")
+    public static void rocketPassengersCannotSuffocateInFlight(GameTestHelper helper) {
+        var level = helper.getLevel();
+        RocketStructure structure = new RocketStructure();
+        structure.seats = 1;
+        structure.height = 2;
+        structure.cells.add(
+                new RocketStructure.Cell(BlockPos.ZERO, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
+        structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(0, 1, 0), RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        rocket.initialize(structure, helper.absolutePos(new BlockPos(5, 4, 5)));
+        var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(pilot.startRiding(rocket), "Pilot could not board");
+        var inWall = pilot.damageSources().inWall();
+        helper.assertTrue(!pilot.isInvulnerableTo(level, inWall), "The pilot of a landed rocket cannot suffocate");
+        rocket.sync(RocketEntity.FLIGHT, 1);
+        helper.assertTrue(pilot.isInvulnerableTo(level, inWall), "The pilot of a rocket in flight can suffocate");
+        helper.assertTrue(
+                !pilot.isInvulnerableTo(level, pilot.damageSources().generic()),
+                "Flight protects the pilot from more than suffocation");
+        pilot.stopRiding();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void towerBesideHullDoesNotRaiseLanding(GameTestHelper helper) {
         var level = helper.getLevel();
         RocketStructure structure = new RocketStructure();
