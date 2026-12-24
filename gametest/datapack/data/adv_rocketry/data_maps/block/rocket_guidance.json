@@ -1,0 +1,8 @@
+{
+  "values": {
+    "rocket_part_test:moon_guidance": { "max_orbit": 0 },
+    "rocket_part_test:inner_guidance": { "max_orbit": 600 },
+    "rocket_part_test:outer_guidance": { "min_orbit": 600 },
+    "rocket_part_test:scrap_tank": { "max_orbit": 0 }
+  }
+}

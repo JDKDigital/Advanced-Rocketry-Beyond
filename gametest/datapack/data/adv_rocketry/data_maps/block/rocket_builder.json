@@ -1,0 +1,6 @@
+{
+  "values": {
+    "rocket_part_test:limited_builder": { "parts": "#rocket_part_test:scrap_builder_parts" },
+    "rocket_part_test:scrap_motor": {}
+  }
+}

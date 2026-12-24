@@ -10,6 +10,7 @@ import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.AssemblyFailure;
 import advRocketry.util.Texts;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +29,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Original 16 by 16 launch-pad and 64-block tower scan, with native ship storage. */
 public final class RocketAssembly {
+    private static final Set<RocketPartBlock.Kind> ASSEMBLED_KINDS = EnumSet.of(
+            RocketPartBlock.Kind.ENGINE,
+            RocketPartBlock.Kind.TANK,
+            RocketPartBlock.Kind.GUIDANCE,
+            RocketPartBlock.Kind.SEAT,
+            RocketPartBlock.Kind.DRILL);
+
     private RocketAssembly() {}
 
     public static void scan(RocketBlockEntity builder) {
@@ -139,7 +147,11 @@ public final class RocketAssembly {
             Component noun,
             Component engineError) {
         Set<RocketPartBlock.Fuel> engines = new HashSet<>();
-        boolean guidance = false;
+        RocketBlockEntity computer = null;
+        RocketPartStats.Guidance guidance = null;
+        RocketPartStats.Builder limit = builder.getBlockState().getBlock() instanceof RocketPartBlock builderPart
+                ? builderPart.builder()
+                : RocketPartStats.Builder.DEFAULT;
         for (int y = 0; y < structure.height; y++)
             for (int z = 0; z < structure.depth; z++)
                 for (int x = 0; x < structure.width; x++) {
@@ -161,30 +173,23 @@ public final class RocketAssembly {
                     structure.cells.add(new RocketStructure.Cell(new BlockPos(x, y, z), state, data));
                     if (state.is(ProcessingRegistry.part("gas_intake"))) structure.intakePower += 10;
                     if (!(state.getBlock() instanceof RocketPartBlock part)) continue;
+                    if (ASSEMBLED_KINDS.contains(part.kind) && !limit.accepts(part))
+                        throw new AssemblyFailure(Texts.translate(
+                                "message.adv_rocketry.rocket_assembly.this_builder_cannot_assemble", part.getName()));
                     switch (part.kind) {
                         case ENGINE -> {
                             if (state.getValue(BlockStateProperties.FACING) != engineFacing)
                                 throw new AssemblyFailure(engineError);
-                            engines.add(part.fuel);
-                            structure.thrust += part.thrust;
-                            structure.consumption += part.consumption;
+                            var engine = part.engine();
+                            engines.add(engine.fuel());
+                            structure.thrust += engine.thrust();
+                            structure.consumption += engine.consumption();
                         }
                         case GUIDANCE -> {
-                            guidance = true;
-                            RocketBlockEntity computer = (RocketBlockEntity) entity;
-                            structure.destination = computer.destination;
-                            structure.stationId = computer.stationId;
-                            var route =
-                                    GuidanceComputer.route(level, computer.guidanceInventory.getStackInSlot(0), origin);
-                            if (route != null) {
-                                structure.destination = route.planet();
-                                structure.stationId = route.stationId();
-                            } else {
-                                structure.destination =
-                                        GuidanceComputer.reachable(level, origin, structure.destination);
-                                if (structure.destination != GalaxyData.SPACE_ID) structure.stationId = 0;
+                            if (entity instanceof RocketBlockEntity guidanceEntity) {
+                                computer = guidanceEntity;
+                                guidance = guidance == null ? part.guidance() : guidance.widest(part.guidance());
                             }
-                            builder.destination = structure.destination;
                         }
                         case SEAT -> structure.seats++;
                         case DRILL ->
@@ -195,8 +200,31 @@ public final class RocketAssembly {
                         default -> {}
                     }
                 }
+        if (computer != null && guidance != null) guide(builder, level, structure, origin, computer, guidance);
         aggregate(builder, structure, engines, noun);
-        return guidance;
+        return computer != null;
+    }
+
+    // The last guidance part in scan order supplies the destination; the window covering all of them applies.
+    private static void guide(
+            RocketBlockEntity builder,
+            ServerLevel level,
+            RocketStructure structure,
+            BlockPos origin,
+            RocketBlockEntity computer,
+            RocketPartStats.Guidance guidance) {
+        structure.guidance = guidance;
+        structure.destination = computer.destination;
+        structure.stationId = computer.stationId;
+        var route = GuidanceComputer.route(level, computer.guidanceInventory.getStackInSlot(0), origin);
+        if (route != null) {
+            structure.destination = route.planet();
+            structure.stationId = route.stationId();
+        } else {
+            structure.destination = GuidanceComputer.reachable(level, origin, structure.destination, guidance);
+            if (structure.destination != GalaxyData.SPACE_ID) structure.stationId = 0;
+        }
+        builder.destination = structure.destination;
     }
 
     private static void aggregate(
@@ -208,16 +236,17 @@ public final class RocketAssembly {
                     Texts.translate("message.adv_rocketry.rocket_assembly.use_one_engine_and_fuel_type", noun));
         structure.fuel = engines.iterator().next();
         structure.countNuclearParts();
-        int tanks = 0;
+        long capacity = 0;
         for (var cell : structure.cells)
             if (cell.state().getBlock() instanceof RocketPartBlock part && part.kind == RocketPartBlock.Kind.TANK) {
-                if (part.fuel == structure.fuel) tanks++;
+                var tank = part.tank();
+                if (tank.fuel() == structure.fuel) capacity += tank.scaledCapacity();
                 else
                     throw new AssemblyFailure(Component.translatable(
                             "message.adv_rocketry.rocket_assembly.do_not_mix_propellant_tank_types"));
             }
         structure.thrust = (int) Math.round(structure.thrust * AdvancedRocketryConfig.rocketThrustMultiplier());
-        structure.capacity = tanks * RocketBlockEntity.tankCapacity();
+        structure.capacity = (int) Math.min(capacity, Integer.MAX_VALUE);
         builder.thrust = structure.thrust;
         builder.fuel = structure.capacity;
         builder.scannedVolume = structure.width * structure.depth * structure.height;

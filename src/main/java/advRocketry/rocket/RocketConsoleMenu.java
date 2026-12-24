@@ -139,9 +139,8 @@ public final class RocketConsoleMenu extends ModMenu {
                 ? Component.translatable("message.adv_rocketry.rocket_console.no_onboard_inventory")
                 : opening.cell().state().getBlock().getName();
         guidance = opening.cell() != null
-                && opening.cell()
-                        .state()
-                        .is(RocketRegistry.PARTS.get("guidance_computer").get());
+                && opening.cell().state().getBlock() instanceof RocketPartBlock part
+                && part.kind == RocketPartBlock.Kind.GUIDANCE;
         packed = opening.cell() == null
                 ? null
                 : PackedInventory.create(opening.cell(), inventory.player.registryAccess());

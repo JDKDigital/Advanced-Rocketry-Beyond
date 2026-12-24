@@ -3,6 +3,8 @@ package advRocketry.datagen;
 import advRocketry.DataMaps;
 import advRocketry.orbit.HorizonModules;
 import advRocketry.processing.ProcessingFluids;
+import advRocketry.rocket.RocketPartBlock;
+import advRocketry.rocket.RocketPartStats;
 import advRocketry.space.BiomeMaterials;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -73,5 +75,29 @@ final class ModDataMaps extends DataMapProvider {
                 .add(id("adv_rocketry:battery"), new DataMaps.SatelliteModule(0, 10000, 0), false)
                 .add(id("adv_rocketry:advanced_battery"), new DataMaps.SatelliteModule(0, 40000, 0), false)
                 .add(id("adv_rocketry:item_data_storage"), new DataMaps.SatelliteModule(0, 0, 1000), false);
+        builder(DataMaps.ROCKET_ENGINE)
+                .add(
+                        id("adv_rocketry:rocket_motor"),
+                        new RocketPartStats.Engine(RocketPartBlock.Fuel.MONOPROPELLANT, 10, 1),
+                        false)
+                .add(
+                        id("adv_rocketry:advanced_rocket_motor"),
+                        new RocketPartStats.Engine(RocketPartBlock.Fuel.MONOPROPELLANT, 50, 3),
+                        false)
+                .add(
+                        id("adv_rocketry:nuclear_rocket_motor"),
+                        new RocketPartStats.Engine(RocketPartBlock.Fuel.NUCLEAR, 0, 1),
+                        false);
+        builder(DataMaps.ROCKET_TANK)
+                .add(
+                        id("adv_rocketry:fuel_tank"),
+                        new RocketPartStats.Tank(RocketPartBlock.Fuel.MONOPROPELLANT, RocketPartStats.DEFAULT_CAPACITY),
+                        false)
+                .add(
+                        id("adv_rocketry:nuclear_fuel_tank"),
+                        new RocketPartStats.Tank(RocketPartBlock.Fuel.NUCLEAR, RocketPartStats.DEFAULT_CAPACITY),
+                        false);
+        builder(DataMaps.ROCKET_GUIDANCE)
+                .add(id("adv_rocketry:guidance_computer"), RocketPartStats.Guidance.DEFAULT, false);
     }
 }

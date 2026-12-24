@@ -67,6 +67,7 @@ public final class RocketStructure {
     public float drillingPower;
     public int intakePower;
     public RocketPartBlock.Fuel fuel = RocketPartBlock.Fuel.MONOPROPELLANT;
+    public RocketPartStats.Guidance guidance = RocketPartStats.Guidance.DEFAULT;
     public int destination = 1;
     public long stationId;
 
@@ -82,7 +83,7 @@ public final class RocketStructure {
             TagIo.load(tank, registries, cell.data().getCompoundOrEmpty("tank"));
             if (tank.isEmpty()) continue;
             Identifier fluid = RocketFuelRegistry.fluidId(tank.getFluid());
-            if (!RocketFuelRegistry.allowed(part.fuel, tank.getFluid()))
+            if (!RocketFuelRegistry.allowed(part.tank().fuel(), tank.getFluid()))
                 throw new AssemblyFailure(Component.translatable(
                         "message.adv_rocketry.rocket_structure.rocket_tank_contains_an_unconfigured_fuel"));
             if (primaryAmount > 0 && !primary.equals(fluid))
@@ -101,7 +102,7 @@ public final class RocketStructure {
         for (Cell cell : cells) {
             if (cell.state().getBlock() instanceof RocketPartBlock part
                     && part.kind == RocketPartBlock.Kind.ENGINE
-                    && part.fuel == RocketPartBlock.Fuel.NUCLEAR) nuclearMotors++;
+                    && part.engine().fuel() == RocketPartBlock.Fuel.NUCLEAR) nuclearMotors++;
             if (cell.state().is(ProcessingRegistry.part("nuclear_core"))) nuclearCores++;
         }
     }
@@ -155,6 +156,8 @@ public final class RocketStructure {
         tag.putInt("destination", destination);
         tag.putLong("station_id", stationId);
         tag.putString("fuel", fuel.name());
+        guidance.minOrbit().ifPresent(min -> tag.putInt("guidance_min_orbit", min));
+        guidance.maxOrbit().ifPresent(max -> tag.putInt("guidance_max_orbit", max));
         return tag;
     }
 
@@ -196,6 +199,8 @@ public final class RocketStructure {
         structure.intakePower = tag.getIntOr("intake_power", 0);
         structure.destination = tag.getIntOr("destination", 0);
         structure.stationId = tag.getLongOr("station_id", 0L);
+        structure.guidance =
+                new RocketPartStats.Guidance(tag.getInt("guidance_min_orbit"), tag.getInt("guidance_max_orbit"));
         if (LEGACY_BIPROPELLANT.equals(tag.getStringOr("fuel", ""))) {
             // Both retired tank blocks resolve to standard tanks via their registry aliases.
             structure.capacity =

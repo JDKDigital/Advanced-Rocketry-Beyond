@@ -1,0 +1,11 @@
+{
+  "values": {
+    "adv_rocketry:fuel_tank": {
+      "capacity": 1000
+    },
+    "adv_rocketry:nuclear_fuel_tank": {
+      "capacity": 1000,
+      "fuel": "nuclear"
+    }
+  }
+}

@@ -59,9 +59,12 @@ public final class RocketPropellantCategory implements IRecipeCategory<RocketPro
     }
 
     static List<ItemStack> parts(RocketPartBlock.Fuel fuel, RocketPartBlock.Kind kind) {
-        return RocketRegistry.PARTS.values().stream()
-                .map(supplier -> supplier.get())
-                .filter(part -> part.kind == kind && part.fuel == fuel)
+        return RocketRegistry.parts()
+                .filter(part -> part.kind == kind
+                        && (kind == RocketPartBlock.Kind.TANK
+                                        ? part.tank().fuel()
+                                        : part.engine().fuel())
+                                == fuel)
                 .map(ItemStack::new)
                 .toList();
     }
