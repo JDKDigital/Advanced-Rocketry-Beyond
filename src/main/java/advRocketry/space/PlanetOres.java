@@ -29,6 +29,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /** Original XMLOreLoader rules and CustomizableOreGen, using native ore features. */
@@ -236,14 +238,15 @@ public final class PlanetOres {
                 boolean ore = feature.value()
                         .getFeatures()
                         .anyMatch(configured -> configured.value().config() instanceof OreConfiguration config
-                                && config.targetStates.stream()
-                                        .anyMatch(target -> BuiltInRegistries.BLOCK
-                                                .getKey(target.state.getBlock())
-                                                .getPath()
-                                                .endsWith("_ore")));
+                                && config.targetStates.stream().anyMatch(target -> isOre(target.state)));
                 if (!ore) result.addFeature(step, feature);
             }
         return result.build();
+    }
+
+    private static boolean isOre(BlockState state) {
+        String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return state.is(Tags.Blocks.ORES) || path.endsWith("_ore");
     }
 
     public static boolean generate(

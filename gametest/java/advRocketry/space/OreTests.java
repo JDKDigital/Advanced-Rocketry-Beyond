@@ -15,7 +15,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 
 @GameTestHolder("adv_rocketry")
@@ -307,6 +309,24 @@ public final class OreTests {
                 .anyMatch(feature -> feature.value().config() instanceof OreConfiguration config
                         && config.targetStates.stream().anyMatch(target -> target.state.is(Blocks.GRANITE)));
         helper.assertTrue(stoneRetained, "Ore override incorrectly removed decorative stone deposits");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void customPlanetOresSuppressTaggedOres(GameTestHelper helper) {
+        var features = helper.getLevel().registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+        var debris = features.getOrThrow(ResourceKey.create(
+                Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("ore_ancient_debris_large")));
+        var granite = features.getOrThrow(
+                ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("ore_granite_upper")));
+        var filtered = PlanetOres.withoutOres(new BiomeGenerationSettings.PlainBuilder()
+                .addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, debris)
+                .addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, granite)
+                .build());
+        var kept = filtered.features().stream().flatMap(set -> set.stream()).toList();
+        helper.assertTrue(
+                kept.size() == 1 && kept.getFirst().is(granite.key()),
+                "Ore override kept a c:ores feature whose block ID does not end in _ore");
         helper.succeed();
     }
 }

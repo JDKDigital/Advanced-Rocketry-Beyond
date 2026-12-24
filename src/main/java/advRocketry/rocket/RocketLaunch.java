@@ -97,7 +97,7 @@ final class RocketLaunch {
         if (padTarget != null) {
             rocket.structure.destination = padTarget.planet();
             rocket.structure.stationId = padTarget.stationId();
-            rocket.sync(RocketEntity.SHIP, rocket.structure.save(false));
+            rocket.syncShip();
         }
         Planet current = galaxy.planet(level), target = galaxy.planets.get(rocket.structure.destination);
         ItemStack asteroidChip = rocket.miningChip();

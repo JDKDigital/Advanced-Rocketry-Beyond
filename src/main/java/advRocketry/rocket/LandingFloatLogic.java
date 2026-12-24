@@ -21,15 +21,21 @@ public final class LandingFloatLogic {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(
                 x, level.getMinY() + level.dimensionType().logicalHeight() - 1, z);
         int open = 0;
+        boolean underRoof = false;
+        Integer onRoof = null;
         for (; pos.getY() > level.getMinY(); pos.move(Direction.DOWN)) {
             if (!supports(level, pos)) {
                 open++;
                 continue;
             }
-            if (open >= clearance) return pos.getY() + 1;
+            if (open >= clearance) {
+                if (underRoof) return pos.getY() + 1;
+                onRoof = pos.getY() + 1;
+            }
+            underRoof = true;
             open = 0;
         }
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        return onRoof != null ? onRoof : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
     }
 
     public static boolean isVoid(ServerLevel level, int x, int z) {

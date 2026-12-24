@@ -26,13 +26,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -139,6 +144,56 @@ public final class RocketTests {
         rocket.positionRider(pilot);
         double sitting = pilot.getY() + pilot.getVehicleAttachmentPoint(rocket).y - rocket.getY();
         helper.assertTrue(Math.abs(sitting - 1 - 5.5 / 16) < .001, "Pilot sits at height " + sitting);
+        pilot.stopRiding();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void roofedDimensionLandingGoesUnderTheRoof(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        if (nether == null) {
+            helper.fail("The test server has no Nether");
+            return;
+        }
+        int x = 12000, z = 12000;
+        column(nether, x, z, 69, 100, 105);
+        column(nether, x + 1, z, 69, -1, -1);
+        int underRoof = LandingFloatLogic.groundHeight(nether, x, z, 5);
+        helper.assertTrue(underRoof == 70, "A rocket landed at " + underRoof + " instead of under the roof");
+        int noRoof = LandingFloatLogic.groundHeight(nether, x + 1, z, 5);
+        helper.assertTrue(noRoof == 70, "A rocket landed at " + noRoof + " in a column without a roof");
+        helper.succeed();
+    }
+
+    private static void column(ServerLevel level, int x, int z, int floor, int roofBottom, int roofTop) {
+        int top = level.getMinY() + level.dimensionType().logicalHeight();
+        for (int y = level.getMinY() + 1; y < top; y++) {
+            var block = y <= floor || y >= roofBottom && y <= roofTop ? Blocks.STONE : Blocks.AIR;
+            level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), 2);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void rocketPassengersCannotSuffocateInFlight(GameTestHelper helper) {
+        var level = helper.getLevel();
+        RocketStructure structure = new RocketStructure();
+        structure.seats = 1;
+        structure.height = 2;
+        structure.cells.add(
+                new RocketStructure.Cell(BlockPos.ZERO, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
+        structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(0, 1, 0), RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.COMMAND);
+        rocket.initialize(structure, helper.absolutePos(new BlockPos(5, 4, 5)));
+        var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(pilot.startRiding(rocket), "Pilot could not board");
+        var inWall = pilot.damageSources().inWall();
+        helper.assertTrue(!pilot.isInvulnerableTo(level, inWall), "The pilot of a landed rocket cannot suffocate");
+        rocket.sync(RocketEntity.FLIGHT, 1);
+        helper.assertTrue(pilot.isInvulnerableTo(level, inWall), "The pilot of a rocket in flight can suffocate");
+        helper.assertTrue(
+                !pilot.isInvulnerableTo(level, pilot.damageSources().generic()),
+                "Flight protects the pilot from more than suffocation");
         pilot.stopRiding();
         helper.succeed();
     }
@@ -259,6 +314,34 @@ public final class RocketTests {
         ship.countNuclearParts();
         helper.assertTrue(
                 ship.nuclearThrust(RocketFuelRegistry.fluidId(methane)) == 0, "Motor produced thrust without a core");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void clientShipCarriesOnlyBlockEntityUpdateTags(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        BlockPos signPos = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos chestPos = helper.absolutePos(new BlockPos(2, 2, 1));
+        level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
+        level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 3);
+        if (!(level.getBlockEntity(signPos) instanceof SignBlockEntity sign)
+                || !(level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest)) {
+            helper.fail("The sign or chest has no block entity");
+            return;
+        }
+        sign.setText(new SignText().setMessage(0, Component.literal("Frame")), true);
+        chest.setItem(0, new ItemStack(Items.DIAMOND));
+        var ship = new RocketStructure();
+        ship.cells.add(
+                new RocketStructure.Cell(BlockPos.ZERO, sign.getBlockState(), sign.saveWithFullMetadata(registries)));
+        ship.cells.add(new RocketStructure.Cell(
+                BlockPos.ZERO.east(), chest.getBlockState(), chest.saveWithFullMetadata(registries)));
+        var client = RocketStructure.load(ship.clientSave(registries));
+        helper.assertTrue(
+                client.cells.get(0).data().equals(sign.getUpdateTag(registries)),
+                "The client ship lacks the sign's update tag");
+        helper.assertTrue(client.cells.get(1).data().isEmpty(), "The client ship carries the chest's contents");
         helper.succeed();
     }
 
