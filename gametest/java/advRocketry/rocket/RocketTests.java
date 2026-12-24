@@ -26,12 +26,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -144,6 +146,31 @@ public final class RocketTests {
         helper.assertTrue(Math.abs(sitting - 1 - 5.5 / 16) < .001, "Pilot sits at height " + sitting);
         pilot.stopRiding();
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void roofedDimensionLandingGoesUnderTheRoof(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        if (nether == null) {
+            helper.fail("The test server has no Nether");
+            return;
+        }
+        int x = 12000, z = 12000;
+        column(nether, x, z, 69, 100, 105);
+        column(nether, x + 1, z, 69, -1, -1);
+        int underRoof = LandingFloatLogic.groundHeight(nether, x, z, 5);
+        helper.assertTrue(underRoof == 70, "A rocket landed at " + underRoof + " instead of under the roof");
+        int noRoof = LandingFloatLogic.groundHeight(nether, x + 1, z, 5);
+        helper.assertTrue(noRoof == 70, "A rocket landed at " + noRoof + " in a column without a roof");
+        helper.succeed();
+    }
+
+    private static void column(ServerLevel level, int x, int z, int floor, int roofBottom, int roofTop) {
+        int top = level.getMinY() + level.dimensionType().logicalHeight();
+        for (int y = level.getMinY() + 1; y < top; y++) {
+            var block = y <= floor || y >= roofBottom && y <= roofTop ? Blocks.STONE : Blocks.AIR;
+            level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), 2);
+        }
     }
 
     @GameTest(template = "empty")
