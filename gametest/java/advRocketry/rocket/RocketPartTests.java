@@ -8,6 +8,7 @@ import advRocketry.space.Planet;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestRocketParts;
+import advRocketry.util.AssemblyFailure;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.util.Optional;
@@ -16,9 +17,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -75,7 +78,10 @@ public final class RocketPartTests {
                 "A guidance entry on a tank was not reported: " + problems);
         helper.assertTrue(
                 problems.stream()
-                        .anyMatch(problem -> problem.contains("rocket_part_test:bare_motor produces no thrust")),
+                                .anyMatch(problem -> problem.contains("rocket_part_test:bare_motor produces no thrust"))
+                        && problems.stream()
+                                .anyMatch(problem ->
+                                        problem.contains("rocket_builder entry for rocket_part_test:scrap_motor")),
                 "An engine without an entry was not reported: " + problems);
         helper.assertTrue(
                 problems.stream()
@@ -115,8 +121,12 @@ public final class RocketPartTests {
     }
 
     private static RocketStructure capture(GameTestHelper helper, BlockPos origin) {
-        var builder = new RocketBlockEntity(
-                BlockPos.ZERO, RocketRegistry.PARTS.get("rocket_builder").get().defaultBlockState());
+        return capture(
+                helper, origin, RocketRegistry.PARTS.get("rocket_builder").get());
+    }
+
+    private static RocketStructure capture(GameTestHelper helper, BlockPos origin, RocketPartBlock builderBlock) {
+        var builder = new RocketBlockEntity(BlockPos.ZERO, builderBlock.defaultBlockState());
         var ship = new RocketStructure();
         ship.width = 2;
         ship.depth = 1;
@@ -131,6 +141,45 @@ public final class RocketPartTests {
                 Component.literal("engines face down"));
         helper.assertTrue(guidance, "Another mod's guidance part was not recognised");
         return ship;
+    }
+
+    @GameTest(template = "empty")
+    public static void limitedBuilderOnlyAssemblesItsParts(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 2, 2));
+        var limited = TestRocketParts.block(TestRocketParts.LIMITED_BUILDER);
+        var rocketMotor = RocketRegistry.PARTS.get("rocket_motor").get();
+        level.setBlock(
+                origin, TestRocketParts.block(TestRocketParts.SCRAP_MOTOR).defaultBlockState(), 2);
+        level.setBlock(origin.east(), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        level.setBlock(
+                origin.above(),
+                TestRocketParts.block(TestRocketParts.SCRAP_TANK).defaultBlockState(),
+                2);
+        level.setBlock(
+                origin.above(2),
+                TestRocketParts.block(TestRocketParts.MOON_GUIDANCE).defaultBlockState(),
+                2);
+        helper.assertTrue(limited.builder().parts().isPresent(), "The limited builder has no parts list");
+        capture(helper, origin, limited);
+        level.setBlock(origin.east(), rocketMotor.defaultBlockState(), 2);
+        AssemblyFailure refusal = null;
+        try {
+            capture(helper, origin, limited);
+        } catch (AssemblyFailure failure) {
+            refusal = failure;
+        }
+        helper.assertTrue(
+                refusal != null
+                        && refusal.component().getContents() instanceof TranslatableContents message
+                        && message.getKey().equals("message.adv_rocketry.rocket_assembly.this_builder_cannot_assemble")
+                        && message.getArgs().length == 1
+                        && message.getArgs()[0] instanceof Component part
+                        && part.getContents() instanceof TranslatableContents name
+                        && name.getKey().equals(rocketMotor.getDescriptionId()),
+                "The limited builder did not refuse ARB's Rocket Motor by name");
+        capture(helper, origin);
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

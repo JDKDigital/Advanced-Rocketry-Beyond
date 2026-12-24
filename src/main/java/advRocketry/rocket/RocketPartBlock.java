@@ -38,13 +38,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.FluidUtil;
 
-/**
- * Rocket components. Any mod can register its own parts as instances of this block: the kind decides how rocket
- * assembly treats the block, and the block data map for that kind supplies its stats: {@code
- * adv_rocketry:rocket_engine}, {@code adv_rocketry:rocket_tank} or {@code adv_rocketry:rocket_guidance} (see {@link
- * RocketPartStats}). Tank, guidance and builder parts use the {@code adv_rocketry:rocket_component} block entity,
- * which accepts every registered rocket part of those kinds.
- */
+/** Rocket parts; other mods register their own as instances of this block. */
 public final class RocketPartBlock extends Block implements EntityBlock {
     public enum Kind {
         ENGINE,
@@ -106,24 +100,28 @@ public final class RocketPartBlock extends Block implements EntityBlock {
                 .setValue(TANK_STATE, TankState.MIDDLE));
     }
 
-    /** This part's {@code adv_rocketry:rocket_engine} entry, or {@link RocketPartStats.Engine#NONE} without one. */
+    /** This part's {@code adv_rocketry:rocket_engine} stats. */
     public RocketPartStats.Engine engine() {
         RocketPartStats.Engine entry = builtInRegistryHolder().getData(DataMaps.ROCKET_ENGINE);
         return entry != null ? entry : RocketPartStats.Engine.NONE;
     }
 
-    /** This part's {@code adv_rocketry:rocket_tank} entry, or {@link RocketPartStats.Tank#DEFAULT} without one. */
+    /** This part's {@code adv_rocketry:rocket_tank} stats. */
     public RocketPartStats.Tank tank() {
         RocketPartStats.Tank entry = builtInRegistryHolder().getData(DataMaps.ROCKET_TANK);
         return entry != null ? entry : RocketPartStats.Tank.DEFAULT;
     }
 
-    /**
-     * This part's {@code adv_rocketry:rocket_guidance} entry, or {@link RocketPartStats.Guidance#DEFAULT} without one.
-     */
+    /** This part's {@code adv_rocketry:rocket_guidance} stats. */
     public RocketPartStats.Guidance guidance() {
         RocketPartStats.Guidance entry = builtInRegistryHolder().getData(DataMaps.ROCKET_GUIDANCE);
         return entry != null ? entry : RocketPartStats.Guidance.DEFAULT;
+    }
+
+    /** This part's {@code adv_rocketry:rocket_builder} limits. */
+    public RocketPartStats.Builder builder() {
+        RocketPartStats.Builder entry = builtInRegistryHolder().getData(DataMaps.ROCKET_BUILDER);
+        return entry != null ? entry : RocketPartStats.Builder.DEFAULT;
     }
 
     /** Whether this part keeps an {@code adv_rocketry:rocket_component} block entity. */

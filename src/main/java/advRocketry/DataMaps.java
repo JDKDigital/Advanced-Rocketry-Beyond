@@ -92,6 +92,8 @@ public final class DataMaps {
             type("rocket_tank", Registries.BLOCK, RocketPartStats.Tank.CODEC);
     public static final DataMapType<Block, RocketPartStats.Guidance> ROCKET_GUIDANCE =
             type("rocket_guidance", Registries.BLOCK, RocketPartStats.Guidance.CODEC);
+    public static final DataMapType<Block, RocketPartStats.Builder> ROCKET_BUILDER =
+            type("rocket_builder", Registries.BLOCK, RocketPartStats.Builder.CODEC);
 
     private DataMaps() {}
 
@@ -114,5 +116,6 @@ public final class DataMaps {
         event.register(ROCKET_ENGINE);
         event.register(ROCKET_TANK);
         event.register(ROCKET_GUIDANCE);
+        event.register(ROCKET_BUILDER);
     }
 }

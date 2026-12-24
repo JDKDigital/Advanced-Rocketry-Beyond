@@ -968,6 +968,7 @@ final class ModLanguage extends LanguageProvider {
         add(
                 "message.adv_rocketry.rocket_assembly.the_contains_an_unmovable_block",
                 "The %s contains an unmovable block");
+        add("message.adv_rocketry.rocket_assembly.this_builder_cannot_assemble", "This builder can't assemble %s");
         add(
                 "message.adv_rocketry.rocket_assembly.the_extends_into_unloaded_chunks",
                 "The %s extends into unloaded chunks");

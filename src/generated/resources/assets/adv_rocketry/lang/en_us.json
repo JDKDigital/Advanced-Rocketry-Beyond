@@ -872,6 +872,7 @@
   "message.adv_rocketry.rocket_assembly.the_contains_a_blacklisted_block": "The %s contains a blacklisted block",
   "message.adv_rocketry.rocket_assembly.the_contains_an_unmovable_block": "The %s contains an unmovable block",
   "message.adv_rocketry.rocket_assembly.the_extends_into_unloaded_chunks": "The %s extends into unloaded chunks",
+  "message.adv_rocketry.rocket_assembly.this_builder_cannot_assemble": "This builder can't assemble %s",
   "message.adv_rocketry.rocket_assembly.thrust_must_exceed_rocket_mass_under": "Thrust must exceed rocket mass under local gravity",
   "message.adv_rocketry.rocket_assembly.use_one_engine_and_fuel_type": "Use one %s engine and fuel type",
   "message.adv_rocketry.rocket_console.no_onboard_inventory": "No onboard inventory",

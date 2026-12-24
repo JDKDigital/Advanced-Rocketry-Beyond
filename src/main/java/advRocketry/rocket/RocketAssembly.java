@@ -10,6 +10,7 @@ import advRocketry.processing.ProcessingRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.AssemblyFailure;
 import advRocketry.util.Texts;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +29,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Original 16 by 16 launch-pad and 64-block tower scan, with native ship storage. */
 public final class RocketAssembly {
+    private static final Set<RocketPartBlock.Kind> ASSEMBLED_KINDS = EnumSet.of(
+            RocketPartBlock.Kind.ENGINE,
+            RocketPartBlock.Kind.TANK,
+            RocketPartBlock.Kind.GUIDANCE,
+            RocketPartBlock.Kind.SEAT,
+            RocketPartBlock.Kind.DRILL);
+
     private RocketAssembly() {}
 
     public static void scan(RocketBlockEntity builder) {
@@ -141,6 +149,9 @@ public final class RocketAssembly {
         Set<RocketPartBlock.Fuel> engines = new HashSet<>();
         RocketBlockEntity computer = null;
         RocketPartStats.Guidance guidance = null;
+        RocketPartStats.Builder limit = builder.getBlockState().getBlock() instanceof RocketPartBlock builderPart
+                ? builderPart.builder()
+                : RocketPartStats.Builder.DEFAULT;
         for (int y = 0; y < structure.height; y++)
             for (int z = 0; z < structure.depth; z++)
                 for (int x = 0; x < structure.width; x++) {
@@ -162,6 +173,9 @@ public final class RocketAssembly {
                     structure.cells.add(new RocketStructure.Cell(new BlockPos(x, y, z), state, data));
                     if (state.is(ProcessingRegistry.part("gas_intake"))) structure.intakePower += 10;
                     if (!(state.getBlock() instanceof RocketPartBlock part)) continue;
+                    if (ASSEMBLED_KINDS.contains(part.kind) && !limit.accepts(part))
+                        throw new AssemblyFailure(Texts.translate(
+                                "message.adv_rocketry.rocket_assembly.this_builder_cannot_assemble", part.getName()));
                     switch (part.kind) {
                         case ENGINE -> {
                             if (state.getValue(BlockStateProperties.FACING) != engineFacing)

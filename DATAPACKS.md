@@ -410,6 +410,24 @@ A tank without an entry holds 1000 mB of monopropellant.
 A guidance part without an entry, or without either bound, can select any body around the same
 star. See Guidance window below.
 
+**Rocket builders: `adv_rocketry:rocket_builder`**
+
+| Field | Required | Default | Meaning |
+|---|---|---|---|
+| `parts` | no | any part | The rocket parts this builder may assemble: a block, a `#tag` or a list. |
+
+The map applies to Rocket Builders and Deployable Rocket Builders. A scan fails, naming the part,
+when the structure contains an engine, tank, guidance part, seat or drill that is not in `parts`.
+Other blocks are not checked. ARB's own builders have no entry, so they assemble any part.
+
+```json
+{
+  "values": {
+    "examplemod:scrap_rocket_builder": { "parts": "#examplemod:scrap_builder_parts" }
+  }
+}
+```
+
 ARB ships these entries:
 
 | Part | Map | Stats |
@@ -540,6 +558,7 @@ Under `data/<namespace>/data_maps/<registry>/`:
 | `adv_rocketry:rocket_engine` | block | `consumption`, `thrust`, `fuel`; see [Rocket parts](#rocket-parts) |
 | `adv_rocketry:rocket_tank` | block | `capacity`, `fuel`; see [Rocket parts](#rocket-parts) |
 | `adv_rocketry:rocket_guidance` | block | `min_orbit`, `max_orbit`; see [Rocket parts](#rocket-parts) |
+| `adv_rocketry:rocket_builder` | block | `parts`; see [Rocket parts](#rocket-parts) |
 
 ### Nuclear rocket propellants
 

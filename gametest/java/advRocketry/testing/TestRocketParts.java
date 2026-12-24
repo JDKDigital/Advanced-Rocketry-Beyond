@@ -21,7 +21,9 @@ public final class TestRocketParts {
     public static final Identifier MOON_GUIDANCE = id("moon_guidance");
     public static final Identifier INNER_GUIDANCE = id("inner_guidance");
     public static final Identifier OUTER_GUIDANCE = id("outer_guidance");
+    public static final Identifier LIMITED_BUILDER = id("limited_builder");
     private static final Map<Identifier, RocketPartBlock.Kind> KINDS = Map.of(
+            LIMITED_BUILDER, RocketPartBlock.Kind.BUILDER,
             SCRAP_MOTOR, RocketPartBlock.Kind.ENGINE,
             BARE_MOTOR, RocketPartBlock.Kind.ENGINE,
             SCRAP_TANK, RocketPartBlock.Kind.TANK,
