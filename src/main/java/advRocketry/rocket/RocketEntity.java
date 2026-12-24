@@ -31,6 +31,7 @@ import advRocketry.util.Texts;
 import advRocketry.util.TicketedTransit;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -60,15 +61,20 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
@@ -120,6 +126,7 @@ public final class RocketEntity extends ServerDrivenEntity {
     final List<UUID> awaitingCrew = new ArrayList<>();
     int crewWait;
     private boolean duplicate;
+    private boolean arriving;
 
     public boolean returnedFrom(UUID source) {
         return source.equals(missionSource);
@@ -358,15 +365,58 @@ public final class RocketEntity extends ServerDrivenEntity {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (level() instanceof ServerLevel server && loaded(server.getServer(), getUUID()) != null) {
+        if (!arriving && level() instanceof ServerLevel server && alreadyExists(server)) {
             duplicate = true;
             return;
         }
         transit.added();
     }
 
+    private boolean alreadyExists(ServerLevel server) {
+        return loaded(server.getServer(), getUUID()) != null
+                || MiningMission.active(server, getUUID())
+                || missionSource != null && returning(server.getServer(), missionSource) != null;
+    }
+
+    @Nullable
+    @Override
+    public Entity teleport(TeleportTransition transition) {
+        ServerLevel destination = transition.newLevel();
+        if (!(level() instanceof ServerLevel source) || isRemoved() || destination == source)
+            return super.teleport(transition);
+        List<Entity> riders = List.copyOf(getPassengers());
+        if (!CommonHooks.onTravelToDimension(this, destination.dimension())) return null;
+        for (Entity rider : riders) if (!CommonHooks.onTravelToDimension(rider, destination.dimension())) return null;
+        if (!(getType().create(destination, EntitySpawnReason.DIMENSION_TRAVEL) instanceof RocketEntity arrived))
+            return null;
+        stopRiding();
+        ejectPassengers();
+        arrived.restoreFrom(this);
+        arrived.teleportSetPosition(
+                PositionMoveRotation.of(this), PositionMoveRotation.of(transition), transition.relatives());
+        arrived.arriving = true;
+        boolean accepted = destination.addFreshEntity(arrived);
+        arrived.arriving = false;
+        if (!accepted) {
+            for (Entity rider : riders) rider.startRiding(this, true, false);
+            return null;
+        }
+        removeAfterChangingDimensions();
+        for (Entity rider : riders) {
+            Entity moved = rider.teleport(calculatePassengerTransition(transition, rider));
+            if (moved != null) moved.startRiding(arrived, true, false);
+            else rider.teleportTo(getX(), findLandingHeight(source), getZ());
+        }
+        source.resetEmptyTime();
+        destination.resetEmptyTime();
+        transition.postTeleportTransition().onTransition(arrived);
+        teleportSpectators(transition, source);
+        return arrived;
+    }
+
     @Override
     public boolean shouldBeSaved() {
+        if (duplicate) return false;
         RemovalReason reason = getRemovalReason();
         if (reason != null && !reason.shouldSave()) return false;
         return !isPassenger();
@@ -376,13 +426,13 @@ public final class RocketEntity extends ServerDrivenEntity {
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
         if (passenger instanceof Player) {
-            awaitingCrew.clear();
+            awaitingCrew.remove(passenger.getUUID());
             crewWait = 0;
         }
     }
 
     boolean holdForCrew(ServerLevel level) {
-        if (awaitingCrew.isEmpty() || flight() == 0 || !getPassengers().isEmpty()) {
+        if (awaitingCrew.isEmpty() || flight() == 0) {
             awaitingCrew.clear();
             crewWait = 0;
             return false;
@@ -390,11 +440,17 @@ public final class RocketEntity extends ServerDrivenEntity {
         for (UUID id : List.copyOf(awaitingCrew)) {
             ServerPlayer member = level.getServer().getPlayerList().getPlayer(id);
             if (member == null || !member.isAlive()) continue;
-            if (member.level() == level && !member.isPassenger()) {
+            awaitingCrew.remove(id);
+            if (member.level() == level && !member.isPassenger() && canAddPassenger(member)) {
                 member.teleportTo(getX(), getY(), getZ());
-                if (member.startRiding(this, true, true)) return false;
+                member.startRiding(this, true, true);
             }
-            awaitingCrew.clear();
+        }
+        if (getPassengers().stream().anyMatch(Player.class::isInstance)) {
+            crewWait = 0;
+            return false;
+        }
+        if (awaitingCrew.isEmpty()) {
             crewWait = 0;
             abortTransfer(level);
             return true;
@@ -415,6 +471,14 @@ public final class RocketEntity extends ServerDrivenEntity {
 
     public static void serverStopped(ServerStoppedEvent event) {
         TRANSIT.clear();
+        TransferSaves.clear();
+    }
+
+    public static void playerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID id = event.getEntity().getUUID();
+        if (event.getEntity().getVehicle() instanceof RocketEntity rocket
+                && rocket.flight() != 0
+                && !rocket.awaitingCrew.contains(id)) rocket.awaitingCrew.add(id);
     }
 
     @Nullable
@@ -425,6 +489,10 @@ public final class RocketEntity extends ServerDrivenEntity {
                         && rocket.level().getServer() == server)
                 .findFirst()
                 .orElse(null);
+    }
+
+    public static boolean returned(MinecraftServer server, @Nullable UUID source) {
+        return source != null && returning(server, source) != null;
     }
 
     @Nullable
@@ -719,13 +787,13 @@ public final class RocketEntity extends ServerDrivenEntity {
                     return;
                 }
                 if (structure.intakePower > 0 && GasMission.begin(serverLevel, this)) {
-                    discard();
+                    leaveForMission(serverLevel);
                     return;
                 }
                 ItemStack chip = miningChip();
                 if (chip != null && structure.drillingPower > 0 && structure.seats == 0) {
                     if (MiningMission.begin(serverLevel, this, chip)) {
-                        discard();
+                        leaveForMission(serverLevel);
                         return;
                     }
                 }
@@ -773,9 +841,17 @@ public final class RocketEntity extends ServerDrivenEntity {
                 getY(),
                 getZ() + forwardDirection.getStepZ() * horizontalSpeed);
         if (position().distanceToSqr(new Vec3(launchX, launchY, launchZ)) > 128d * 128d) {
-            if (GasMission.begin(level, this)) discard();
+            if (GasMission.begin(level, this)) leaveForMission(level);
             else entityData.set(FLIGHT, 2);
         }
+    }
+
+    private void leaveForMission(ServerLevel level) {
+        ChunkPos chunk = chunkPosition();
+        ChunkPos launch = deployable ? ChunkPos.containing(BlockPos.containing(launchX, launchY, launchZ)) : chunk;
+        if (launch.equals(chunk)) TransferSaves.missionStarted(level, chunk);
+        else TransferSaves.missionStarted(level, chunk, launch);
+        discard();
     }
 
     private void tickDeployableReturn() {
@@ -984,14 +1060,13 @@ public final class RocketEntity extends ServerDrivenEntity {
         tag.putDouble("override_x", overrideX);
         tag.putDouble("override_z", overrideZ);
         ListTag crew = new ListTag();
-        List<UUID> members = getPassengers().stream()
-                .filter(Player.class::isInstance)
-                .map(Entity::getUUID)
-                .toList();
-        for (UUID id : members.isEmpty() ? awaitingCrew : members)
-            crew.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id)));
+        Set<UUID> members = new LinkedHashSet<>();
+        for (Entity passenger : getPassengers()) if (passenger instanceof Player) members.add(passenger.getUUID());
+        boolean crewed = !members.isEmpty();
+        members.addAll(awaitingCrew);
+        for (UUID id : members) crew.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id)));
         tag.put("crew", crew);
-        tag.putInt("crew_wait", members.isEmpty() ? crewWait : 0);
+        tag.putInt("crew_wait", crewed ? 0 : crewWait);
     }
 
     @Override

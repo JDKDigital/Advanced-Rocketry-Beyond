@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.3
+
+- Stations can warp to gas giants. The Warp Controller and the Planet Selectors only accepted planets with a surface, so no station could reach the orbit that gas collection missions and the Deployable Rocket Assembler need.
+- Fixed rockets disappearing with their cargo when the server crashed shortly after they arrived in another dimension. This affected rockets carrying two or more players and rockets with nobody aboard.
+- Fixed rockets on mining and gas missions being lost or duplicated when the server crashed after they left or came back.
+- When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
+- Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before.
+
 ## 1.3.2
 
 - Sitting in a Seat inside an oxygenated room no longer hurts players without a suit.

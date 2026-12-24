@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,11 +45,14 @@ final class RocketTransfer {
         // Physical ships stay above the station construction space; navigation has its own coordinates.
         Vec3 location = new Vec3(rocket.getX(), Math.max(1024, AdvancedRocketryConfig.orbitHeight()), rocket.getZ());
         destination.getChunkAt(BlockPos.containing(location));
+        ChunkPos departure = rocket.chunkPosition();
         rocket.transit.release();
         Entity transferred = rocket.teleport(
                 new TeleportTransition(destination, location, Vec3.ZERO, 0, 0, TeleportTransition.PLACE_PORTAL_TICKET));
-        if (transferred instanceof RocketEntity moved) moved.transit.update();
-        else {
+        if (transferred instanceof RocketEntity moved) {
+            moved.transit.update();
+            TransferSaves.request(level, departure, moved);
+        } else {
             rocket.navigation = null;
             rocket.sync(RocketEntity.NAVIGATION, new CompoundTag());
             abortTransfer(rocket, level);
@@ -106,6 +110,7 @@ final class RocketTransfer {
         SpaceNavigation previousNavigation = rocket.navigation;
         rocket.navigation = null;
         rocket.sync(RocketEntity.NAVIGATION, new CompoundTag());
+        ChunkPos departure = rocket.chunkPosition();
         rocket.transit.release();
         Entity transferred = rocket.teleport(new TeleportTransition(
                 destination,
@@ -140,6 +145,7 @@ final class RocketTransfer {
                     galaxy.setDirty();
                 }
             }
+            TransferSaves.request(level, departure, arriving);
         }
     }
 

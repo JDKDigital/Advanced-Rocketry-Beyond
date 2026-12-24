@@ -1,5 +1,8 @@
 package advRocketry.rocket;
 
+import advRocketry.orbit.AsteroidChipItem;
+import advRocketry.orbit.MiningMission;
+import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
@@ -7,24 +10,41 @@ import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestPlayers;
+import advRocketry.util.TagIo;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 
 @GameTestHolder("adv_rocketry")
 public final class RocketRestartTests {
@@ -128,6 +148,15 @@ public final class RocketRestartTests {
         return player;
     }
 
+    private static ServerPlayer rejoin(GameTestHelper helper, CommonListenerCookie cookie) {
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        TestPlayers.mockConnection(connection);
+        ServerPlayer player = TestPlayers.reconnect(helper.getLevel().getServer(), connection, cookie);
+        player.setGameMode(GameType.CREATIVE);
+        return player;
+    }
+
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void crashedCrewedRocketWaitsForAndReboardsItsPilot(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -193,6 +222,203 @@ public final class RocketRestartTests {
                 "Rocket with crew in another level did not land");
         helper.getLevel().getServer().getPlayerList().remove(member);
         rocket.discard();
+        helper.succeed();
+    }
+
+    private static void addSecondSeat(RocketEntity rocket) {
+        rocket.structure.seats = 2;
+        rocket.structure.height = 3;
+        rocket.structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(0, 2, 0), RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void everyRiderIsSeatedAfterReconnectInAnyOrder(GameTestHelper helper) {
+        var players = helper.getLevel().getServer().getPlayerList();
+        for (boolean pilotFirst : new boolean[] {true, false}) {
+            RocketEntity rocket = lunarRocket(helper, new BlockPos(pilotFirst ? 9400 : 9500, 120, 9100));
+            addSecondSeat(rocket);
+            var moon = (ServerLevel) rocket.level();
+            List<CommonListenerCookie> crew = List.of(
+                    CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "crew-pilot"), false),
+                    CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "crew-second"), false));
+            List<ServerPlayer> riders = new ArrayList<>();
+            for (var cookie : crew) {
+                ServerPlayer rider = join(helper, cookie);
+                rider.teleportTo(moon, rocket.getX(), rocket.getY(), rocket.getZ(), Set.of(), 0F, 0F, true);
+                helper.assertTrue(rider.startRiding(rocket), "Rider could not board");
+                riders.add(rider);
+            }
+            helper.assertTrue(rocket.launch(riders.getFirst()), "Lunar launch rejected");
+            for (int i = 0; i < 10; i++) rocket.tick();
+            for (ServerPlayer rider : riders) players.remove(rider);
+            helper.assertTrue(rocket.isRemoved(), "Logout left the rocket loaded");
+            ServerPlayer last = rejoin(helper, crew.get(1));
+            RocketEntity restored = last.getVehicle() instanceof RocketEntity vehicle ? vehicle : null;
+            helper.assertTrue(
+                    restored != null && restored.getUUID().equals(rocket.getUUID()), "Last rider lost the rocket");
+            if (!pilotFirst) for (int i = 0; i < 5; i++) restored.tick();
+            ServerPlayer first = rejoin(helper, crew.get(0));
+            restored.tick();
+            helper.assertTrue(
+                    restored.getPassengers().size() == 2
+                            && first.getVehicle() == restored
+                            && last.getVehicle() == restored,
+                    "Rider was not seated again: " + restored.getPassengers());
+            players.remove(first);
+            double height = restored.getY();
+            restored.tick();
+            helper.assertTrue(restored.getY() > height, "Rocket stopped while one rider was offline");
+            first = rejoin(helper, crew.get(0));
+            restored.tick();
+            helper.assertTrue(first.getVehicle() == restored, "Rider was not seated after a single reconnect");
+            players.remove(first);
+            players.remove(last);
+            restored.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void uncrewedArrivalIsOnDiskBeforeItsDeparture(GameTestHelper helper) throws IOException {
+        var server = helper.getLevel().getServer();
+        RocketEntity rocket = lunarRocket(helper, new BlockPos(9600, 120, 9100));
+        rocket.structure.seats = 0;
+        helper.assertTrue(rocket.launchFromMonitor(), "Uncrewed launch rejected");
+        rocket.setPos(rocket.getX(), rocket.transferHeight, rocket.getZ());
+        rocket.tick();
+        RocketEntity arrived = RocketEntity.loaded(server, rocket.getUUID());
+        helper.assertTrue(arrived != null && arrived.level() == server.overworld(), "Rocket did not reach Earth");
+        TransferSaves.flush(server);
+        helper.assertTrue(
+                !arrived.isRemoved() && RocketEntity.loaded(server, rocket.getUUID()) == arrived,
+                "Saving the arrival unloaded the rocket");
+        helper.assertTrue(onDisk(server.overworld(), arrived), "Arrived rocket is not on disk");
+        arrived.discard();
+        helper.succeed();
+    }
+
+    private static boolean onDisk(ServerLevel level, RocketEntity rocket) throws IOException {
+        ChunkPos chunk = rocket.chunkPosition();
+        Path folder = level.getServer()
+                .storageSource
+                .getDimensionPath(level.dimension())
+                .resolve("entities");
+        Path region = folder.resolve("r." + chunk.getRegionX() + "." + chunk.getRegionZ() + ".mca");
+        if (!Files.exists(region)) return false;
+        try (RegionFile file = new RegionFile(
+                        new RegionStorageInfo("transfer-test", level.dimension(), "entities"), region, folder, false);
+                var input = file.getChunkDataInputStream(chunk)) {
+            return input != null
+                    && NbtIo.read(input).getListOrEmpty("Entities").stream()
+                            .anyMatch(entity ->
+                                    TagIo.uuid((CompoundTag) entity, "UUID").equals(rocket.getUUID()));
+        }
+    }
+
+    private static boolean missionOnDisk(ServerLevel level, UUID rocket) throws IOException {
+        Path file = level.getServer()
+                .storageSource
+                .getDimensionPath(Level.OVERWORLD)
+                .resolve("data")
+                .resolve("adv_rocketry")
+                .resolve("galaxy.dat");
+        CompoundTag data =
+                NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data");
+        return GalaxyData.load(data, level.registryAccess()).miningMissions.values().stream()
+                .anyMatch(mission -> rocket.equals(mission.sourceRocket()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void missionShipIsAlwaysOnDiskOnce(GameTestHelper helper) throws IOException {
+        var server = helper.getLevel().getServer();
+        RocketEntity rocket = lunarRocket(helper, new BlockPos(9700, 120, 9100));
+        var moon = (ServerLevel) rocket.level();
+        rocket.structure.seats = 0;
+        rocket.structure.drillingPower = .01f;
+        ItemStack chip = new ItemStack(OrbitalRegistry.ASTEROID_CHIP.get());
+        AsteroidChipItem.program(chip, "adv_rocketry:small", 12345);
+        helper.assertTrue(rocket.setGuidanceChip(chip), "Rocket rejected the asteroid chip");
+        helper.assertTrue(rocket.launchFromMonitor(), "Mining launch rejected");
+        CompoundTag stale = new CompoundTag();
+        EntityTags.saveInto(rocket, stale, moon.registryAccess());
+        rocket.setPos(rocket.getX(), rocket.transferHeight, rocket.getZ());
+        rocket.tick();
+        helper.assertTrue(
+                rocket.isRemoved() && MiningMission.active(moon, rocket.getUUID()), "Mining mission did not start");
+        TransferSaves.flush(server);
+        helper.assertTrue(missionOnDisk(moon, rocket.getUUID()), "Departed ship has no mission on disk");
+        helper.assertTrue(!onDisk(moon, rocket), "Departed ship is still in its launch chunk on disk");
+        RocketEntity copy = (RocketEntity) EntityTags.loadEntity(stale, moon);
+        moon.addFreshEntity(copy);
+        copy.tick();
+        helper.assertTrue(copy.isRemoved(), "Old copy of a ship on a mission survived");
+        GalaxyData galaxy = GalaxyData.get(server);
+        var entry = galaxy.miningMissions.entrySet().stream()
+                .filter(e -> rocket.getUUID().equals(e.getValue().sourceRocket()))
+                .findFirst()
+                .orElseThrow();
+        moon.getChunkAt(rocket.blockPosition());
+        helper.assertTrue(MiningMission.finish(moon, entry.getValue()), "Mining mission did not return");
+        galaxy.miningMissions.remove(entry.getKey());
+        galaxy.setDirty();
+        RocketEntity returned = RocketEntity.returning(server, rocket.getUUID());
+        TransferSaves.flush(server);
+        helper.assertTrue(!missionOnDisk(moon, rocket.getUUID()), "Finished mission is still on disk");
+        helper.assertTrue(!returned.isRemoved() && onDisk(moon, returned), "Returned ship is not on disk");
+        CompoundTag second = new CompoundTag();
+        EntityTags.saveInto(returned, second, moon.registryAccess());
+        TagIo.putUuid(second, "UUID", UUID.randomUUID());
+        RocketEntity repeat = (RocketEntity) EntityTags.loadEntity(second, moon);
+        moon.addFreshEntity(repeat);
+        repeat.tick();
+        helper.assertTrue(
+                repeat.isRemoved() && !returned.isRemoved(), "The same mission returned two ships after a crash");
+        returned.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void blockedArrivalTurnsTheRocketBackWithItsCrew(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        for (boolean blockRider : new boolean[] {true, false}) {
+            RocketEntity rocket = lunarRocket(helper, new BlockPos(blockRider ? 9800 : 9900, 120, 9100));
+            addSecondSeat(rocket);
+            var moon = (ServerLevel) rocket.level();
+            List<ServerPlayer> riders = new ArrayList<>();
+            for (String name : List.of("blocked-pilot", "blocked-second")) {
+                ServerPlayer rider = join(
+                        helper, CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false));
+                rider.teleportTo(moon, rocket.getX(), rocket.getY(), rocket.getZ(), Set.of(), 0F, 0F, true);
+                helper.assertTrue(rider.startRiding(rocket), "Rider could not board");
+                riders.add(rider);
+            }
+            helper.assertTrue(rocket.launch(riders.getFirst()), "Lunar launch rejected");
+            Consumer<EntityTravelToDimensionEvent> travel = event -> {
+                if (blockRider && event.getEntity() == riders.get(1)) event.setCanceled(true);
+            };
+            Consumer<EntityJoinLevelEvent> join = event -> {
+                if (!blockRider
+                        && event.getLevel() == server.overworld()
+                        && event.getEntity().getUUID().equals(rocket.getUUID())) event.setCanceled(true);
+            };
+            NeoForge.EVENT_BUS.addListener(EntityTravelToDimensionEvent.class, travel);
+            NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, join);
+            try {
+                rocket.setPos(rocket.getX(), rocket.transferHeight, rocket.getZ());
+                rocket.tick();
+            } finally {
+                NeoForge.EVENT_BUS.unregister(travel);
+                NeoForge.EVENT_BUS.unregister(join);
+            }
+            helper.assertTrue(
+                    !rocket.isRemoved() && rocket.level() == moon && rocket.flight() == 2,
+                    "Blocked rocket did not turn back");
+            helper.assertTrue(rocket.getPassengers().equals(riders), "Blocked rocket lost a rider");
+            helper.assertTrue(rocket.structure.destination == GalaxyData.EARTH_ID, "Blocked rocket lost its route");
+            for (ServerPlayer rider : riders) server.getPlayerList().remove(rider);
+            rocket.discard();
+        }
         helper.succeed();
     }
 

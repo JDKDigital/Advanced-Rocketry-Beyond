@@ -1,0 +1,118 @@
+package advRocketry.rocket;
+
+import advRocketry.space.GalaxyData;
+import com.mojang.logging.LogUtils;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.TicketStorage;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.slf4j.Logger;
+
+public final class TransferSaves {
+    private record Transfer(ServerLevel source, ChunkPos departure, RocketEntity rocket) {}
+
+    private record MissionDeparture(ServerLevel source, ChunkPos chunk) {}
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int LOAD_ATTEMPTS = 20;
+    private static final List<Transfer> PENDING = new ArrayList<>();
+    private static final List<MissionDeparture> MISSIONS = new ArrayList<>();
+    private static final List<RocketEntity> RETURNS = new ArrayList<>();
+
+    private TransferSaves() {}
+
+    static void request(ServerLevel source, ChunkPos departure, RocketEntity arrived) {
+        PENDING.add(new Transfer(source, departure, arrived));
+    }
+
+    static void missionStarted(ServerLevel source, ChunkPos... chunks) {
+        for (ChunkPos chunk : chunks) MISSIONS.add(new MissionDeparture(source, chunk));
+    }
+
+    public static void missionReturned(RocketEntity rocket) {
+        RETURNS.add(rocket);
+    }
+
+    public static void flush(MinecraftServer server) {
+        if (PENDING.isEmpty() && MISSIONS.isEmpty() && RETURNS.isEmpty()) return;
+        List<Transfer> transfers = List.copyOf(PENDING);
+        List<MissionDeparture> missions = List.copyOf(MISSIONS);
+        List<RocketEntity> returns = List.copyOf(RETURNS);
+        clear();
+        Set<ServerLevel> written = new LinkedHashSet<>();
+        for (RocketEntity rocket : returns) if (!rocket.isRemoved()) saveArrival(rocket, written);
+        sync(written);
+        Set<ServerLevel> levels = new LinkedHashSet<>();
+        for (Transfer transfer : transfers) {
+            levels.add(transfer.source);
+            levels.add((ServerLevel) transfer.rocket.level());
+        }
+        for (MissionDeparture mission : missions) levels.add(mission.source);
+        for (RocketEntity rocket : returns) levels.add((ServerLevel) rocket.level());
+        saveData(server.overworld(), GalaxyData.TYPE);
+        for (ServerLevel level : levels) saveData(level, TicketStorage.TYPE);
+        List<Transfer> saved = transfers.stream()
+                .filter(transfer -> !transfer.rocket.isRemoved() && saveArrival(transfer.rocket, written))
+                .toList();
+        sync(written);
+        for (Transfer transfer : transfers)
+            for (Entity passenger : transfer.rocket.getPassengers())
+                if (passenger instanceof ServerPlayer player)
+                    server.getPlayerList().save(player);
+        for (Transfer transfer : saved) saveEntities(transfer.source, transfer.departure, written);
+        for (MissionDeparture mission : missions) saveEntities(mission.source, mission.chunk, written);
+        sync(written);
+    }
+
+    private static <T extends SavedData> void saveData(ServerLevel level, SavedDataType<T> type) {
+        var storage = level.getDataStorage();
+        T data = storage.get(type);
+        if (data == null) return;
+        storage.pendingWriteFuture.join();
+        storage.tryWrite(
+                type,
+                storage.encodeUnchecked(
+                        type, data, level.registryAccess().createSerializationContext(NbtOps.INSTANCE)));
+    }
+
+    private static boolean saveArrival(RocketEntity rocket, Set<ServerLevel> written) {
+        return saveEntities((ServerLevel) rocket.level(), rocket.chunkPosition(), written);
+    }
+
+    private static void sync(Set<ServerLevel> written) {
+        for (ServerLevel level : written) level.entityManager.permanentStorage.flush(true);
+        written.clear();
+    }
+
+    private static boolean saveEntities(ServerLevel level, ChunkPos chunk, Set<ServerLevel> written) {
+        var entities = level.entityManager;
+        for (int attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
+            if (entities.storeChunkSections(chunk.pack(), entity -> {})) {
+                written.add(level);
+                return true;
+            }
+            entities.permanentStorage.flush(false);
+            entities.processPendingLoads();
+        }
+        LOGGER.error(
+                "Could not save entities in chunk {} of {} after a rocket transfer",
+                chunk,
+                level.dimension().identifier());
+        return false;
+    }
+
+    static void clear() {
+        PENDING.clear();
+        MISSIONS.clear();
+        RETURNS.clear();
+    }
+}

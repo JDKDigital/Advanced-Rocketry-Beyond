@@ -7,6 +7,7 @@ import advRocketry.AdvancedRocketryConfig;
 import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketPartBlock;
 import advRocketry.rocket.RocketStructure;
+import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +26,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -64,7 +67,14 @@ public final class MiningMission {
     }
 
     static boolean deliver(ServerLevel level, RocketEntity rocket) {
-        return rocket != null && level.isLoaded(rocket.blockPosition()) && level.addFreshEntity(rocket);
+        if (rocket == null || !level.isLoaded(rocket.blockPosition()) || !level.addFreshEntity(rocket)) return false;
+        TransferSaves.missionReturned(rocket);
+        return true;
+    }
+
+    public static boolean active(ServerLevel level, UUID rocket) {
+        return GalaxyData.get(level.getServer()).miningMissions.values().stream()
+                .anyMatch(mission -> rocket.equals(mission.sourceRocket()));
     }
 
     public static void tick(MinecraftServer server) {
@@ -80,9 +90,10 @@ public final class MiningMission {
                 if (planet != null && planet.landable()) destination = PlanetRuntime.create(server, planet);
             }
             if (destination == null || !returnAreaReady(destination, mission, entry.getKey())) continue;
-            if (!(mission.kind == Mission.Kind.GAS
-                    ? GasMission.finish(destination, mission)
-                    : finish(destination, mission))) continue;
+            if (!RocketEntity.returned(server, mission.sourceRocket())
+                    && !(mission.kind == Mission.Kind.GAS
+                            ? GasMission.finish(destination, mission)
+                            : finish(destination, mission))) continue;
             galaxy.miningMissions.remove(entry.getKey());
             galaxy.setDirty();
         }
@@ -99,7 +110,9 @@ public final class MiningMission {
         }
         RocketStructure ship = RocketStructure.load(tag.getCompoundOrEmpty("ship"));
         int radius = Math.max(ship.width, ship.depth) / 2 + 2;
-        return RemoteChunks.ready(level, BlockPos.containing(x, 0, z), radius, "missionReturns", "mission/" + id);
+        BlockPos arrival = BlockPos.containing(x, 0, z);
+        return RemoteChunks.ready(level, arrival, radius, "missionReturns", "mission/" + id)
+                && level.areEntitiesLoaded(ChunkPos.pack(arrival));
     }
 
     public static boolean finish(ServerLevel level, Mission mission) {

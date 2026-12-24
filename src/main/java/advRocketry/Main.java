@@ -35,6 +35,7 @@ import advRocketry.rocket.RocketControl;
 import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketRegistry;
 import advRocketry.rocket.SpaceFlightControl;
+import advRocketry.rocket.TransferSaves;
 import advRocketry.space.AdvancementLogic;
 import advRocketry.space.BiomeMaterials;
 import advRocketry.space.GalaxySync;
@@ -128,6 +129,7 @@ public final class Main {
         ServerSchedule.every(1, BiomeChangerLogic::run);
         ServerSchedule.every(1, TerraformBiomeLogic::tick);
         ServerSchedule.every(20, MiningMission::tick);
+        ServerSchedule.every(1, TransferSaves::flush);
         ServerSchedule.every(20, GalaxySync::syncStations);
         ServerSchedule.every(40, BeaconLogic::sendFinders);
         NeoForge.EVENT_BUS.addListener(ElevatorCapsule::serverStopped);
