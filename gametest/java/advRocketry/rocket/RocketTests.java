@@ -33,6 +33,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -259,6 +262,34 @@ public final class RocketTests {
         ship.countNuclearParts();
         helper.assertTrue(
                 ship.nuclearThrust(RocketFuelRegistry.fluidId(methane)) == 0, "Motor produced thrust without a core");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void clientShipCarriesOnlyBlockEntityUpdateTags(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        BlockPos signPos = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos chestPos = helper.absolutePos(new BlockPos(2, 2, 1));
+        level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
+        level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 3);
+        if (!(level.getBlockEntity(signPos) instanceof SignBlockEntity sign)
+                || !(level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest)) {
+            helper.fail("The sign or chest has no block entity");
+            return;
+        }
+        sign.setText(new SignText().setMessage(0, Component.literal("Frame")), true);
+        chest.setItem(0, new ItemStack(Items.DIAMOND));
+        var ship = new RocketStructure();
+        ship.cells.add(
+                new RocketStructure.Cell(BlockPos.ZERO, sign.getBlockState(), sign.saveWithFullMetadata(registries)));
+        ship.cells.add(new RocketStructure.Cell(
+                BlockPos.ZERO.east(), chest.getBlockState(), chest.saveWithFullMetadata(registries)));
+        var client = RocketStructure.load(ship.clientSave(registries));
+        helper.assertTrue(
+                client.cells.get(0).data().equals(sign.getUpdateTag(registries)),
+                "The client ship lacks the sign's update tag");
+        helper.assertTrue(client.cells.get(1).data().isEmpty(), "The client ship carries the chest's contents");
         helper.succeed();
     }
 

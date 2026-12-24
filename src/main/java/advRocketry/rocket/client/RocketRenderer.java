@@ -5,13 +5,17 @@ package advRocketry.rocket.client;
 
 import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketStructure;
+import advRocketry.util.TagIo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockModelResolver;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -19,16 +23,22 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.model.data.ModelData;
 
 public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRenderer.State> {
     private final BlockModelResolver blocks;
     private final Map<BlockState, BlockModelRenderState> models = new HashMap<>();
+    private final Map<RocketStructure, MovingBlockRenderState[]> movingBlocks = new WeakHashMap<>();
 
     public static final class State extends EntityRenderState {
         RocketEntity rocket;
         RocketStructure structure;
+        MovingBlockRenderState[] movingBlocks;
         float yaw;
         float partialTick;
         boolean tipped;
@@ -62,6 +72,39 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
         state.partialTick = partialTick;
         state.yaw = Mth.rotLerp(partialTick, rocket.yRotO, rocket.getYRot());
         state.tipped = rocket.flight() == 3 || rocket.asteroidRcs();
+        state.movingBlocks =
+                movingBlocks.computeIfAbsent(state.structure, structure -> movingBlocks(rocket, structure));
+        BlockPos origin = rocket.origin();
+        for (int i = 0; i < state.movingBlocks.length; i++) {
+            MovingBlockRenderState block = state.movingBlocks[i];
+            if (block == null) continue;
+            block.blockPos = origin.offset(state.structure.cells.get(i).position());
+            block.biome = rocket.level().getBiome(block.blockPos);
+        }
+    }
+
+    private static MovingBlockRenderState[] movingBlocks(RocketEntity rocket, RocketStructure structure) {
+        MovingBlockRenderState[] blocks = new MovingBlockRenderState[structure.cells.size()];
+        if (!(rocket.level() instanceof ClientLevel level)) return blocks;
+        BlockPos origin = rocket.origin();
+        for (int i = 0; i < blocks.length; i++) {
+            var cell = structure.cells.get(i);
+            if (cell.data().isEmpty() || !(cell.state().getBlock() instanceof EntityBlock block)) continue;
+            BlockEntity entity = block.newBlockEntity(origin.offset(cell.position()), cell.state());
+            if (entity == null) continue;
+            entity.setLevel(level);
+            entity.handleUpdateTag(TagIo.input(level.registryAccess(), cell.data()));
+            ModelData modelData = entity.getModelData();
+            if (modelData.getProperties().isEmpty()) continue;
+            MovingBlockRenderState moving = new MovingBlockRenderState();
+            moving.randomSeedPos = cell.position();
+            moving.blockState = cell.state();
+            moving.cardinalLighting = level.cardinalLighting();
+            moving.lightEngine = level.getLightEngine();
+            moving.modelData = modelData;
+            blocks[i] = moving;
+        }
+        return blocks;
     }
 
     @Override
@@ -73,18 +116,21 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
             pose.mulPose(Axis.XP.rotationDegrees(90));
         }
         pose.translate(-structure.width / 2d, 0, -structure.depth / 2d);
-        for (var cell : structure.cells) {
+        for (int i = 0; i < structure.cells.size(); i++) {
+            var cell = structure.cells.get(i);
             pose.pushPose();
             pose.translate(
                     cell.position().getX(),
                     cell.position().getY(),
                     cell.position().getZ());
-            models.computeIfAbsent(cell.state(), block -> {
-                        BlockModelRenderState model = new BlockModelRenderState();
-                        blocks.update(model, block, BlockDisplayContext.create());
-                        return model;
-                    })
-                    .submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            if (state.movingBlocks[i] != null) collector.submitMovingBlock(pose, state.movingBlocks[i]);
+            else
+                models.computeIfAbsent(cell.state(), block -> {
+                            BlockModelRenderState model = new BlockModelRenderState();
+                            blocks.update(model, block, BlockDisplayContext.create());
+                            return model;
+                        })
+                        .submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
             pose.popPose();
         }
         RocketExhaust.render(state.rocket, state.partialTick, collector, pose);

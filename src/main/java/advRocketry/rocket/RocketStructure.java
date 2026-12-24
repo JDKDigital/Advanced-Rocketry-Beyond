@@ -22,6 +22,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
@@ -158,6 +159,25 @@ public final class RocketStructure {
         tag.putString("fuel", fuel.name());
         guidance.minOrbit().ifPresent(min -> tag.putInt("guidance_min_orbit", min));
         guidance.maxOrbit().ifPresent(max -> tag.putInt("guidance_max_orbit", max));
+        return tag;
+    }
+
+    public CompoundTag clientSave(HolderLookup.Provider registries) {
+        CompoundTag tag = save(false);
+        ListTag entities = new ListTag();
+        for (int i = 0; i < cells.size(); i++) {
+            Cell cell = cells.get(i);
+            if (cell.data().isEmpty()) continue;
+            BlockEntity entity = BlockEntity.loadStatic(cell.position(), cell.state(), cell.data(), registries);
+            if (entity == null) continue;
+            CompoundTag update = entity.getUpdateTag(registries);
+            if (update.isEmpty()) continue;
+            CompoundTag entry = new CompoundTag();
+            entry.putInt("index", i);
+            entry.put("data", update);
+            entities.add(entry);
+        }
+        tag.put("block_entities", entities);
         return tag;
     }
 

@@ -511,8 +511,12 @@ public final class RocketEntity extends ServerDrivenEntity {
         RocketStructure.StoredFuel stored = structure.storedFuel(registryAccess());
         primaryFluid = stored.primaryFluid();
         propellant = Math.clamp(stored.primaryAmount(), 0, Math.max(0, structure.capacity));
-        entityData.set(SHIP, structure.save(false));
+        syncShip();
         refreshDimensions();
+    }
+
+    void syncShip() {
+        entityData.set(SHIP, structure.clientSave(registryAccess()));
     }
 
     public void initializeDeployable(RocketStructure structure, BlockPos origin, Direction forwardDirection) {
@@ -886,7 +890,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         int thrust = structure.nuclearThrust(primaryFluid);
         if (structure.thrust != thrust) {
             structure.thrust = thrust;
-            entityData.set(SHIP, structure.save(false));
+            syncShip();
         }
     }
 
@@ -961,7 +965,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         double x = mission.getDoubleOr("x", 0D), z = mission.getDoubleOr("z", 0D);
         if (rocket.deployable && mission.contains("launch_y")) {
             rocket.entityData.set(FLIGHT, 2);
-            rocket.entityData.set(SHIP, rocket.structure.save(false));
+            rocket.syncShip();
             rocket.setPos(
                     rocket.launchX + rocket.forwardDirection.getStepX() * 64d,
                     mission.getDoubleOr("y", 0D),
@@ -974,7 +978,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         rocket.landingY = rocket.findLandingHeight(level, x, z);
         rocket.verticalSpeed = -1;
         rocket.entityData.set(FLIGHT, 2);
-        rocket.entityData.set(SHIP, rocket.structure.save(false));
+        rocket.syncShip();
         int returnHeight = GalaxyData.get(level.getServer()).planet(level).id == GalaxyData.SPACE_ID ? 100 : 200;
         rocket.setPos(x, Math.min(level.getMaxY() - rocket.structure.height, rocket.landingY + returnHeight), z);
         rocket.refreshDimensions();
@@ -1100,7 +1104,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         for (Tag id : tag.getListOrEmpty("crew"))
             id.asIntArray().ifPresent(ints -> awaitingCrew.add(UUIDUtil.uuidFromIntArray(ints)));
         crewWait = tag.getIntOr("crew_wait", 0);
-        entityData.set(SHIP, structure.save(false));
+        syncShip();
         refreshDimensions();
     }
 
