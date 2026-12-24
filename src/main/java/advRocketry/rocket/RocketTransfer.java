@@ -60,6 +60,10 @@ final class RocketTransfer {
     }
 
     static void transfer(RocketEntity rocket, ServerLevel level) {
+        transfer(rocket, level, AdvancedRocketryConfig.travelWithinStarSystem());
+    }
+
+    static void transfer(RocketEntity rocket, ServerLevel level, boolean withinStarSystem) {
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         Planet target = galaxy.planets.get(rocket.structure.destination);
         if (target == null) {
@@ -70,9 +74,9 @@ final class RocketTransfer {
         double x = rocket.getX(), z = rocket.getZ();
         Station station = null;
         if (target.id == GalaxyData.SPACE_ID) {
-            station = rocket.navigation == null
-                    ? StationLogic.destination(galaxy, source, rocket.structure.stationId)
-                    : galaxy.stations.get(rocket.structure.stationId);
+            station = rocket.navigation != null
+                    ? galaxy.stations.get(rocket.structure.stationId)
+                    : StationLogic.target(galaxy, source, rocket.structure.stationId, withinStarSystem);
             if (station == null) {
                 abortTransfer(rocket, level);
                 return;

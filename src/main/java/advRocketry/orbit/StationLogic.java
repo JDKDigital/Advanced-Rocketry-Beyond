@@ -29,6 +29,17 @@ public final class StationLogic {
         return stationId > 0 && selected != null && selected.orbits(planet) ? selected : null;
     }
 
+    /** A deployed, undocked station that is not in warp transit. */
+    public static Station available(GalaxyData galaxy, long stationId) {
+        Station selected = galaxy.stations.get(stationId);
+        return stationId > 0 && selected != null && selected.free() && selected.warpEta == null ? selected : null;
+    }
+
+    /** The station a rocket from {@code planet} may target. */
+    public static Station target(GalaxyData galaxy, int planet, long stationId, boolean withinStarSystem) {
+        return withinStarSystem ? available(galaxy, stationId) : destination(galaxy, planet, stationId);
+    }
+
     public static boolean inSpace(GalaxyData galaxy, Level level) {
         Planet space = galaxy.planets.get(GalaxyData.SPACE_ID);
         return space != null && level.dimension().identifier().equals(space.dimension);

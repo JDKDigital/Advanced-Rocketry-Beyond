@@ -71,6 +71,10 @@ public final class WarpLogic {
             controller.status = Component.translatable("status.adv_rocketry.warp.choose_another_destination_planet");
             return false;
         }
+        if (!AdvancedRocketryConfig.warpWithinStarSystem() && source.star == target.star) {
+            controller.status = Component.translatable("status.adv_rocketry.warp.warps_only_reach_other_star_systems");
+            return false;
+        }
         if (AdvancedRocketryConfig.planetsMustBeDiscovered()
                 && !target.known
                 && !PlanetDiscoveryLogic.known(station, target.id)) {
@@ -162,8 +166,19 @@ public final class WarpLogic {
     public static final int SELECT_DESTINATION = 1000;
 
     public static List<Planet> destinations(Collection<Planet> planets, Station station) {
+        return destinations(planets, station, AdvancedRocketryConfig.warpWithinStarSystem());
+    }
+
+    static List<Planet> destinations(Collection<Planet> planets, Station station, boolean withinStarSystem) {
+        Planet orbit = station == null
+                ? null
+                : planets.stream()
+                        .filter(planet -> planet.id == station.orbitPlanet)
+                        .findFirst()
+                        .orElse(null);
         return planets.stream()
                 .filter(planet -> planet.id >= 0
+                        && (withinStarSystem || orbit == null || planet.star != orbit.star)
                         && (!AdvancedRocketryConfig.planetsMustBeDiscovered()
                                 || planet.known
                                 || station != null && PlanetDiscoveryLogic.known(station, planet.id)))

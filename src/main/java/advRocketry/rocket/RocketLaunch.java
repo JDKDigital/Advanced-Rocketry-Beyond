@@ -27,6 +27,51 @@ import org.jetbrains.annotations.Nullable;
 final class RocketLaunch {
     private RocketLaunch() {}
 
+    record Route(@Nullable Component error, Planet body) {
+        private static Route refused(Planet body, String key) {
+            return new Route(Component.translatable(key), body);
+        }
+    }
+
+    /** Checks a guided flight; a station target counts as the planet it orbits. */
+    static Route route(
+            GalaxyData galaxy,
+            Planet current,
+            @Nullable Station launchStation,
+            Planet target,
+            long stationId,
+            RocketPartStats.Guidance guidance,
+            boolean withinStarSystem) {
+        Planet origin = launchStation == null ? current : galaxy.planets.get(launchStation.orbitPlanet);
+        Station targetStation = null;
+        if (target.id == GalaxyData.SPACE_ID) {
+            targetStation = StationLogic.target(galaxy, current.id, stationId, withinStarSystem);
+            if (targetStation == null || targetStation == launchStation)
+                return Route.refused(
+                        origin,
+                        withinStarSystem
+                                ? "message.adv_rocketry.rocket.the_target_station_is_not_available"
+                                : "message.adv_rocketry.rocket.no_space_station_orbits_this_planet");
+        }
+        Planet body = targetStation == null ? target : galaxy.planets.get(targetStation.orbitPlanet);
+        if (origin == null || body == null || body.star != origin.star)
+            return Route.refused(
+                    body == null ? target : body,
+                    "message.adv_rocketry.rocket.interstellar_travel_requires_a_warp_capable");
+        if (!guidance.allows(origin, body, galaxy.planets::get))
+            return Route.refused(body, "message.adv_rocketry.rocket.destination_is_beyond_guidance_range");
+        boolean standard = targetStation != null
+                ? launchStation == null && targetStation.orbits(current.id)
+                : launchStation != null
+                        || target.id == current.id
+                        || target.parent == current.id
+                        || current.parent == target.id
+                        || target.parent >= 0 && target.parent == current.parent;
+        if (!standard && !withinStarSystem)
+            return Route.refused(body, "message.adv_rocketry.rocket.this_flight_requires_a_trans_body");
+        return new Route(null, body);
+    }
+
     static boolean begin(RocketEntity rocket, @Nullable Player pilot) {
         if (!(rocket.level() instanceof ServerLevel level) || rocket.flight() != 0) return false;
         rocket.overridePlanet = Integer.MIN_VALUE;
@@ -71,7 +116,23 @@ final class RocketLaunch {
                 && effectiveCurrent.gasGiant
                 && rocket.structure.intakePower > 0
                 && rocket.structure.seats == 0;
-        Planet destinationBody = target != null && target.id == GalaxyData.SPACE_ID ? effectiveCurrent : target;
+        boolean guided = !free && !mining && !gasMission;
+        Route route = guided
+                        && target != null
+                        && target.landable()
+                        && (current.id != GalaxyData.SPACE_ID || launchStation != null)
+                ? route(
+                        galaxy,
+                        current,
+                        launchStation,
+                        target,
+                        rocket.structure.stationId,
+                        rocket.structure.guidance,
+                        AdvancedRocketryConfig.travelWithinStarSystem())
+                : null;
+        Planet destinationBody = route != null
+                ? route.body()
+                : target != null && target.id == GalaxyData.SPACE_ID ? effectiveCurrent : target;
         Component error = null;
         if (rocket.deployable && !gasMission)
             error = Component.translatable("message.adv_rocketry.rocket.deployable_rockets_require_a_gas_giant");
@@ -84,37 +145,11 @@ final class RocketLaunch {
                                 AsteroidChipItem.target(asteroidChip).type())
                         == null)
             error = Component.translatable("message.adv_rocketry.rocket.the_asteroid_chip_names_an_unknown");
-        else if (!free && !mining && !gasMission && (target == null || !target.landable()))
+        else if (guided && (target == null || !target.landable()))
             error = Component.translatable("message.adv_rocketry.rocket.choose_a_landable_planet_in_the");
-        else if (!free
-                && !mining
-                && !gasMission
-                && target.id == GalaxyData.SPACE_ID
-                && StationLogic.destination(galaxy, current.id, rocket.structure.stationId) == null)
-            error = Component.translatable("message.adv_rocketry.rocket.no_space_station_orbits_this_planet");
         else if (current.id == GalaxyData.SPACE_ID && launchStation == null)
             error = Component.translatable("message.adv_rocketry.rocket.rocket_must_launch_from_a_space");
-        else if (!free
-                && !mining
-                && !gasMission
-                && effectiveCurrent != null
-                && !rocket.structure.guidance.allows(effectiveCurrent, destinationBody, galaxy.planets::get))
-            error = Component.translatable("message.adv_rocketry.rocket.destination_is_beyond_guidance_range");
-        else if (!free
-                && !mining
-                && !gasMission
-                && (effectiveCurrent == null || destinationBody.star != effectiveCurrent.star))
-            error = Component.translatable("message.adv_rocketry.rocket.interstellar_travel_requires_a_warp_capable");
-        else if (!free
-                && !mining
-                && !gasMission
-                && current.id != GalaxyData.SPACE_ID
-                && target.id != GalaxyData.SPACE_ID
-                && target.id != current.id
-                && target.parent != current.id
-                && current.parent != target.id
-                && !(target.parent >= 0 && target.parent == current.parent))
-            error = Component.translatable("message.adv_rocketry.rocket.this_flight_requires_a_trans_body");
+        else if (route != null && route.error() != null) error = route.error();
         if (rocket.propellant > 0) {
             rocket.updateNuclearThrust();
             if (error == null
@@ -128,14 +163,13 @@ final class RocketLaunch {
                 && rocket.propellant > 0
                 && rocket.structure.acceleration(rocket.deployable ? 1f : current.gravity) <= 0)
             error = Component.translatable("message.adv_rocketry.rocket_assembly.thrust_must_exceed_rocket_mass_under");
+        int transferHeight = (launchStation == null
+                        ? AdvancedRocketryConfig.orbitHeight()
+                        : AdvancedRocketryConfig.stationClearanceHeight())
+                + (gasMission || free ? 0 : RocketTrajectory.injectionBurn(effectiveCurrent, destinationBody, mining));
         int needed = gasMission
                 ? rocket.structure.capacity
-                : rocket.structure.requiredFuel(
-                        (int) rocket.getY(),
-                        current.gravity,
-                        launchStation == null
-                                ? AdvancedRocketryConfig.orbitHeight()
-                                : AdvancedRocketryConfig.stationClearanceHeight());
+                : rocket.structure.requiredFuel((int) rocket.getY(), current.gravity, transferHeight);
         if (error == null && AdvancedRocketryConfig.rocketsRequireFuel() && !rocket.enoughFuel(needed))
             error = Texts.translate(
                     "message.adv_rocketry.rocket.insufficient_propellant_for_orbit_requires_mb",
@@ -162,10 +196,7 @@ final class RocketLaunch {
             rocket.overrideX = padTarget.x();
             rocket.overrideZ = padTarget.z();
         }
-        rocket.transferHeight = (launchStation == null
-                        ? AdvancedRocketryConfig.orbitHeight()
-                        : AdvancedRocketryConfig.stationClearanceHeight())
-                + (gasMission || free ? 0 : RocketTrajectory.injectionBurn(effectiveCurrent, destinationBody, mining));
+        rocket.transferHeight = transferHeight;
         rocket.launchX = rocket.getX();
         rocket.launchY = rocket.getY();
         rocket.launchZ = rocket.getZ();
