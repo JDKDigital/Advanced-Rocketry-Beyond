@@ -501,8 +501,22 @@ Destination cycling skips bodies outside the window, and a launch toward one is 
 rocket carries several guidance parts, the window covering all of them applies: the lowest
 `min_orbit` and the highest `max_orbit`, where a part without a bound lifts that bound. The window
 does not limit asteroid mining, gas missions or free flight. Launches still follow the usual rules
-on top of the window: from a planet's surface a rocket only reaches its own moon system, and other
-planets need a launch from a station.
+on top of the window: from a planet's surface a rocket only reaches its own moon system and the
+stations that orbit its planet, and other planets need a launch from a station.
+
+**Travel within a star system.** Set the `travelWithinStarSystem` server config to `true` to let
+rockets fly directly to any planet or station around the same star, from a planet's surface or
+from a station. The guidance window is then the only limit, and a station counts as the planet it
+orbits. A trip pays the same trans-body burn as a launch from a station to that planet. A station
+that is docked to another station or in warp transit can't be targeted, and other star systems
+still need a warp.
+
+The launch fuel check covers the whole climb: orbit height plus any trans-body burn, so a rocket
+that could not finish its burn is refused before it lifts off.
+
+Station warps can reach any planet, including planets around the station's own star. Set the
+`warpWithinStarSystem` server config to `false` to limit warps to other star systems, so that
+travel within a system is by rocket and guidance windows apply to all of it.
 
 **Parts from other mods.** A mod adds a part by registering a block of the class
 `advRocketry.rocket.RocketPartBlock`, constructed with its kind, for example

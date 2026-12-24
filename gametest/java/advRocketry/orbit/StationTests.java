@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,6 +38,59 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class StationTests {
+    @GameTest(template = "empty")
+    public static void warpDestinationsCanLeaveOutTheStationsOwnStarSystem(GameTestHelper helper) {
+        var galaxy = GalaxyData.get(helper.getLevel().getServer());
+        var earth = galaxy.planets.get(GalaxyData.EARTH_ID);
+        var station = new Station();
+        station.orbitPlanet = earth.id;
+        var everywhere = WarpLogic.destinations(galaxy.planets.values(), station, true);
+        var otherStars = WarpLogic.destinations(galaxy.planets.values(), station, false);
+        helper.assertTrue(
+                AdvancedRocketryConfig.warpWithinStarSystem(), "Warps within a star system are off by default");
+        helper.assertTrue(
+                everywhere.stream().anyMatch(planet -> planet.star == earth.star && planet.id != earth.id),
+                "Warps did not list planets around the station's own star");
+        helper.assertTrue(
+                otherStars.stream().noneMatch(planet -> planet.star == earth.star)
+                        && otherStars.stream().anyMatch(planet -> planet.star != earth.star),
+                "Limiting warps to other star systems listed the wrong planets");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void stationChipLinksAStationOverAnotherPlanetOnlyWithTravelOn(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var galaxy = GalaxyData.get(level.getServer());
+        var rime = galaxy.planets.values().stream()
+                .filter(planet -> Identifier.parse("adv_rocketry:rime").equals(planet.location))
+                .findFirst()
+                .orElseThrow();
+        var station = new Station();
+        station.deployed = true;
+        station.orbitPlanet = rime.id;
+        long id = galaxy.newStation(station);
+        try {
+            BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+            level.setBlock(
+                    pos, RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState(), 2);
+            if (!(level.getBlockEntity(pos) instanceof RocketBlockEntity guidance))
+                throw new IllegalStateException("Guidance computer has no rocket component entity");
+            helper.assertTrue(
+                    !StationChipItem.linkGuidance(level, guidance, id, null, false) && guidance.stationId != id,
+                    "A chip linked a station over another planet with travel within the star system off");
+            helper.assertTrue(
+                    StationChipItem.linkGuidance(level, guidance, id, null, true)
+                            && guidance.stationId == id
+                            && guidance.destination == GalaxyData.SPACE_ID,
+                    "A chip could not link a station over another planet with travel within the star system on");
+        } finally {
+            galaxy.stations.remove(id);
+            galaxy.setDirty();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void holographicSelectorTargetsStationWarpAndHonorsRedstone(GameTestHelper helper) {
         GalaxyData galaxy = GalaxyData.get(helper.getLevel().getServer());

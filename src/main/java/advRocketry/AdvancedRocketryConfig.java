@@ -49,10 +49,12 @@ public final class AdvancedRocketryConfig {
     private static final ModConfigSpec.IntValue STATION_PAD_SIZE;
     private static final ModConfigSpec.BooleanValue ALLOW_ZERO_G_STATIONS;
     private static final ModConfigSpec.DoubleValue WARP_TRAVEL_TIME;
+    private static final ModConfigSpec.BooleanValue WARP_WITHIN_STAR_SYSTEM;
     private static final ModConfigSpec.DoubleValue MINING_MISSION_TIME_MULTIPLIER;
     private static final ModConfigSpec.DoubleValue MICROWAVE_RECEIVER_MULTIPLIER;
     private static final ModConfigSpec.BooleanValue ROCKETS_REQUIRE_FUEL;
     private static final ModConfigSpec.BooleanValue EXPERIMENTAL_SPACE_FLIGHT;
+    private static final ModConfigSpec.BooleanValue TRAVEL_WITHIN_STAR_SYSTEM;
     private static final ModConfigSpec.DoubleValue ROCKET_THRUST_MULTIPLIER;
     private static final ModConfigSpec.DoubleValue FUEL_CAPACITY_MULTIPLIER;
     private static final ModConfigSpec.DoubleValue BUILD_SPEED_MULTIPLIER;
@@ -166,6 +168,8 @@ public final class AdvancedRocketryConfig {
                 .defineInRange("stationPadSize", 16, 16, 64);
         ALLOW_ZERO_G_STATIONS = builder.define("allowZeroGSpacestations", false);
         WARP_TRAVEL_TIME = builder.defineInRange("warpTravelTime", 1d, .01d, 100d);
+        WARP_WITHIN_STAR_SYSTEM = builder.comment("Allow station warps within the station's own star system")
+                .define("warpWithinStarSystem", true);
         builder.pop();
         builder.push("worldgen");
         ELECTRIC_PLANTS_SPAWN_LIGHTNING = builder.define("electricPlantsSpawnLightning", true);
@@ -211,6 +215,8 @@ public final class AdvancedRocketryConfig {
         LAUNCH_BLOCK_DESTRUCTION = builder.define("launchBlockDestruction", false);
         ROCKETS_REQUIRE_FUEL = builder.define("rocketsRequireFuel", true);
         EXPERIMENTAL_SPACE_FLIGHT = builder.define("experimentalSpaceFlight", false);
+        TRAVEL_WITHIN_STAR_SYSTEM = builder.comment("Let rockets fly to any planet or station in their own star system")
+                .define("travelWithinStarSystem", false);
         ROCKET_THRUST_MULTIPLIER = builder.defineInRange("thrustMultiplier", 1d, .01d, 100d);
         FUEL_CAPACITY_MULTIPLIER = builder.defineInRange("fuelCapacityMultiplier", 1d, .01d, 100d);
         BUILD_SPEED_MULTIPLIER = builder.defineInRange("buildSpeedMultiplier", 1d, .01d, 100d);
@@ -367,6 +373,10 @@ public final class AdvancedRocketryConfig {
         return get(ALLOW_ZERO_G_STATIONS);
     }
 
+    public static boolean warpWithinStarSystem() {
+        return get(WARP_WITHIN_STAR_SYSTEM);
+    }
+
     public static boolean sawmillVanillaWood() {
         return get(SAWMILL_VANILLA_WOOD);
     }
@@ -497,6 +507,10 @@ public final class AdvancedRocketryConfig {
 
     public static boolean experimentalSpaceFlight() {
         return get(EXPERIMENTAL_SPACE_FLIGHT);
+    }
+
+    public static boolean travelWithinStarSystem() {
+        return get(TRAVEL_WITHIN_STAR_SYSTEM);
     }
 
     public static double rocketThrustMultiplier() {

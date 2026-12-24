@@ -799,6 +799,7 @@ final class ModLanguage extends LanguageProvider {
         add("status.adv_rocketry.transport.too_large_split_at_4_096", "Too large: split at 4,096 sections");
         add("status.adv_rocketry.transport.transferring", "Transferring");
         add("status.adv_rocketry.warp.choose_another_destination_planet", "Choose another destination planet");
+        add("status.adv_rocketry.warp.warps_only_reach_other_star_systems", "Warps only reach other star systems");
         add(
                 "status.adv_rocketry.warp.destination_planet_has_not_been_discovered",
                 "Destination planet has not been discovered");
@@ -908,11 +909,14 @@ final class ModLanguage extends LanguageProvider {
         add("message.adv_rocketry.rocket.guidance_target_is_not_available", "Guidance target is not available");
         add(
                 "message.adv_rocketry.rocket.insufficient_propellant_for_orbit_requires_mb",
-                "Insufficient propellant for orbit: requires %s mB");
+                "Insufficient propellant for this flight: requires %s mB");
         add(
                 "message.adv_rocketry.rocket.interstellar_travel_requires_a_warp_capable",
                 "Interstellar travel requires a warp-capable station");
         add("message.adv_rocketry.rocket.no_space_station_orbits_this_planet", "No space station orbits this planet");
+        add(
+                "message.adv_rocketry.rocket.the_target_station_is_not_available",
+                "The target station is not deployed, is docked or is in warp");
         add("message.adv_rocketry.rocket.rocket_infrastructure_linked", "Rocket infrastructure linked");
         add(
                 "message.adv_rocketry.rocket.rocket_must_be_landed_and_within",
