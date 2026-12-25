@@ -36,10 +36,13 @@ public final class TransferSaves {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int LOAD_ATTEMPTS = 20;
+    private static final int RETRY_TICKS = 100;
     private static final List<Transfer> PENDING = new ArrayList<>();
     private static final List<MissionDeparture> MISSIONS = new ArrayList<>();
     private static final List<RocketEntity> RETURNS = new ArrayList<>();
     private static final Map<ServerLevel, Set<ChunkPos>> BLOCKS = new LinkedHashMap<>();
+
+    private static int retryAt;
 
     private TransferSaves() {}
 
@@ -69,12 +72,29 @@ public final class TransferSaves {
     }
 
     public static void flush(MinecraftServer server) {
-        saveBlocks();
-        if (PENDING.isEmpty() && MISSIONS.isEmpty() && RETURNS.isEmpty()) return;
+        if (server.getTickCount() < retryAt) return;
         List<Transfer> transfers = List.copyOf(PENDING);
         List<MissionDeparture> missions = List.copyOf(MISSIONS);
         List<RocketEntity> returns = List.copyOf(RETURNS);
-        clear();
+        try {
+            saveBlocks();
+            if (!transfers.isEmpty() || !missions.isEmpty() || !returns.isEmpty())
+                save(server, transfers, missions, returns);
+        } catch (RuntimeException error) {
+            retryAt = server.getTickCount() + RETRY_TICKS;
+            LOGGER.error("Could not save rocket transfers. Trying again in {} ticks", RETRY_TICKS, error);
+            return;
+        }
+        PENDING.removeAll(transfers);
+        MISSIONS.removeAll(missions);
+        RETURNS.removeAll(returns);
+    }
+
+    private static void save(
+            MinecraftServer server,
+            List<Transfer> transfers,
+            List<MissionDeparture> missions,
+            List<RocketEntity> returns) {
         Set<ServerLevel> written = new LinkedHashSet<>();
         for (RocketEntity rocket : returns) if (!rocket.isRemoved()) saveArrival(rocket, written);
         sync(written);
@@ -174,5 +194,6 @@ public final class TransferSaves {
         MISSIONS.clear();
         RETURNS.clear();
         BLOCKS.clear();
+        retryAt = 0;
     }
 }

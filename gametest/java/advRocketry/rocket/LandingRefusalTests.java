@@ -67,7 +67,8 @@ public final class LandingRefusalTests {
         ServerLevel level = helper.getLevel();
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         ServerLevel space = PlanetRuntime.create(level.getServer(), galaxy.planets.get(GalaxyData.SPACE_ID));
-        BlockPos center = new BlockPos(16000000 + site * 1024, 130, 16000000);
+        int row = space.getRandom().nextInt(4096) * 512 + 512;
+        BlockPos center = new BlockPos(16000000 + site * 1024, 130, 16000000 + row);
         space.getChunkAt(center);
         Station station = new Station();
         station.deployed = true;
@@ -118,6 +119,12 @@ public final class LandingRefusalTests {
                             && arrived.level() == space
                             && messages.isEmpty(),
                     "The rocket did not fly to the free station: " + messages);
+            RocketEntity landed = (RocketEntity) player.getVehicle();
+            TransferSaves.flush(level.getServer());
+            space.entityManager.autoSave();
+            helper.assertTrue(
+                    !landed.isRemoved() && !player.isRemoved() && player.getVehicle() == landed,
+                    "An autosave right after the arrival unloaded the rocket and its rider");
         } finally {
             if (player.getVehicle() instanceof RocketEntity ridden) {
                 player.stopRiding();
