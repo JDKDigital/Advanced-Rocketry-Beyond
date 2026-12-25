@@ -940,6 +940,19 @@ final class ModLanguage extends LanguageProvider {
         add(
                 "message.adv_rocketry.rocket.destination_is_beyond_guidance_range",
                 "This destination is beyond the guidance computer's range");
+        add(
+                "message.adv_rocketry.rocket.waiting_for_a_landing_site",
+                "The landing site is occupied. Holding until it is free");
+        add("message.adv_rocketry.rocket.no_room_to_land", "No room to land at station #%s. Turning back");
+        add(
+                "message.adv_rocketry.rocket.turned_back_no_landing_pad",
+                "Your rocket turned back because station #%s has no Landing Pad and another rocket is parked in the middle of it. Add a Landing Pad or move that rocket, then launch again");
+        add(
+                "message.adv_rocketry.rocket.turned_back_landing_pads_taken",
+                "Your rocket turned back because every Landing Pad on station #%s is taken and another rocket is parked in the middle of it. Free a pad or add another one, then launch again");
+        add(
+                "message.adv_rocketry.rocket.turned_back_linked_spot_taken",
+                "Your rocket turned back because another rocket is parked on its linked landing spot on station #%s. Move that rocket or link a different spot, then launch again");
         add("message.adv_rocketry.rocket_assembly.a_guidance_computer_is_required", "A guidance computer is required");
         add(
                 "message.adv_rocketry.rocket_assembly.a_structure_tower_at_least_four",

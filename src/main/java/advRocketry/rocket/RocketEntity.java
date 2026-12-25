@@ -127,6 +127,7 @@ public final class RocketEntity extends ServerDrivenEntity {
     static final int CREW_WAIT_TICKS = 12000;
     final List<UUID> awaitingCrew = new ArrayList<>();
     int crewWait;
+    int landingRetry;
     private boolean duplicate;
     private boolean arriving;
 

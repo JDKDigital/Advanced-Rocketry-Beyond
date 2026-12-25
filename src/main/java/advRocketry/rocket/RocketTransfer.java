@@ -10,8 +10,11 @@ import advRocketry.space.GalaxyData;
 import advRocketry.space.Milestone;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
+import advRocketry.util.Texts;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +24,8 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
 final class RocketTransfer {
+    private static final int LANDING_RETRY_TICKS = 20;
+
     private RocketTransfer() {}
 
     static void enterSpaceFlight(RocketEntity rocket, ServerLevel level) {
@@ -70,6 +75,11 @@ final class RocketTransfer {
             abortTransfer(rocket, level);
             return;
         }
+        int now = level.getServer().getTickCount();
+        if (rocket.navigation != null && now < rocket.landingRetry) {
+            hold(rocket);
+            return;
+        }
         int source = galaxy.planet(level).id;
         double x = rocket.getX(), z = rocket.getZ();
         Station station = null;
@@ -100,6 +110,24 @@ final class RocketTransfer {
         } else if (arrivalPad != null) {
             x = arrivalPad.getX() + .5;
             z = arrivalPad.getZ() + .5;
+        }
+        if (station != null && arrivalPad == null && !LandingPadLogic.roomFor(destination, x, z, rocket)) {
+            if (rocket.navigation != null) {
+                rocket.landingRetry = now + LANDING_RETRY_TICKS;
+                if (rocket.getFirstPassenger() instanceof ServerPlayer pilot)
+                    pilot.sendOverlayMessage(
+                            Component.translatable("message.adv_rocketry.rocket.waiting_for_a_landing_site"));
+                hold(rocket);
+                return;
+            }
+            String reason = rocket.overridePlanet == target.id
+                    ? "message.adv_rocketry.rocket.turned_back_linked_spot_taken"
+                    : station.landingPads.isEmpty()
+                            ? "message.adv_rocketry.rocket.turned_back_no_landing_pad"
+                            : "message.adv_rocketry.rocket.turned_back_landing_pads_taken";
+            explainReturn(rocket, station, reason);
+            abortTransfer(rocket, level);
+            return;
         }
         int top = station == null
                 ? rocket.findLandingHeight(destination, x, z)
@@ -151,6 +179,21 @@ final class RocketTransfer {
             }
             TransferSaves.request(level, departure, arriving);
         }
+    }
+
+    private static void hold(RocketEntity rocket) {
+        rocket.navigation.velocity = Vec3.ZERO;
+        rocket.sync(RocketEntity.NAVIGATION, rocket.navigation.save());
+    }
+
+    private static void explainReturn(RocketEntity rocket, Station station, String reason) {
+        Component error = Texts.translate("message.adv_rocketry.rocket.no_room_to_land", station.id)
+                .withStyle(ChatFormatting.RED);
+        for (Entity passenger : rocket.getPassengers())
+            if (passenger instanceof ServerPlayer player) {
+                player.sendOverlayMessage(error);
+                player.sendSystemMessage(Texts.translate(reason, station.id));
+            }
     }
 
     static void abortTransfer(RocketEntity rocket, ServerLevel level) {
