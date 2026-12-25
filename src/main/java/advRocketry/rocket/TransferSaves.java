@@ -3,6 +3,12 @@ package advRocketry.rocket;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.TagIo;
 import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -25,6 +31,7 @@ import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.chunk.storage.EntityStorage;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -115,6 +122,7 @@ public final class TransferSaves {
             for (Entity passenger : transfer.rocket.getPassengers())
                 if (passenger instanceof ServerPlayer player)
                     server.getPlayerList().save(player);
+        if (!transfers.isEmpty()) syncFolder(server.getWorldPath(LevelResource.PLAYER_DATA_DIR));
         for (Transfer transfer : saved) saveEntities(transfer.source, transfer.departure, written);
         for (MissionDeparture mission : missions) saveEntities(mission.source, mission.chunk, written);
         sync(written);
@@ -129,6 +137,7 @@ public final class TransferSaves {
                 type,
                 storage.encodeUnchecked(
                         type, data, level.registryAccess().createSerializationContext(NbtOps.INSTANCE)));
+        syncFolder(storage.getDataFile(type.id()).getParent());
     }
 
     private static boolean saveArrival(RocketEntity rocket, Set<ServerLevel> written) {
@@ -136,8 +145,28 @@ public final class TransferSaves {
     }
 
     private static void sync(Set<ServerLevel> written) {
-        for (ServerLevel level : written) level.entityManager.permanentStorage.flush(true);
+        for (ServerLevel level : written) {
+            level.entityManager.permanentStorage.flush(true);
+            syncFolder(folder(level, "entities"));
+        }
         written.clear();
+    }
+
+    private static Path folder(ServerLevel level, String name) {
+        return level.getServer()
+                .storageSource
+                .getDimensionPath(level.dimension())
+                .resolve(name);
+    }
+
+    private static void syncFolder(Path folder) {
+        if (!Files.isDirectory(folder)
+                || !folder.getFileSystem().supportedFileAttributeViews().contains("posix")) return;
+        try (FileChannel channel = FileChannel.open(folder, StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
     }
 
     public static boolean savedRocketIn(ServerLevel level, AABB column, @Nullable RocketEntity requester) {

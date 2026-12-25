@@ -10,6 +10,7 @@
 - A rocket turns back when the only landing spot left on a station is occupied. Everyone aboard sees an error on the action bar and a chat message with the reason. Before, it landed inside the parked rocket.
 - Fixed players being thrown out of a rocket when the server autosaved just after it arrived in another dimension.
 - Fixed the server crashing when a rocket arrived in another dimension while the disk was full. The save is tried again until it works.
+- Fixed a satellite being lost when a power cut hit the server shortly after a rocket deployed it.
 - When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
 - Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before.
 
