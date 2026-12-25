@@ -3,20 +3,24 @@
 ## 1.4.0
 
 - Stations can warp to gas giants. The Warp Controller and the Planet Selectors only accepted planets with a surface, so no station could reach the orbit that gas collection missions and the Deployable Rocket Assembler need.
-- Other mods can register their own rocket engines, fuel tanks, guidance computers and rocket builders. Datapacks can change the stats of any rocket part, limit how far a guidance computer reaches and limit which parts a builder assembles. See Rocket parts in `DATAPACKS.md`. Thanks JaisDK!
-- Added the `travelWithinStarSystem` server config, off by default. When it is on, rockets can fly from a planet or station straight to any planet or station around the same star. Guidance range still applies. Thanks JaisDK!
-- Added the `warpWithinStarSystem` server config, on by default. Turn it off to limit station warps to other star systems. Thanks JaisDK!
-- The launch fuel check now includes the extra burn for trips to moons, other planets and asteroids. A rocket that could not finish its burn is refused before it lifts off. Thanks JaisDK!
-- Rocket blocks that take their look from their contents, such as FramedBlocks, keep it on an assembled rocket. Thanks JaisDK!
-- Fixed a client crash on launch when another mod turns on the stencil buffer. Thanks JaisDK!
-- Planets with their own ores also remove ores that are tagged `c:ores` but have no `_ore` in their name. Thanks JaisDK!
-- Rocket passengers no longer suffocate while flying through the roof of a dimension. Thanks JaisDK!
-- Rockets land under the roof of a dimension with a ceiling instead of on top of it. Thanks JaisDK!
 - Fixed rockets disappearing with their cargo when the server crashed shortly after they arrived in another dimension. This affected rockets carrying two or more players and rockets with nobody aboard.
 - Fixed rockets on mining and gas missions being lost or duplicated when the server crashed after they left or came back.
 - Fixed a new station, or a module docked to one, disappearing when the server crashed shortly after a rocket deployed it.
+- Fixed a rocket landing inside another rocket parked on a station's Landing Pad when the parked rocket's chunk was not loaded.
 - When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
 - Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before.
+
+The following code additions were contributed by JaisDK, thanks!
+
+- Other mods can register their own rocket engines, fuel tanks, guidance computers and rocket builders. Datapacks can change the stats of any rocket part, limit how far a guidance computer reaches and limit which parts a builder assembles. See Rocket parts in `DATAPACKS.md`.
+- Added the `travelWithinStarSystem` server config, off by default. When it is on, rockets can fly from a planet or station straight to any planet or station around the same star. Guidance range still applies.
+- Added the `warpWithinStarSystem` server config, on by default. Turn it off to limit station warps to other star systems.
+- The launch fuel check now includes the extra burn for trips to moons, other planets and asteroids. A rocket that could not finish its burn is refused before it lifts off.
+- Rocket blocks that take their look from their contents, such as FramedBlocks, keep it on an assembled rocket.
+- Fixed a client crash on launch when another mod turns on the stencil buffer.
+- Planets with their own ores also remove ores that are tagged `c:ores` but have no `_ore` in their name.
+- Rocket passengers no longer suffocate while flying through the roof of a dimension.
+- Rockets land under the roof of a dimension with a ceiling instead of on top of it.
 
 ## 1.3.2
 

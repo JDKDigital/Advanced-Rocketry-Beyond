@@ -4,6 +4,7 @@
 package advRocketry.orbit;
 
 import advRocketry.rocket.RocketEntity;
+import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import java.util.Comparator;
@@ -43,7 +44,8 @@ public final class LandingPadLogic {
                 pos.getX() + 2,
                 level.getMaxY() + 2049,
                 pos.getZ() + 2);
-        return !RocketEntity.occupiesLandingColumn(level, column, requester);
+        return !RocketEntity.occupiesLandingColumn(level, column, requester)
+                && !TransferSaves.savedRocketIn(level, column, requester);
     }
 
     public static BlockPos arrivalPad(ServerLevel level, Station station) {
