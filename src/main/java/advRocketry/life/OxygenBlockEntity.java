@@ -260,16 +260,17 @@ public final class OxygenBlockEntity extends TagBlockEntity implements MenuProvi
         if (charger()) {
             for (var player : level.getEntitiesOfClass(Player.class, new AABB(worldPosition).expandTowards(0, 2, 0))) {
                 var armor = player.getItemBySlot(EquipmentSlot.CHEST);
+                boolean storesAir = SuitAbilities.airSupply(armor).capacity() > 0;
                 if (armor.getItem() instanceof SpaceSuitItem suit) {
                     int moved = suit.transferOxygen(armor, tank.getFluid().copy(), true);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-                } else if (!level.isClientSide() && fillsFromTank(armor)) {
+                } else if (!level.isClientSide() && !storesAir && fillsFromTank(armor)) {
                     var handler = FluidUtil.getFluidHandler(armor).orElse(null);
                     int moved = handler.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
                     if (moved > 0) player.setItemSlot(EquipmentSlot.CHEST, handler.getContainer());
-                } else if (tank.getFluid().is(ProcessingFluids.OXYGEN) && SpaceBreathing.sealed(level, armor)) {
-                    int moved = SpaceBreathing.fill(armor, tank.getFluidAmount());
+                } else if (tank.getFluid().is(ProcessingFluids.OXYGEN)) {
+                    int moved = SpaceBreathing.fill(level, armor, tank.getFluidAmount());
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
                 }
             }

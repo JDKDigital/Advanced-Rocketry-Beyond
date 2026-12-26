@@ -1,0 +1,9 @@
+{
+  "values": {
+    "suit_test:vacuum_helmet": { "hazards": ["vacuum"] },
+    "suit_test:vacuum_chest": { "hazards": ["vacuum"] },
+    "suit_test:vacuum_legs": { "hazards": ["vacuum"] },
+    "suit_test:vacuum_boots": { "hazards": ["vacuum"] },
+    "suit_test:heat_boots": { "hazards": ["superheated"] }
+  }
+}

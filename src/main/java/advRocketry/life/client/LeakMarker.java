@@ -6,6 +6,7 @@ package advRocketry.life.client;
 import advRocketry.life.AtmosphereAnalyzerItem;
 import advRocketry.life.OxygenBlockEntity;
 import advRocketry.life.SealDetectorItem;
+import advRocketry.life.SuitAbilities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -60,7 +61,7 @@ public final class LeakMarker {
 
     private static boolean shows(Minecraft client, Player player, OxygenBlockEntity vent) {
         if (tool(player.getMainHandItem()) || tool(player.getOffhandItem())) return true;
-        if (SuitHud.analyzer(player.getItemBySlot(EquipmentSlot.HEAD))) return true;
+        if (SuitAbilities.showsAtmosphere(player.getItemBySlot(EquipmentSlot.HEAD))) return true;
         return client.hitResult instanceof BlockHitResult hit
                 && hit.getBlockPos().equals(vent.getBlockPos());
     }

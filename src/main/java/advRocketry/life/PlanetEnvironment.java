@@ -6,6 +6,7 @@ package advRocketry.life;
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
 import advRocketry.ModTags;
+import advRocketry.api.Hazard;
 import advRocketry.orbit.ElevatorCapsule;
 import advRocketry.orbit.StationLogic;
 import advRocketry.processing.ProcessingFluids;
@@ -14,6 +15,7 @@ import advRocketry.space.AdvancementLogic;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Milestone;
 import advRocketry.space.Planet;
+import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -39,9 +41,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class PlanetEnvironment {
     private static final Identifier GRAVITY = Identifier.fromNamespaceAndPath(Main.MODID, "planet_gravity");
     private static final Identifier BIONIC_LEGS = Identifier.fromNamespaceAndPath(Main.MODID, "bionic_legs");
-    private static final EquipmentSlot[] ARMOR = {
-        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
-    };
 
     private PlanetEnvironment() {}
 
@@ -71,16 +70,26 @@ public final class PlanetEnvironment {
                 || living.getVehicle() instanceof ElevatorCapsule;
     }
 
-    private static boolean sealedPiece(LivingEntity living, Level level, EquipmentSlot slot) {
-        var armor = living.getItemBySlot(slot);
-        return armor.getItem() instanceof SpaceSuitItem || SpaceBreathing.sealed(level, armor);
+    static EnumSet<Hazard> hazards(Planet planet) {
+        if (planet.atmosphere <= 25) return EnumSet.of(Hazard.VACUUM);
+        var hazards = EnumSet.noneOf(Hazard.class);
+        if (!planet.oxygen || planet.atmosphere <= 75) hazards.add(Hazard.LOW_OXYGEN);
+        if (planet.temperature > 450) hazards.add(planet.temperature >= 900 ? Hazard.SUPERHEATED : Hazard.HOT);
+        if (planet.atmosphere > 200)
+            hazards.add(planet.atmosphere > 800 ? Hazard.SUPER_HIGH_PRESSURE : Hazard.HIGH_PRESSURE);
+        return hazards;
     }
 
-    private static boolean suitProtected(LivingEntity living, Level level, boolean fullSuit) {
-        for (EquipmentSlot slot : ARMOR)
-            if ((fullSuit || slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST)
-                    && !sealedPiece(living, level, slot)) return false;
-        return true;
+    /** The hazards that reach the wearer; breathing uses up suit air. */
+    private static EnumSet<Hazard> exposure(LivingEntity living, Level level, Planet planet) {
+        var exposed = hazards(planet);
+        Hazard breathing = exposed.contains(Hazard.VACUUM) ? Hazard.VACUUM : Hazard.LOW_OXYGEN;
+        boolean airNeeded = exposed.contains(breathing);
+        exposed.removeIf(hazard -> SuitAbilities.covered(living, hazard));
+        var chest = living.getItemBySlot(EquipmentSlot.CHEST);
+        boolean breathes = !airNeeded || !exposed.contains(breathing) && SuitAbilities.consumeAir(level, chest);
+        if (!breathes) exposed.add(breathing);
+        return exposed;
     }
 
     private static int cadence(Planet planet) {
@@ -99,36 +108,35 @@ public final class PlanetEnvironment {
     }
 
     private static void applyAtmosphere(LivingEntity living, ServerLevel level, Planet planet) {
-        if (planet.breathable() || SealedRooms.breathable(level, SealedRooms.breathingPosition(living))) return;
-        boolean vacuum = planet.atmosphere <= 25;
-        boolean fullSuit = vacuum || planet.atmosphere > 200 || planet.temperature > 450;
-        boolean protectedSuit = suitProtected(living, level, fullSuit);
-        var chest = living.getItemBySlot(EquipmentSlot.CHEST);
-        if (protectedSuit && planet.oxygen && planet.atmosphere > 75) return;
-        if (protectedSuit
-                && chest.getItem() instanceof SpaceSuitItem suit
-                && suit.consumeGas(chest, ProcessingFluids.OXYGEN, 1) == 1) return;
-        if (protectedSuit && SpaceBreathing.sealed(level, chest) && SpaceBreathing.consume(chest)) return;
-        boolean hot = !vacuum && planet.temperature > 450;
-        boolean superheated = hot && planet.temperature >= 900;
-        boolean superHighPressure = planet.atmosphere > 800;
-        boolean lowOxygen = planet.oxygen && planet.atmosphere <= 75 && !vacuum;
-        int damage = vacuum
-                ? AdvancedRocketryConfig.vacuumDamage()
-                : !planet.oxygen || lowOxygen ? 1 : superheated ? 4 : hot || superHighPressure ? 1 : 0;
-        if (damage > 0) {
-            if (living instanceof ServerPlayer player) AtmosphereSync.warn(player);
-            living.hurtServer(level, living.damageSources().drown(), damage);
+        if (planet.breathable() || SealedRooms.breathable(level, SealedRooms.breathingPosition(living))) {
+            var chest = living.getItemBySlot(EquipmentSlot.CHEST);
+            int refill = SuitAbilities.airSupply(chest).refill();
+            if (refill > 0 && level.getGameTime() % 20 == 0) SpaceBreathing.fill(level, chest, refill);
+            return;
         }
+        var exposed = exposure(living, level, planet);
+        if (exposed.isEmpty()) return;
+        boolean vacuum = exposed.contains(Hazard.VACUUM);
+        boolean breathless = exposed.contains(Hazard.LOW_OXYGEN);
+        boolean noOxygen = breathless && !planet.oxygen;
+        boolean superheated = exposed.contains(Hazard.SUPERHEATED);
+        boolean hot = superheated || exposed.contains(Hazard.HOT);
+        boolean superHighPressure = exposed.contains(Hazard.SUPER_HIGH_PRESSURE);
+        int heatDamage = superheated ? 4 : hot ? 1 : 0;
+        // Without oxygen, heat hurts through the fire damage below.
+        int otherDamage = Math.max(planet.oxygen ? heatDamage : 0, superHighPressure ? 1 : 0);
+        int damage = vacuum ? AdvancedRocketryConfig.vacuumDamage() : breathless ? 1 : otherDamage;
+        if ((damage > 0 || hot) && living instanceof ServerPlayer player) AtmosphereSync.warn(player);
+        if (damage > 0) living.hurtServer(level, living.damageSources().drown(), damage);
         if (hot && !planet.oxygen && level.getGameTime() % 20 == 0)
-            living.hurtServer(level, living.damageSources().onFire(), superheated ? 4 : 1);
+            living.hurtServer(level, living.damageSources().onFire(), heatDamage);
         if (hot && planet.oxygen) living.setRemainingFireTicks(20);
-        int slowdown = vacuum || !planet.oxygen ? 4 : hot || superHighPressure ? 3 : 2;
+        int slowdown = vacuum || noOxygen ? 4 : hot || superHighPressure ? 3 : 2;
         living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, slowdown));
-        if (!hot || !planet.oxygen) living.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 40, slowdown));
-        if ((vacuum || !planet.oxygen) && AdvancedRocketryConfig.atmosphericNausea())
+        if (!hot || noOxygen) living.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 40, slowdown));
+        if ((vacuum || noOxygen) && AdvancedRocketryConfig.atmosphericNausea())
             living.addEffect(
-                    new MobEffectInstance(MobEffects.NAUSEA, 400, !planet.oxygen && planet.atmosphere > 200 ? 2 : 1));
+                    new MobEffectInstance(MobEffects.NAUSEA, 400, noOxygen && planet.atmosphere > 200 ? 2 : 1));
     }
 
     public static void breatheUnderwater(LivingBreatheEvent event) {
@@ -136,16 +144,11 @@ public final class PlanetEnvironment {
         if (event.canBreathe()
                 || !(living.level() instanceof ServerLevel level)
                 || !living.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())
-                || !suitProtected(living, level, false)) return;
+                || !SuitAbilities.covered(living, Hazard.LOW_OXYGEN)) return;
         var chest = living.getItemBySlot(EquipmentSlot.CHEST);
         boolean consume = level.getGameTime() % 20 == 0;
-        boolean breathing;
-        if (chest.getItem() instanceof SpaceSuitItem suit)
-            breathing = suit.consumeGas(consume ? chest : chest.copy(), ProcessingFluids.OXYGEN, 1) == 1;
-        else if (SpaceBreathing.sealed(level, chest))
-            breathing = consume ? SpaceBreathing.consume(chest) : SpaceBreathing.air(chest) > 0;
-        else breathing = false;
-        if (breathing) event.setCanBreathe(true);
+        if (consume ? SuitAbilities.consumeAir(level, chest) : SuitAbilities.hasAir(level, chest))
+            event.setCanBreathe(true);
     }
 
     public static void preventNarcosisJump(LivingEvent.LivingJumpEvent event) {
@@ -158,9 +161,9 @@ public final class PlanetEnvironment {
                 || planet.atmosphere <= 800
                 || SealedRooms.breathable(level, SealedRooms.breathingPosition(player))) return;
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        boolean hasAir = chest.getItem() instanceof SpaceSuitItem suit && suit.oxygen(chest) > 0
-                || SpaceBreathing.sealed(level, chest) && SpaceBreathing.air(chest) > 0;
-        if (suitProtected(player, level, true) && hasAir) return;
+        if (SuitAbilities.covered(player, Hazard.LOW_OXYGEN)
+                && SuitAbilities.covered(player, Hazard.SUPER_HIGH_PRESSURE)
+                && SuitAbilities.hasAir(level, chest)) return;
         var motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, 0, motion.z);
         player.hurtMarked = true;
