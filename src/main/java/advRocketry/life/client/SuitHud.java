@@ -3,14 +3,13 @@
 
 package advRocketry.life.client;
 
-import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
 import advRocketry.client.ui.UiTheme;
-import advRocketry.life.AtmosphereAnalyzerItem;
 import advRocketry.life.AtmosphereDetectorBlockEntity;
 import advRocketry.life.AtmosphereSync;
 import advRocketry.life.SpaceBreathing;
 import advRocketry.life.SpaceSuitItem;
+import advRocketry.life.SuitAbilities;
 import advRocketry.orbit.BeaconFinderItem;
 import advRocketry.rocket.client.RocketClient;
 import advRocketry.space.GalaxySync;
@@ -34,11 +33,6 @@ public final class SuitHud {
 
     private SuitHud() {}
 
-    public static boolean analyzer(ItemStack helmet) {
-        return !SpaceSuitItem.findModule(helmet, module -> module.getItem() instanceof AtmosphereAnalyzerItem)
-                .isEmpty();
-    }
-
     public static void register(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.HOTBAR, LAYER, SuitHud::render);
     }
@@ -52,10 +46,9 @@ public final class SuitHud {
         ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
         int top = MARGIN + RocketClient.hudHeight();
         warning(graphics, client.font, dimension, player.tickCount);
-        if (helmet.getItem() instanceof SpaceSuitItem suit && suit.countModule(helmet, "beacon_finder") > 0)
-            beacons(graphics, player, dimension);
+        if (SuitAbilities.showsBeacons(helmet)) beacons(graphics, player, dimension);
         if (!player.isCreative()) oxygen(graphics, client.font, player);
-        if (analyzer(helmet)) atmosphere(graphics, client.font, player, dimension, top);
+        if (SuitAbilities.showsAtmosphere(helmet)) atmosphere(graphics, client.font, player, dimension, top);
     }
 
     private static void warning(GuiGraphicsExtractor graphics, Font font, Identifier dimension, int tick) {
@@ -83,13 +76,11 @@ public final class SuitHud {
 
     private static void oxygen(GuiGraphicsExtractor graphics, Font font, LocalPlayer player) {
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        int air = 0, capacity = 0;
+        int air = SpaceBreathing.air(player.level(), chest);
+        int capacity = SpaceBreathing.capacity(player.level(), chest);
         if (chest.getItem() instanceof SpaceSuitItem suit) {
             air = suit.oxygen(chest);
             capacity = suit.oxygenCapacity(chest);
-        } else if (SpaceBreathing.sealed(player.level(), chest)) {
-            air = SpaceBreathing.air(chest);
-            capacity = AdvancedRocketryConfig.sealedArmorAirCapacity();
         }
         if (capacity <= 0) return;
         double fraction = (double) air / capacity;

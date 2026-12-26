@@ -548,6 +548,33 @@ and `tankstates`, which its blockstate file must cover. Engines are placed facin
 sneak-using an engine rotates it. JEI lists every registered part under the propellants that fit
 it.
 
+## Space suits
+
+Any armor can work as a space suit by declaring its abilities in three item data maps. ARB's own suit
+and airtight armor cover every hazard without them.
+
+- **`adv_rocketry:hazard_protection`** lists the `hazards` a piece covers: `low_oxygen`, `vacuum`,
+  `hot` (above 450 K), `superheated` (900 K and up), `high_pressure` (above 200) and
+  `super_high_pressure` (above 800). `vacuum` also covers `low_oxygen`, `superheated` covers `hot`, and
+  `super_high_pressure` covers `high_pressure`. Helmet and chestplate must both cover `low_oxygen`; all
+  four pieces must cover any other hazard. Only the hazards a set leaves uncovered affect the wearer.
+- **`adv_rocketry:air_supply`** gives a chestplate a `capacity` of air, and an optional `refill`: how much
+  it regains each second in breathable air. Air is used in a vacuum, in thin air and without oxygen. The
+  oxygen charger fills it. An airtight chestplate uses the larger of this capacity and its own.
+- **`adv_rocketry:helmet_display`** lists the `displays` a helmet turns on: `atmosphere`, the readout and
+  leak markers, and `beacons`, the beacon markers.
+
+For example, `data/adv_rocketry/data_maps/item/air_supply.json`:
+
+```json
+{ "values": { "examplemod:pressure_chestplate": { "capacity": 4000, "refill": 20 } } }
+```
+
+**Armor whose abilities depend on the stack.** A mod registers an item capability from
+`advRocketry.api.SuitCapabilities` in `RegisterCapabilitiesEvent`: `HAZARD_PROTECTION`, `AIR_SUPPLY` or
+`HELMET_DISPLAY`. It is asked on both the client and the server, so it must only read data the stack
+syncs. Returning null uses the data map instead.
+
 ## Multiblocks
 
 `data/<namespace>/adv_rocketry/multiblock/`. Each definition names its
@@ -593,6 +620,9 @@ Under `data/<namespace>/data_maps/<registry>/`:
 | `adv_rocketry:rocket_tank` | block | `capacity`, `fuel`; see [Rocket parts](#rocket-parts) |
 | `adv_rocketry:rocket_guidance` | block | `min_orbit`, `max_orbit`; see [Rocket parts](#rocket-parts) |
 | `adv_rocketry:rocket_builder` | block | `parts`; see [Rocket parts](#rocket-parts) |
+| `adv_rocketry:hazard_protection` | item | `hazards`; see [Space suits](#space-suits) |
+| `adv_rocketry:air_supply` | item | `capacity`, `refill`; see [Space suits](#space-suits) |
+| `adv_rocketry:helmet_display` | item | `displays`; see [Space suits](#space-suits) |
 
 ### Nuclear rocket propellants
 

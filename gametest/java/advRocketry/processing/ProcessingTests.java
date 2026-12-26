@@ -376,10 +376,10 @@ public final class ProcessingTests {
                 "Chemical reactor did not seal and output the original chest armor");
         int capacity = AdvancedRocketryConfig.sealedArmorAirCapacity();
         helper.assertTrue(
-                SpaceBreathing.fill(sealed, capacity + 1) == capacity
-                        && SpaceBreathing.air(sealed) == capacity
-                        && SpaceBreathing.consume(sealed)
-                        && SpaceBreathing.air(sealed) == capacity - 1,
+                SpaceBreathing.fill(helper.getLevel(), sealed, capacity + 1) == capacity
+                        && SpaceBreathing.air(helper.getLevel(), sealed) == capacity
+                        && SpaceBreathing.consume(helper.getLevel(), sealed)
+                        && SpaceBreathing.air(helper.getLevel(), sealed) == capacity - 1,
                 "Sealed armor did not hold its configured oxygen buffer");
         helper.succeed();
     }

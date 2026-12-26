@@ -1,5 +1,8 @@
 package advRocketry;
 
+import advRocketry.api.AirSupply;
+import advRocketry.api.HazardProtection;
+import advRocketry.api.HelmetDisplay;
 import advRocketry.rocket.RocketPartStats;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -94,6 +97,11 @@ public final class DataMaps {
             type("rocket_guidance", Registries.BLOCK, RocketPartStats.Guidance.CODEC);
     public static final DataMapType<Block, RocketPartStats.Builder> ROCKET_BUILDER =
             type("rocket_builder", Registries.BLOCK, RocketPartStats.Builder.CODEC);
+    public static final DataMapType<Item, HazardProtection> HAZARD_PROTECTION =
+            type("hazard_protection", Registries.ITEM, HazardProtection.CODEC);
+    public static final DataMapType<Item, AirSupply> AIR_SUPPLY = type("air_supply", Registries.ITEM, AirSupply.CODEC);
+    public static final DataMapType<Item, HelmetDisplay> HELMET_DISPLAY =
+            type("helmet_display", Registries.ITEM, HelmetDisplay.CODEC);
 
     private DataMaps() {}
 
@@ -117,5 +125,8 @@ public final class DataMaps {
         event.register(ROCKET_TANK);
         event.register(ROCKET_GUIDANCE);
         event.register(ROCKET_BUILDER);
+        event.register(HAZARD_PROTECTION);
+        event.register(AIR_SUPPLY);
+        event.register(HELMET_DISPLAY);
     }
 }

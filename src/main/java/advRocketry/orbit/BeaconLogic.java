@@ -3,7 +3,7 @@
 
 package advRocketry.orbit;
 
-import advRocketry.life.SpaceSuitItem;
+import advRocketry.life.SuitAbilities;
 import advRocketry.multiblock.PlacedMultiblock;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
@@ -66,9 +66,7 @@ public final class BeaconLogic {
     public static void sendFinders(MinecraftServer server) {
         for (var player : server.getPlayerList().getPlayers()) {
             var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
-            if (helmet.getItem() instanceof SpaceSuitItem suit
-                    && suit.countModule(helmet, "beacon_finder") > 0
-                    && player.level() instanceof ServerLevel level)
+            if (SuitAbilities.showsBeacons(helmet) && player.level() instanceof ServerLevel level)
                 PacketDistributor.sendToPlayer(
                         player, new BeaconFinderItem.Payload(level.dimension().identifier(), active(level)));
         }

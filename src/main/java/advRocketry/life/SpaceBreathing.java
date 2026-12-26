@@ -29,21 +29,24 @@ public final class SpaceBreathing {
         return stack.getEnchantmentLevel(enchantment) > 0;
     }
 
-    public static int air(ItemStack stack) {
-        return Math.min(
-                AdvancedRocketryConfig.sealedArmorAirCapacity(),
-                Math.max(0, stack.getOrDefault(ModComponents.SEALED_AIR, 0)));
+    public static int capacity(Level level, ItemStack stack) {
+        int declared = SuitAbilities.airSupply(stack).capacity();
+        return sealed(level, stack) ? Math.max(declared, AdvancedRocketryConfig.sealedArmorAirCapacity()) : declared;
     }
 
-    public static int fill(ItemStack stack, int available) {
-        int moved = Math.min(
-                Math.max(0, available), Math.max(0, AdvancedRocketryConfig.sealedArmorAirCapacity() - air(stack)));
-        if (moved > 0) stack.set(ModComponents.SEALED_AIR, air(stack) + moved);
+    public static int air(Level level, ItemStack stack) {
+        return Math.clamp(stack.getOrDefault(ModComponents.SEALED_AIR, 0), 0, capacity(level, stack));
+    }
+
+    public static int fill(Level level, ItemStack stack, int available) {
+        int air = air(level, stack);
+        int moved = Math.clamp(available, 0, capacity(level, stack) - air);
+        if (moved > 0) stack.set(ModComponents.SEALED_AIR, air + moved);
         return moved;
     }
 
-    public static boolean consume(ItemStack stack) {
-        int remaining = air(stack);
+    public static boolean consume(Level level, ItemStack stack) {
+        int remaining = air(level, stack);
         if (remaining <= 0) return false;
         stack.set(ModComponents.SEALED_AIR, remaining - 1);
         return true;
