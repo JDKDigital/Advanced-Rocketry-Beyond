@@ -32,6 +32,8 @@ The following code additions were contributed by JaisDK, thanks!
 - Planet ore entries can use a different block in deepslate or in the planet's filler block, with `deepslate_block` and `filler_block`.
 - Biomes from another mod's dimension keep that dimension's surface blocks on planets. Before, they used Overworld, Nether or End surfaces.
 - Fixed monsters listed in a planet's `spawns` never spawning.
+- Any armor can work as a space suit. Datapacks and other mods choose which hazards a piece covers, how much air a chestplate holds and which displays a helmet shows. See Space suits in `DATAPACKS.md`.
+- Only the hazards a suit leaves uncovered hurt the wearer. A space suit that runs out of oxygen still protects from heat and pressure.
 
 ## 1.3.2
 
