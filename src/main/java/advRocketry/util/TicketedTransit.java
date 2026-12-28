@@ -98,6 +98,12 @@ public final class TicketedTransit<T extends Entity> {
         recoveryDeadlines.clear();
     }
 
+    public static void keepLoaded(ServerLevel level, ChunkPos current) {
+        if (level.getChunkSource().getChunkNow(current.x(), current.z()) != null
+                && !level.entityManager.canPositionTick(current))
+            level.entityManager.updateChunkStatus(current, Visibility.TRACKED);
+    }
+
     public final class Tracker {
         private final T entity;
         private ChunkPos chunk;
@@ -142,12 +148,6 @@ public final class TicketedTransit<T extends Entity> {
             if (current == null) return;
             tickets.forceChunk(level, entity.getUUID(), current.x(), current.z(), true, false);
             keepLoaded(level, current);
-        }
-
-        private void keepLoaded(ServerLevel level, ChunkPos current) {
-            if (level.getChunkSource().getChunkNow(current.x(), current.z()) != null
-                    && !level.entityManager.canPositionTick(current))
-                level.entityManager.updateChunkStatus(current, Visibility.TRACKED);
         }
 
         public void release() {

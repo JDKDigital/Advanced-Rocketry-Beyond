@@ -14,6 +14,7 @@
 - When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
 - Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before.
 - Rockets load their landing area while they are still on the way, so arriving somewhere new no longer freezes the server while the ground generates. The `rockets` chunk loading setting turns this off.
+- Fixed the mod losing track of a rocket that arrived at a station before the landing area had loaded. A second rocket could then land inside it.
 - Fixed space elevators, railguns, orbital lasers, biome changers and returning missions freezing the server while a chunk they need generates. They now wait until it is loaded.
 
 The following code additions were contributed by JaisDK, thanks!
