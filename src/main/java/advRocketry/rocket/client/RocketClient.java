@@ -150,8 +150,11 @@ public final class RocketClient {
     }
 
     public static void tick(ClientTickEvent.Post event) {
-        ENGINE_SOUNDS.entrySet().removeIf(entry -> entry.getValue().isStopped());
         Minecraft minecraft = Minecraft.getInstance();
+        ENGINE_SOUNDS
+                .entrySet()
+                .removeIf(
+                        entry -> entry.getValue().isStopped() || entry.getKey().level() != minecraft.level);
         if (minecraft.level == null) return;
         for (var entity : minecraft.level.entitiesForRendering()) {
             if (!(entity instanceof RocketEntity rocket)
