@@ -12,6 +12,16 @@ public final class NoonEnvironment implements TestEnvironmentDefinition<Long> {
         return ticks - Math.floorMod(ticks, 24000L) + 24000L + 6000L;
     }
 
+    public static void during(ServerLevel level, Runnable test) {
+        var noon = new NoonEnvironment();
+        long previous = noon.setup(level);
+        try {
+            test.run();
+        } finally {
+            noon.teardown(level, previous);
+        }
+    }
+
     @Override
     public Long setup(ServerLevel level) {
         var clocks = level.getServer().clockManager();

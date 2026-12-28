@@ -24,7 +24,9 @@ public final class LandingPreloadTests {
     private static boolean waitFor(ServerLevel level, BooleanSupplier done) {
         long end = System.nanoTime() + 20_000_000_000L;
         level.getServer().managedBlock(() -> {
-            level.getChunkSource().pollTask();
+            while (!done.getAsBoolean()
+                    && System.nanoTime() < end
+                    && level.getChunkSource().pollTask()) {}
             return done.getAsBoolean() || System.nanoTime() > end;
         });
         return done.getAsBoolean();
