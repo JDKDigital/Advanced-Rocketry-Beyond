@@ -927,6 +927,9 @@ final class ModLanguage extends LanguageProvider {
                 "message.adv_rocketry.rocket.the_asteroid_chip_names_an_unknown",
                 "The asteroid chip names an unknown asteroid");
         add(
+                "message.adv_rocketry.rocket.the_rocket_is_still_being_saved",
+                "The rocket is still being saved. Try again in a few seconds");
+        add(
                 "message.adv_rocketry.rocket.the_rocket_cannot_be_disassembled_here",
                 "The rocket cannot be disassembled here");
         add("message.adv_rocketry.rocket.the_rocket_needs_an_available_seat", "The rocket needs an available seat");

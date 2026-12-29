@@ -853,6 +853,7 @@
   "message.adv_rocketry.rocket.selected_rocket": "Selected rocket %s",
   "message.adv_rocketry.rocket.the_asteroid_chip_names_an_unknown": "The asteroid chip names an unknown asteroid",
   "message.adv_rocketry.rocket.the_rocket_cannot_be_disassembled_here": "The rocket cannot be disassembled here",
+  "message.adv_rocketry.rocket.the_rocket_is_still_being_saved": "The rocket is still being saved. Try again in a few seconds",
   "message.adv_rocketry.rocket.the_rocket_needs_an_available_seat": "The rocket needs an available seat",
   "message.adv_rocketry.rocket.the_rocket_needs_clear_space_before": "The rocket needs clear space before disassembly",
   "message.adv_rocketry.rocket.the_rocket_tanks_cannot_hold_its": "The rocket tanks cannot hold its fuel",

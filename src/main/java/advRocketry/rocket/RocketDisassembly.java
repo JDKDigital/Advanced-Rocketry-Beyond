@@ -26,6 +26,11 @@ final class RocketDisassembly {
                 || rocket.flight() != 0
                 || player != null && !player.mayBuild()
                 || !rocket.getPassengers().isEmpty()) return;
+        if (TransferSaves.retrying(rocket)) {
+            refuseDisassembly(
+                    player, Component.translatable("message.adv_rocketry.rocket.the_rocket_is_still_being_saved"));
+            return;
+        }
         BlockPos origin = rocket.origin();
         for (var cell : rocket.structure.cells) {
             BlockPos position = origin.offset(cell.position());
@@ -79,6 +84,7 @@ final class RocketDisassembly {
         for (var cell : rocket.structure.cells) {
             BlockPos position = origin.offset(cell.position());
             level.setBlock(position, cell.state(), 2);
+            TransferSaves.blocksPlaced(level, position);
             var entity = level.getBlockEntity(position);
             if (entity != null) {
                 TagIo.load(entity, cell.data(), rocket.registryAccess());

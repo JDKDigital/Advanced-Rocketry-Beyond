@@ -649,6 +649,16 @@ public final class StationTests {
         helper.assertTrue(
                 id > 0 && level.isEmptyBlock(origin) && level.isEmptyBlock(origin.offset(1, 0, 0)),
                 "Station packing did not remove the captured blocks");
+        TransferSaves.flush(level.getServer());
+        String site = level.getChunkSource()
+                .chunkMap
+                .read(ChunkPos.containing(builder.getBlockPos()))
+                .join()
+                .orElseThrow()
+                .toString();
+        helper.assertTrue(
+                site.contains("station_builder") && site.contains("station_link"),
+                "The packed station was not on disk with its builder");
         BlockPos hatchPos = helper.absolutePos(new BlockPos(12, 3, 3));
         level.setBlock(hatchPos, OrbitalRegistry.HATCH.get().defaultBlockState(), 2);
         OrbitalBlockEntity hatch = (OrbitalBlockEntity) level.getBlockEntity(hatchPos);

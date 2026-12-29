@@ -14,8 +14,11 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -41,7 +44,11 @@ public final class TransferSaves {
 
     private record MissionDeparture(ServerLevel source, ChunkPos chunk) {}
 
-    private record Assembly(ServerLevel level, RocketEntity rocket, Set<ChunkPos> site) {}
+    private record Assembly(ServerLevel level, @Nullable RocketEntity rocket, Set<ChunkPos> site) {
+        private boolean undone() {
+            return rocket != null && rocket.isRemoved();
+        }
+    }
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int LOAD_ATTEMPTS = 20;
@@ -77,6 +84,34 @@ public final class TransferSaves {
         CARRIERS.add(rocket);
     }
 
+    static boolean retrying(RocketEntity rocket) {
+        return rocket.level().getServer() != null
+                && rocket.level().getServer().getTickCount() <= retryAt
+                && waiting().anyMatch(ship -> ship == rocket);
+    }
+
+    private static Stream<RocketEntity> waiting() {
+        return Stream.of(
+                        PENDING.stream().map(Transfer::rocket),
+                        RETURNS.stream(),
+                        CARRIERS.stream(),
+                        ASSEMBLIES.stream().map(Assembly::rocket))
+                .flatMap(Function.identity())
+                .filter(Objects::nonNull);
+    }
+
+    private static void requireLoaded(RocketEntity rocket) {
+        var entities = ((ServerLevel) rocket.level()).entityManager;
+        long chunk = rocket.chunkPosition().pack();
+        for (int attempt = 0; attempt < LOAD_ATTEMPTS && !entities.areEntitiesLoaded(chunk); attempt++) {
+            entities.storeChunkSections(chunk, entity -> {});
+            entities.permanentStorage.flush(false);
+            entities.processPendingLoads();
+        }
+        if (!entities.areEntitiesLoaded(chunk))
+            throw new IllegalStateException("Rocket " + rocket.getUUID() + " is in a chunk that is not loaded");
+    }
+
     public static boolean savesReturnOf(@Nullable UUID source) {
         return source != null && RETURNS.stream().anyMatch(rocket -> rocket.returnedFrom(source));
     }
@@ -96,9 +131,19 @@ public final class TransferSaves {
     }
 
     static void assembled(ServerLevel level, RocketEntity rocket, List<BlockPos> removed) {
-        Set<ChunkPos> site = new LinkedHashSet<>();
-        for (BlockPos position : removed) site.add(ChunkPos.containing(position));
-        ASSEMBLIES.add(new Assembly(level, rocket, site));
+        ASSEMBLIES.add(new Assembly(level, rocket, chunks(removed)));
+    }
+
+    public static void stationPacked(ServerLevel level, BlockPos builder, List<BlockPos> removed) {
+        Set<ChunkPos> site = chunks(removed);
+        site.addAll(chunks(List.of(builder)));
+        ASSEMBLIES.add(new Assembly(level, null, site));
+    }
+
+    private static Set<ChunkPos> chunks(List<BlockPos> positions) {
+        Set<ChunkPos> chunks = new LinkedHashSet<>();
+        for (BlockPos position : positions) chunks.add(ChunkPos.containing(position));
+        return chunks;
     }
 
     private static void saveBlocks(ServerLevel level, Set<ChunkPos> chunks) {
@@ -109,14 +154,22 @@ public final class TransferSaves {
 
     private static void saveAssemblies(List<Assembly> assemblies) {
         Set<ServerLevel> written = new LinkedHashSet<>();
-        for (Assembly assembly : assemblies) if (!assembly.rocket.isRemoved()) requireArrival(assembly.rocket, written);
+        for (Assembly assembly : assemblies)
+            if (assembly.rocket != null && !assembly.undone()) requireArrival(assembly.rocket, written);
         sync(written);
         Map<ServerLevel, Set<ChunkPos>> sites = new LinkedHashMap<>();
         for (Assembly assembly : assemblies)
-            if (!assembly.rocket.isRemoved())
+            if (!assembly.undone())
                 sites.computeIfAbsent(assembly.level, ignored -> new LinkedHashSet<>())
                         .addAll(assembly.site);
+        saveEntities(sites);
         sites.forEach(TransferSaves::saveBlocks);
+    }
+
+    private static void saveEntities(Map<ServerLevel, Set<ChunkPos>> sites) {
+        Set<ServerLevel> written = new LinkedHashSet<>();
+        sites.forEach((level, chunks) -> chunks.forEach(chunk -> saveEntities(level, chunk, written)));
+        sync(written);
     }
 
     private static void saveRecords(MinecraftServer server) {
@@ -129,12 +182,14 @@ public final class TransferSaves {
         List<MissionDeparture> missions = List.copyOf(MISSIONS);
         List<RocketEntity> returns = List.copyOf(RETURNS);
         try {
+            waiting().filter(rocket -> !rocket.isRemoved()).forEach(TransferSaves::requireLoaded);
             BLOCKS.forEach(TransferSaves::saveBlocks);
             if (!transfers.isEmpty() || !missions.isEmpty() || !returns.isEmpty())
                 save(server, transfers, missions, returns);
             else if (!CARRIERS.isEmpty() || !ASSEMBLIES.isEmpty() || !BLOCKS.isEmpty()) saveRecords(server);
             saveCarriers(CARRIERS);
             saveAssemblies(ASSEMBLIES);
+            saveEntities(BLOCKS);
         } catch (RuntimeException error) {
             retryAt = server.getTickCount() + RETRY_TICKS;
             LOGGER.error("Could not save rocket transfers. Trying again in {} ticks", RETRY_TICKS, error);
@@ -167,15 +222,16 @@ public final class TransferSaves {
         saveData(server.overworld(), GalaxyData.TYPE);
         for (ServerLevel level : levels) saveData(level, TicketStorage.TYPE);
         List<Transfer> saved = transfers.stream()
-                .filter(transfer -> !transfer.rocket.isRemoved() && saveArrival(transfer.rocket, written))
+                .filter(transfer -> !transfer.rocket.isRemoved())
                 .toList();
+        for (Transfer transfer : saved) requireArrival(transfer.rocket, written);
         sync(written);
         for (Transfer transfer : transfers)
             for (Entity passenger : transfer.rocket.getPassengers())
                 if (passenger instanceof ServerPlayer player)
                     server.getPlayerList().save(player);
         if (!transfers.isEmpty()) syncFolder(server.getWorldPath(LevelResource.PLAYER_DATA_DIR));
-        for (Transfer transfer : saved) saveEntities(transfer.source, transfer.departure, written);
+        for (Transfer transfer : transfers) saveEntities(transfer.source, transfer.departure, written);
         for (MissionDeparture mission : missions) saveEntities(mission.source, mission.chunk, written);
         sync(written);
     }

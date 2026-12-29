@@ -16,7 +16,7 @@
 - Fixed a rocket flying to the planet it is on when its Guidance Computer was set directly with a Station Id Chip.
 - Large rockets no longer land inside a rocket parked right beside their Landing Pad.
 - When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
-- Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before. This also works when the rocket has already reached another dimension. If the rocket has no free seat, or has landed and is no longer loaded, they are set down on the ground.
+- Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before. This also works when the rocket has already reached another dimension. If the rocket has no free seat, or has landed and is no longer loaded, they are set down on the ground. In open space they return to their respawn point.
 - Rockets load their landing area while they are still on the way, so arriving somewhere new no longer freezes the server while the ground generates. The `rockets` chunk loading setting turns this off.
 - Fixed the mod losing track of a rocket that arrived at a station before the landing area had loaded. A second rocket could then land inside it.
 - Fixed the client keeping the previous world in memory after each rocket trip.

@@ -9,6 +9,7 @@ import advRocketry.rocket.AssemblyAccess;
 import advRocketry.rocket.LaunchPad;
 import advRocketry.rocket.RocketBlockEntity;
 import advRocketry.rocket.RocketStructure;
+import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.AssemblyFailure;
 import advRocketry.util.Texts;
@@ -100,6 +101,7 @@ public final class StationAssembly {
             builder.stationInventory.extractItem(1, 1, false);
             builder.stationInventory.setStackInSlot(2, packed);
             builder.stationInventory.setStackInSlot(3, chip);
+            TransferSaves.stationPacked(level, builder.getBlockPos(), removed);
             builder.status = Texts.translate("status.adv_rocketry.station_assembly.station_packed", id);
         } catch (IllegalArgumentException exception) {
             builder.status = AssemblyFailure.describe(exception);

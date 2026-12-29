@@ -83,6 +83,7 @@ public final class MiningMission {
         for (Map.Entry<Long, Mission> entry : new ArrayList<>(galaxy.miningMissions.entrySet())) {
             Mission mission = entry.getValue();
             if (!mission.due(now) || mission.dimension == null) continue;
+            if (TransferSaves.savesReturnOf(mission.sourceRocket())) continue;
             ResourceKey<Level> key = mission.dimension;
             ServerLevel destination = server.getLevel(key);
             if (destination == null) {
