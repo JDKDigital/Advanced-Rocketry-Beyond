@@ -10,6 +10,7 @@ import advRocketry.orbit.SatelliteProperties;
 import advRocketry.orbit.SatelliteType;
 import advRocketry.orbit.Station;
 import advRocketry.orbit.StationLink;
+import advRocketry.processing.ProcessingFluids;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
@@ -24,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -50,7 +52,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.storage.EntityStorage;
 import net.minecraft.world.level.chunk.storage.RegionFile;
@@ -939,15 +943,41 @@ public final class RocketRestartTests {
 
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void riderAboveTheVoidOfAStationGetsAFloor(GameTestHelper helper) {
-        floorAboveTheVoid(helper, 17000000, Blocks.AIR.defaultBlockState());
-        floorAboveTheVoid(helper, 17010000, Blocks.WALL_TORCH.defaultBlockState());
-        floorAboveTheVoid(helper, 17020000, Blocks.OAK_WALL_SIGN.defaultBlockState());
+        BlockState air = Blocks.AIR.defaultBlockState(), sign = Blocks.OAK_WALL_SIGN.defaultBlockState();
+        floorAboveTheVoid(helper, 17000000, List.of(air), 121);
+        floorAboveTheVoid(helper, 17010000, List.of(Blocks.WALL_TORCH.defaultBlockState()), 122);
+        floorAboveTheVoid(helper, 17020000, List.of(sign), 122);
         floorAboveTheVoid(
-                helper, 17030000, Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true));
+                helper,
+                17030000,
+                List.of(Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true)),
+                122);
+        floorAboveTheVoid(
+                helper, 17040000, List.of(Blocks.VINE.defaultBlockState().setValue(VineBlock.EAST, true)), 122);
+        floorAboveTheVoid(
+                helper,
+                17050000,
+                List.of(
+                        Blocks.WALL_TORCH.defaultBlockState(),
+                        air,
+                        air,
+                        Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true)),
+                124);
+        floorAboveTheVoid(helper, 17060000, List.of(gas()), 122);
+        floorAboveTheVoid(helper, 17070000, Collections.nCopies((space(helper).getMaxY() + 1) - 120, sign), 0);
         helper.succeed();
     }
 
-    private static void floorAboveTheVoid(GameTestHelper helper, int x, BlockState decoration) {
+    private static BlockState gas() {
+        return ProcessingFluids.oxygen().getSource().defaultFluidState().createLegacyBlock();
+    }
+
+    private static ServerLevel space(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        return PlanetRuntime.create(server, GalaxyData.get(server).planets.get(GalaxyData.SPACE_ID));
+    }
+
+    private static void floorAboveTheVoid(GameTestHelper helper, int x, List<BlockState> column, int expected) {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);
         var space = PlanetRuntime.create(server, galaxy.planets.get(GalaxyData.SPACE_ID));
@@ -982,22 +1012,29 @@ public final class RocketRestartTests {
         rocket.discard();
         server.getPlayerList().remove(pilot);
         other = reconnect(server, otherCookie);
-        space.setBlock(seat.below(180), decoration, 2);
+        BlockPos base = seat.below(180);
+        space.setBlock(base.east(), Blocks.STONE.defaultBlockState(), 2);
+        for (int up = 0; up < column.size(); up++) space.setBlock(base.above(up), column.get(up), 2);
         RocketEntity.tickUnscheduled(server);
         double height = other.getY();
-        boolean floor = space.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
-                .is(RocketRegistry.LANDING_FLOAT.get());
-        boolean kept =
-                decoration.isAir() || space.getBlockState(seat.below(180)).equals(decoration);
+        boolean stayed = other.level() == space;
+        BlockPos under = BlockPos.containing(other.getX(), height - 1, other.getZ());
+        boolean floor = stayed
+                && !space.getBlockState(under).getCollisionShape(space, under).isEmpty();
+        boolean kept = true;
+        for (int up = 0; up < column.size(); up++)
+            kept &= column.get(up).isAir()
+                    || space.getBlockState(base.above(up)).equals(column.get(up));
         server.getPlayerList().remove(other);
-        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, -180, -4), seat.offset(4, -179, 4)))
+        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, -180, -4), seat.offset(4, -174, 4)))
             space.removeBlock(pos, false);
+        for (int up = 0; up < column.size(); up++) space.setBlock(base.above(up), Blocks.AIR.defaultBlockState(), 2);
         galaxy.stations.remove(id);
         galaxy.setDirty();
         helper.assertTrue(
-                height == (decoration.isAir() ? 121 : 122) && floor,
-                "The rider has no floor at height " + height + " with " + decoration);
-        helper.assertTrue(kept, "The rescue floor replaced " + decoration);
+                expected == 0 ? !stayed : height == expected && floor,
+                "The rider has no floor at height " + height + " with " + column.getFirst());
+        helper.assertTrue(kept, "The rescue floor replaced " + column.getFirst());
     }
 
     @GameTest(template = "empty", timeoutTicks = 600)
