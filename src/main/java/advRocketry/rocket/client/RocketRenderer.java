@@ -33,7 +33,7 @@ import net.neoforged.neoforge.model.data.ModelData;
 public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRenderer.State> {
     private final BlockModelResolver blocks;
     private final Map<BlockState, BlockModelRenderState> models = new HashMap<>();
-    private final Map<RocketStructure, MovingBlockRenderState[]> movingBlocks = new WeakHashMap<>();
+    private final Map<RocketStructure, ModelData[]> modelData = new WeakHashMap<>();
 
     public static final class State extends EntityRenderState {
         RocketEntity rocket;
@@ -72,39 +72,48 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
         state.partialTick = partialTick;
         state.yaw = Mth.rotLerp(partialTick, rocket.yRotO, rocket.getYRot());
         state.tipped = rocket.flight() == 3 || rocket.asteroidRcs();
-        state.movingBlocks =
-                movingBlocks.computeIfAbsent(state.structure, structure -> movingBlocks(rocket, structure));
-        BlockPos origin = rocket.origin();
-        for (int i = 0; i < state.movingBlocks.length; i++) {
-            MovingBlockRenderState block = state.movingBlocks[i];
-            if (block == null) continue;
-            block.blockPos = origin.offset(state.structure.cells.get(i).position());
-            block.biome = rocket.level().getBiome(block.blockPos);
-        }
+        state.movingBlocks = movingBlocks(
+                rocket,
+                state.structure,
+                modelData.computeIfAbsent(state.structure, structure -> modelData(rocket, structure)));
     }
 
-    private static MovingBlockRenderState[] movingBlocks(RocketEntity rocket, RocketStructure structure) {
-        MovingBlockRenderState[] blocks = new MovingBlockRenderState[structure.cells.size()];
+    private static MovingBlockRenderState[] movingBlocks(
+            RocketEntity rocket, RocketStructure structure, ModelData[] modelData) {
+        MovingBlockRenderState[] blocks = new MovingBlockRenderState[modelData.length];
         if (!(rocket.level() instanceof ClientLevel level)) return blocks;
         BlockPos origin = rocket.origin();
         for (int i = 0; i < blocks.length; i++) {
+            if (modelData[i] == null) continue;
+            var cell = structure.cells.get(i);
+            MovingBlockRenderState moving = new MovingBlockRenderState();
+            moving.randomSeedPos = cell.position();
+            moving.blockPos = origin.offset(cell.position());
+            moving.blockState = cell.state();
+            moving.biome = level.getBiome(moving.blockPos);
+            moving.cardinalLighting = level.cardinalLighting();
+            moving.lightEngine = level.getLightEngine();
+            moving.modelData = modelData[i];
+            blocks[i] = moving;
+        }
+        return blocks;
+    }
+
+    private static ModelData[] modelData(RocketEntity rocket, RocketStructure structure) {
+        ModelData[] models = new ModelData[structure.cells.size()];
+        if (!(rocket.level() instanceof ClientLevel level)) return models;
+        BlockPos origin = rocket.origin();
+        for (int i = 0; i < models.length; i++) {
             var cell = structure.cells.get(i);
             if (cell.data().isEmpty() || !(cell.state().getBlock() instanceof EntityBlock block)) continue;
             BlockEntity entity = block.newBlockEntity(origin.offset(cell.position()), cell.state());
             if (entity == null) continue;
             entity.setLevel(level);
             entity.handleUpdateTag(TagIo.input(level.registryAccess(), cell.data()));
-            ModelData modelData = entity.getModelData();
-            if (modelData.getProperties().isEmpty()) continue;
-            MovingBlockRenderState moving = new MovingBlockRenderState();
-            moving.randomSeedPos = cell.position();
-            moving.blockState = cell.state();
-            moving.cardinalLighting = level.cardinalLighting();
-            moving.lightEngine = level.getLightEngine();
-            moving.modelData = modelData;
-            blocks[i] = moving;
+            ModelData data = entity.getModelData();
+            if (!data.getProperties().isEmpty()) models[i] = data;
         }
-        return blocks;
+        return models;
     }
 
     @Override
