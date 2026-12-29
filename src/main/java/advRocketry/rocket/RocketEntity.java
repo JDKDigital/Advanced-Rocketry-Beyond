@@ -522,7 +522,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         if (player.tickCount >= RECONNECT_TICKS || !(player.level() instanceof ServerLevel level)) return;
         BlockPos position = player.blockPosition();
         int x = position.getX(), z = position.getZ(), ground;
-        boolean unsupported = nothingBelow(level, position);
+        boolean unsupported = nothingBelow(level, player);
         if (LandingFloatLogic.isVoid(level, x, z)) {
             GalaxyData galaxy = GalaxyData.get(level.getServer());
             Station station = StationLogic.at(galaxy, level, position);
@@ -538,9 +538,13 @@ public final class RocketEntity extends ServerDrivenEntity {
             LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
         }
         BlockPos support = new BlockPos(x, ground - 1, z);
-        if (level.getBlockState(support).getCollisionShape(level, support).isEmpty()
-                && level.getFluidState(support).isEmpty())
+        while (!holds(level, support, player) && !level.getBlockState(support).canBeReplaced())
+            support = support.above();
+        if (!holds(level, support, player)) {
             level.setBlock(support, RocketRegistry.LANDING_FLOAT.get().defaultBlockState(), 3);
+            unsupported = true;
+        }
+        ground = support.getY() + 1;
         if (ground < player.getY() || unsupported) player.teleportTo(player.getX(), ground, player.getZ());
         player.resetFallDistance();
     }
@@ -550,14 +554,20 @@ public final class RocketEntity extends ServerDrivenEntity {
             RETURNING.add(event.getEntity().getUUID());
     }
 
-    private static boolean nothingBelow(ServerLevel level, BlockPos position) {
+    private static boolean nothingBelow(ServerLevel level, ServerPlayer player) {
+        BlockPos position = player.blockPosition();
         if (level.getBlockState(position).is(RocketRegistry.LANDING_FLOAT.get())) return true;
         for (int y = position.getY(); y >= level.getMinY(); y--)
-            if (!level.getBlockState(position.atY(y))
-                            .getCollisionShape(level, position.atY(y))
-                            .isEmpty()
-                    || !level.getFluidState(position.atY(y)).isEmpty()) return false;
+            if (holds(level, position.atY(y), player)) return false;
         return true;
+    }
+
+    private static boolean holds(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        if (!level.getFluidState(pos).isEmpty()) return true;
+        double x = player.getX() - pos.getX(), z = player.getZ() - pos.getZ(), half = player.getBbWidth() / 2;
+        AABB feet = new AABB(x - half, 0, z - half, x + half, 2, z + half);
+        return level.getBlockState(pos).getCollisionShape(level, pos).toAabbs().stream()
+                .anyMatch(feet::intersects);
     }
 
     private static boolean inOpenSpace(ServerPlayer player) {

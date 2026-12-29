@@ -50,6 +50,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.storage.EntityStorage;
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
@@ -937,13 +939,22 @@ public final class RocketRestartTests {
 
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void riderAboveTheVoidOfAStationGetsAFloor(GameTestHelper helper) {
+        floorAboveTheVoid(helper, 17000000, Blocks.AIR.defaultBlockState());
+        floorAboveTheVoid(helper, 17010000, Blocks.WALL_TORCH.defaultBlockState());
+        floorAboveTheVoid(helper, 17020000, Blocks.OAK_WALL_SIGN.defaultBlockState());
+        floorAboveTheVoid(
+                helper, 17030000, Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true));
+        helper.succeed();
+    }
+
+    private static void floorAboveTheVoid(GameTestHelper helper, int x, BlockState decoration) {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);
         var space = PlanetRuntime.create(server, galaxy.planets.get(GalaxyData.SPACE_ID));
         var station = new Station();
         station.deployed = true;
         station.orbitPlanet = GalaxyData.EARTH_ID;
-        station.x = 17000000;
+        station.x = x;
         station.y = 120;
         station.z = 17000000;
         long id = galaxy.newStation(station);
@@ -971,18 +982,22 @@ public final class RocketRestartTests {
         rocket.discard();
         server.getPlayerList().remove(pilot);
         other = reconnect(server, otherCookie);
-        space.setBlock(seat.below(180), Blocks.WALL_TORCH.defaultBlockState(), 2);
+        space.setBlock(seat.below(180), decoration, 2);
         RocketEntity.tickUnscheduled(server);
         double height = other.getY();
         boolean floor = space.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
                 .is(RocketRegistry.LANDING_FLOAT.get());
+        boolean kept =
+                decoration.isAir() || space.getBlockState(seat.below(180)).equals(decoration);
         server.getPlayerList().remove(other);
-        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, -180, -4), seat.offset(4, -180, 4)))
+        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, -180, -4), seat.offset(4, -179, 4)))
             space.removeBlock(pos, false);
         galaxy.stations.remove(id);
         galaxy.setDirty();
-        helper.assertTrue(height == 121 && floor, "The rider stayed above the void at height " + height);
-        helper.succeed();
+        helper.assertTrue(
+                height == (decoration.isAir() ? 121 : 122) && floor,
+                "The rider has no floor at height " + height + " with " + decoration);
+        helper.assertTrue(kept, "The rescue floor replaced " + decoration);
     }
 
     @GameTest(template = "empty", timeoutTicks = 600)
