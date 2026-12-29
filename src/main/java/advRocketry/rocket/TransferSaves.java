@@ -1,5 +1,6 @@
 package advRocketry.rocket;
 
+import advRocketry.orbit.MiningMission;
 import advRocketry.space.GalaxyData;
 import advRocketry.util.TagIo;
 import com.mojang.logging.LogUtils;
@@ -48,7 +49,8 @@ public final class TransferSaves {
         private boolean undone() {
             return rocket != null
                     && rocket.getRemovalReason() != null
-                    && rocket.getRemovalReason().shouldDestroy();
+                    && rocket.getRemovalReason().shouldDestroy()
+                    && !MiningMission.active(level, rocket.getUUID());
         }
     }
 

@@ -43,11 +43,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.storage.EntityStorage;
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.neoforged.neoforge.common.NeoForge;
@@ -966,6 +969,55 @@ public final class RocketRestartTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 600)
+    public static void riderBelowAStationIsLiftedOntoAFloor(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var galaxy = GalaxyData.get(server);
+        var space = PlanetRuntime.create(server, galaxy.planets.get(GalaxyData.SPACE_ID));
+        var station = new Station();
+        station.deployed = true;
+        station.orbitPlanet = GalaxyData.EARTH_ID;
+        station.x = 17200000;
+        station.y = 120;
+        station.z = 17200000;
+        long id = galaxy.newStation(station);
+        BlockPos seat = new BlockPos(station.x + 20, 100, station.z + 20);
+        space.getChunkAt(seat);
+        var otherCookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "below"), false);
+        ServerPlayer other = join(helper, otherCookie);
+        var structure = new RocketStructure();
+        structure.width = structure.depth = 1;
+        structure.height = structure.seats = 2;
+        for (BlockPos place : List.of(BlockPos.ZERO, BlockPos.ZERO.above()))
+            structure.cells.add(new RocketStructure.Cell(
+                    place, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(space, EntitySpawnReason.COMMAND);
+        rocket.initialize(structure, seat);
+        rocket.sync(RocketEntity.FLIGHT, 1);
+        helper.assertTrue(space.addFreshEntity(rocket), "The rocket was not added");
+        ServerPlayer pilot =
+                join(helper, CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "lower"), false));
+        for (ServerPlayer rider : List.of(pilot, other)) {
+            rider.teleportTo(space, rocket.getX(), rocket.getY(), rocket.getZ(), Set.of(), 0F, 0F, true);
+            helper.assertTrue(rider.startRiding(rocket, true, true), "The rider could not board");
+        }
+        server.getPlayerList().remove(other);
+        rocket.discard();
+        server.getPlayerList().remove(pilot);
+        other = reconnect(server, otherCookie);
+        RocketEntity.tickUnscheduled(server);
+        double height = other.getY();
+        boolean floor = !space.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
+                .isAir();
+        server.getPlayerList().remove(other);
+        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, 20, -4), seat.offset(4, 20, 4)))
+            space.removeBlock(pos, false);
+        galaxy.stations.remove(id);
+        galaxy.setDirty();
+        helper.assertTrue(height == 121 && floor, "The rider stayed below the station at height " + height);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
     public static void riderLeftInOpenSpaceReturnsHome(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);
@@ -1045,10 +1097,53 @@ public final class RocketRestartTests {
         boolean fetched = other.isPassenger() || other.level() == earth;
         online.add(other);
         online.forEach(server.getPlayerList()::remove);
+        ServerPlayer again = reconnect(server, otherCookie);
+        again.teleportTo(earth, later.getX(), later.getY(), later.getZ(), Set.of(), 0F, 0F, true);
+        later.structure.seats = 2;
+        boolean boarded = again.startRiding(later, true, true);
+        boolean welcome = !later.gaveUp(again);
+        server.getPlayerList().remove(again);
         later.discard();
         helper.assertTrue(height <= 121, "The rider was left in the air at height " + height);
         helper.assertTrue(still, "The saved rocket lost its list of riders");
         helper.assertTrue(!fetched, "A later flight took a rider who had been set down");
+        helper.assertTrue(boarded && welcome, "A rider who boarded again is still refused by the rocket");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void disassembledHarvestIsOnDiskWhereItFell(GameTestHelper helper) throws IOException {
+        var server = helper.getLevel().getServer();
+        RocketEntity rocket = lunarRocket(helper, new BlockPos(11100, 120, 9100));
+        var moon = (ServerLevel) rocket.level();
+        var structure = new RocketStructure();
+        structure.width = 6;
+        structure.depth = structure.height = 1;
+        structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(2, 0, 0), Blocks.GOLD_BLOCK.defaultBlockState(), new CompoundTag()));
+        rocket.initialize(structure, new BlockPos(11118, 250, 9100));
+        rocket.missionCargo.add(new ItemStack(Items.EMERALD, 5));
+        BlockPos origin = rocket.origin();
+        ChunkPos fallen = ChunkPos.containing(origin);
+        loadEntities(moon, rocket.chunkPosition());
+        moon.getChunkAt(origin);
+        moon.entityManager.addNewEntity(new ItemEntity(
+                moon, origin.getX() + .5, origin.getY() + 3, origin.getZ() + .5, new ItemStack(Items.DIAMOND)));
+        loadEntities(moon, fallen);
+        boolean apart = !fallen.equals(rocket.chunkPosition());
+        moon.setBlock(rocket.origin().offset(2, 0, 0), Blocks.AIR.defaultBlockState(), 2);
+        rocket.disassemble(null);
+        TransferSaves.flush(server);
+        String stored = moon.entityManager.permanentStorage instanceof EntityStorage storage
+                ? storage.simpleRegionStorage
+                        .read(fallen)
+                        .join()
+                        .map(CompoundTag::toString)
+                        .orElse("")
+                : "";
+        helper.assertTrue(apart, "The harvest does not fall into another chunk");
+        helper.assertTrue(rocket.isRemoved(), "The rocket was not disassembled");
+        helper.assertTrue(stored.contains("minecraft:emerald"), "The harvest that fell out was not on disk");
         helper.succeed();
     }
 
@@ -1062,18 +1157,20 @@ public final class RocketRestartTests {
         structure.depth = structure.height = 1;
         structure.cells.add(new RocketStructure.Cell(
                 new BlockPos(1, 0, 0), Blocks.GOLD_BLOCK.defaultBlockState(), new CompoundTag()));
-        rocket.initialize(structure, new BlockPos(11021, 140, 9100));
+        rocket.initialize(structure, new BlockPos(11021, 250, 9100));
         loadEntities(moon, rocket.chunkPosition());
         moon.entityManager.storeChunkSections(rocket.chunkPosition().pack(), entity -> {});
         moon.entityManager.permanentStorage.flush(true);
         BlockPos block = rocket.origin().offset(1, 0, 0);
         boolean before = onDisk(moon, rocket);
         boolean apart = !ChunkPos.containing(block).equals(rocket.chunkPosition());
+        moon.setBlock(rocket.origin().offset(1, 0, 0), Blocks.AIR.defaultBlockState(), 2);
         rocket.disassemble(null);
         TransferSaves.flush(server);
         boolean restored = chunkOnDisk(moon, block).contains("gold_block"), after = onDisk(moon, rocket);
         helper.assertTrue(before && apart, "The rocket does not reach over a chunk border");
-        helper.assertTrue(rocket.isRemoved() && restored, "The disassembled blocks were not on disk");
+        helper.assertTrue(rocket.isRemoved(), "The rocket was not disassembled");
+        helper.assertTrue(restored, "The disassembled blocks were not on disk");
         helper.assertTrue(!after, "The disassembled rocket was still on disk");
         helper.succeed();
     }

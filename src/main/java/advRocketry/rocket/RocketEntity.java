@@ -152,6 +152,7 @@ public final class RocketEntity extends ServerDrivenEntity {
     SpaceNavigation navigation;
     static final EntityDataAccessor<Boolean> ASTEROID_RCS =
             SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.BOOLEAN);
+    final Set<BlockPos> asteroidPath = new HashSet<>();
     Vec3 asteroidVelocity = Vec3.ZERO;
     boolean freeLaunch;
     private int forwardInput, turnInput, verticalInput, inputAge;
@@ -445,9 +446,10 @@ public final class RocketEntity extends ServerDrivenEntity {
     @Override
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        if (passenger instanceof Player) {
+        if (passenger instanceof Player player) {
             awaitingCrew.remove(passenger.getUUID());
             leftBehind.remove(passenger.getUUID());
+            if (gaveUp(player)) passenger.getPersistentData().remove(GAVE_UP);
             crewWait = 0;
         }
     }
@@ -529,6 +531,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             }
             ground = station == null ? LandingFloatLogic.voidLandingHeight(level) : station.y + 1;
             LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
+            player.teleportTo(player.getX(), ground, player.getZ());
         } else ground = LandingFloatLogic.groundHeight(level, x, z, 2);
         if (ground < player.getY()) player.teleportTo(player.getX(), ground, player.getZ());
         player.resetFallDistance();
@@ -876,7 +879,9 @@ public final class RocketEntity extends ServerDrivenEntity {
                             Math.cos(angle) * forwardInput * .02)
                     .scale(.9);
             noPhysics = false;
+            BlockPos earlier = blockPosition();
             move(MoverType.SELF, asteroidVelocity);
+            if (!chunkPosition().equals(ChunkPos.containing(earlier))) asteroidPath.add(earlier);
             noPhysics = true;
             if (horizontalCollision) asteroidVelocity = new Vec3(0, asteroidVelocity.y, 0);
             if (verticalCollision) asteroidVelocity = new Vec3(asteroidVelocity.x, 0, asteroidVelocity.z);

@@ -112,6 +112,8 @@ final class RocketDisassembly {
             if (!remaining.isEmpty()) Block.popResource(level, origin, remaining);
         }
         TransferSaves.blocksPlaced(level, rocket.blockPosition());
+        TransferSaves.blocksPlaced(level, origin);
+        for (BlockPos earlier : rocket.asteroidPath) TransferSaves.blocksPlaced(level, earlier);
         rocket.discard();
     }
 
