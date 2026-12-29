@@ -123,6 +123,13 @@ public final class RocketPartStats {
                 Set.of(RocketPartBlock.Kind.BUILDER, RocketPartBlock.Kind.DEPLOYABLE_BUILDER),
                 "a rocket builder",
                 problems);
+        blocks.getDataMap(DataMaps.ROCKET_BUILDER)
+                .forEach((key, builder) -> builder.parts()
+                        .filter(parts -> parts.size() == 0)
+                        .flatMap(HolderSet::unwrapKey)
+                        .ifPresent(tag -> problems.add("The rocket builder " + key.identifier()
+                                + " cannot assemble any part: the block tag " + tag.location()
+                                + " is missing or empty")));
         RocketRegistry.parts().forEach(part -> {
             Engine engine = part.engine();
             if (part.kind == RocketPartBlock.Kind.ENGINE
