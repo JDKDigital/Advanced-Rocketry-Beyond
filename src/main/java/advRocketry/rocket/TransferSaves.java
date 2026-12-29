@@ -46,7 +46,9 @@ public final class TransferSaves {
 
     private record Assembly(ServerLevel level, @Nullable RocketEntity rocket, Set<ChunkPos> site) {
         private boolean undone() {
-            return rocket != null && rocket.isRemoved();
+            return rocket != null
+                    && rocket.getRemovalReason() != null
+                    && rocket.getRemovalReason().shouldDestroy();
         }
     }
 
@@ -87,7 +89,7 @@ public final class TransferSaves {
     static boolean retrying(RocketEntity rocket) {
         return rocket.level().getServer() != null
                 && rocket.level().getServer().getTickCount() <= retryAt
-                && waiting().anyMatch(ship -> ship == rocket);
+                && waiting().anyMatch(ship -> ship.getUUID().equals(rocket.getUUID()));
     }
 
     private static Stream<RocketEntity> waiting() {
@@ -155,7 +157,7 @@ public final class TransferSaves {
     private static void saveAssemblies(List<Assembly> assemblies) {
         Set<ServerLevel> written = new LinkedHashSet<>();
         for (Assembly assembly : assemblies)
-            if (assembly.rocket != null && !assembly.undone()) requireArrival(assembly.rocket, written);
+            if (assembly.rocket != null && !assembly.rocket.isRemoved()) requireArrival(assembly.rocket, written);
         sync(written);
         Map<ServerLevel, Set<ChunkPos>> sites = new LinkedHashMap<>();
         for (Assembly assembly : assemblies)

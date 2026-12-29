@@ -111,6 +111,7 @@ final class RocketDisassembly {
             }
             if (!remaining.isEmpty()) Block.popResource(level, origin, remaining);
         }
+        TransferSaves.blocksPlaced(level, rocket.blockPosition());
         rocket.discard();
     }
 

@@ -578,9 +578,9 @@ public final class RocketEntity extends ServerDrivenEntity {
         UUID id = event.getEntity().getUUID();
         CompoundTag data = event.getEntity().getPersistentData();
         if (event.getEntity().getVehicle() instanceof RocketEntity ship && ship.flight() != 0) {
-            TagIo.putUuid(data, LEFT_ROCKET, ship.getUUID());
             if (ship.gaveUp(event.getEntity())) data.remove(GAVE_UP);
-        } else if (data.contains(LEFT_ROCKET)) {
+            TagIo.putUuid(data, LEFT_ROCKET, ship.getUUID());
+        } else if (data.contains(LEFT_ROCKET) && !RETURNING.remove(id)) {
             TagIo.putUuid(data, GAVE_UP, TagIo.uuid(data, LEFT_ROCKET));
             data.remove(LEFT_ROCKET);
         }

@@ -657,7 +657,11 @@ public final class RocketRestartTests {
         TransferSaves.flush(server);
         returned.sync(RocketEntity.FLIGHT, 0);
         returned.disassemble(null);
-        boolean refused = !returned.isRemoved();
+        CompoundTag saved = EntityTags.saveWithoutId(returned, moon.registryAccess());
+        RocketEntity reloaded = RocketRegistry.ROCKET.get().create(moon, EntitySpawnReason.COMMAND);
+        EntityTags.load(reloaded, moon.registryAccess(), saved);
+        reloaded.disassemble(null);
+        boolean refused = !returned.isRemoved() && !reloaded.isRemoved();
         returned.discard();
         helper.runAfterDelay(80, () -> {
             RocketEntity second = RocketEntity.returning(server, rocket.getUUID());
@@ -809,6 +813,15 @@ public final class RocketRestartTests {
         return TestPlayers.reconnect(server, connection, cookie);
     }
 
+    private static String chunkOnDisk(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource()
+                .chunkMap
+                .read(ChunkPos.containing(pos))
+                .join()
+                .map(CompoundTag::toString)
+                .orElse("");
+    }
+
     private static void loadEntities(ServerLevel level, ChunkPos chunk) {
         var entities = level.entityManager;
         entities.storeChunkSections(chunk.pack(), entity -> {});
@@ -849,6 +862,9 @@ public final class RocketRestartTests {
                 .orElseThrow();
         RocketEntity neighbour = lunarRocket(helper, new BlockPos(10600, 120, 9100));
         TransferSaves.missionReturned(neighbour);
+        BlockPos site = new BlockPos(10680, 120, 9100);
+        moon.setBlock(site, Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        TransferSaves.assembled(moon, rocket, List.of(site));
         statuses.put(chunk, pending);
         boolean source;
         try {
@@ -862,9 +878,11 @@ public final class RocketRestartTests {
         retry.setAccessible(true);
         retry.setInt(null, 0);
         TransferSaves.flush(server);
+        boolean cleared = chunkOnDisk(moon, site).contains("gold_block");
         boolean saved = onDisk(server.overworld(), arrived) && !onDisk(moon, rocket);
         arrived.discard();
         neighbour.discard();
+        helper.assertTrue(cleared, "The site of a rocket that had already left was not saved");
         helper.assertTrue(saved, "The transfer was not saved after the failure passed");
         helper.succeed();
     }
@@ -985,6 +1003,9 @@ public final class RocketRestartTests {
         other = reconnect(server, otherCookie);
         RocketEntity.tickUnscheduled(server);
         boolean waited = other.level() == space;
+        server.getPlayerList().remove(other);
+        other = reconnect(server, otherCookie);
+        RocketEntity.tickUnscheduled(server);
         other.tickCount = 150;
         RocketEntity.tickUnscheduled(server);
         boolean home = other.level() == server.overworld();
@@ -1028,6 +1049,32 @@ public final class RocketRestartTests {
         helper.assertTrue(height <= 121, "The rider was left in the air at height " + height);
         helper.assertTrue(still, "The saved rocket lost its list of riders");
         helper.assertTrue(!fetched, "A later flight took a rider who had been set down");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void disassembledRocketIsRemovedFromItsOwnChunkOnDisk(GameTestHelper helper) throws IOException {
+        var server = helper.getLevel().getServer();
+        RocketEntity rocket = lunarRocket(helper, new BlockPos(11000, 120, 9100));
+        var moon = (ServerLevel) rocket.level();
+        var structure = new RocketStructure();
+        structure.width = 6;
+        structure.depth = structure.height = 1;
+        structure.cells.add(new RocketStructure.Cell(
+                new BlockPos(1, 0, 0), Blocks.GOLD_BLOCK.defaultBlockState(), new CompoundTag()));
+        rocket.initialize(structure, new BlockPos(11021, 140, 9100));
+        loadEntities(moon, rocket.chunkPosition());
+        moon.entityManager.storeChunkSections(rocket.chunkPosition().pack(), entity -> {});
+        moon.entityManager.permanentStorage.flush(true);
+        BlockPos block = rocket.origin().offset(1, 0, 0);
+        boolean before = onDisk(moon, rocket);
+        boolean apart = !ChunkPos.containing(block).equals(rocket.chunkPosition());
+        rocket.disassemble(null);
+        TransferSaves.flush(server);
+        boolean restored = chunkOnDisk(moon, block).contains("gold_block"), after = onDisk(moon, rocket);
+        helper.assertTrue(before && apart, "The rocket does not reach over a chunk border");
+        helper.assertTrue(rocket.isRemoved() && restored, "The disassembled blocks were not on disk");
+        helper.assertTrue(!after, "The disassembled rocket was still on disk");
         helper.succeed();
     }
 }
