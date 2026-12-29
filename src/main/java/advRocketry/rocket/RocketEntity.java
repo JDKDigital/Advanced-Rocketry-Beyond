@@ -30,9 +30,11 @@ import advRocketry.util.TagIo;
 import advRocketry.util.Texts;
 import advRocketry.util.TicketedTransit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
@@ -49,6 +52,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -125,7 +129,9 @@ public final class RocketEntity extends ServerDrivenEntity {
     private UUID missionSource;
 
     static final int CREW_WAIT_TICKS = 12000;
+    private static final int RECONNECT_TICKS = 200;
     final List<UUID> awaitingCrew = new ArrayList<>();
+    private final Map<UUID, ResourceKey<Level>> leftBehind = new HashMap<>();
     int crewWait;
     int landingRetry;
     private boolean duplicate;
@@ -409,6 +415,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             for (Entity rider : riders) rider.startRiding(this, true, false);
             return null;
         }
+        for (UUID id : arrived.awaitingCrew) arrived.leftBehind.putIfAbsent(id, source.dimension());
         removeAfterChangingDimensions();
         for (Entity rider : riders) {
             Entity moved = rider.teleport(calculatePassengerTransition(transition, rider));
@@ -435,13 +442,14 @@ public final class RocketEntity extends ServerDrivenEntity {
         super.addPassenger(passenger);
         if (passenger instanceof Player) {
             awaitingCrew.remove(passenger.getUUID());
+            leftBehind.remove(passenger.getUUID());
             crewWait = 0;
         }
     }
 
     boolean holdForCrew(ServerLevel level) {
-        if (awaitingCrew.isEmpty() || flight() == 0) {
-            awaitingCrew.clear();
+        if (flight() == 0) awaitingCrew.removeIf(id -> !leftBehind.containsKey(id));
+        if (awaitingCrew.isEmpty()) {
             crewWait = 0;
             return false;
         }
@@ -449,10 +457,11 @@ public final class RocketEntity extends ServerDrivenEntity {
             ServerPlayer member = level.getServer().getPlayerList().getPlayer(id);
             if (member == null || !member.isAlive()) continue;
             awaitingCrew.remove(id);
-            if (member.level() == level && !member.isPassenger() && canAddPassenger(member)) {
-                member.teleportTo(getX(), getY(), getZ());
-                member.startRiding(this, true, true);
-            }
+            seat(member, level, leftBehind.remove(id));
+        }
+        if (flight() == 0) {
+            crewWait = 0;
+            return false;
         }
         if (getPassengers().stream().anyMatch(Player.class::isInstance)) {
             crewWait = 0;
@@ -465,10 +474,24 @@ public final class RocketEntity extends ServerDrivenEntity {
         }
         if (++crewWait > CREW_WAIT_TICKS) {
             awaitingCrew.clear();
+            leftBehind.clear();
             crewWait = 0;
             abortTransfer(level);
         }
         return true;
+    }
+
+    private void seat(ServerPlayer member, ServerLevel level, @Nullable ResourceKey<Level> left) {
+        if (member.isPassenger()) return;
+        boolean parked = flight() == 0;
+        if (member.level() != level
+                && member.level().dimension().equals(left)
+                && (!parked || member.tickCount < RECONNECT_TICKS))
+            member.teleportTo(level, getX(), getY(), getZ(), Set.of(), member.getYRot(), member.getXRot(), true);
+        else if (parked) return;
+        if (member.level() != level || !canAddPassenger(member)) return;
+        member.teleportTo(getX(), getY(), getZ());
+        member.startRiding(this, true, true);
     }
 
     @Override
@@ -722,7 +745,12 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     private boolean beginLaunch(@Nullable Player pilot) {
-        return RocketLaunch.begin(this, pilot);
+        if (!RocketLaunch.begin(this, pilot)) return false;
+        if (pilot == null) {
+            awaitingCrew.clear();
+            leftBehind.clear();
+        }
+        return true;
     }
 
     @Override
@@ -1085,6 +1113,10 @@ public final class RocketEntity extends ServerDrivenEntity {
         members.addAll(awaitingCrew);
         for (UUID id : members) crew.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id)));
         tag.put("crew", crew);
+        CompoundTag left = new CompoundTag();
+        leftBehind.forEach((id, dimension) ->
+                left.putString(id.toString(), dimension.identifier().toString()));
+        tag.put("crew_left", left);
         tag.putInt("crew_wait", crewed ? 0 : crewWait);
     }
 
@@ -1118,6 +1150,13 @@ public final class RocketEntity extends ServerDrivenEntity {
         awaitingCrew.clear();
         for (Tag id : tag.getListOrEmpty("crew"))
             id.asIntArray().ifPresent(ints -> awaitingCrew.add(UUIDUtil.uuidFromIntArray(ints)));
+        leftBehind.clear();
+        CompoundTag left = tag.getCompoundOrEmpty("crew_left");
+        for (UUID id : awaitingCrew) {
+            Identifier dimension = Identifier.tryParse(left.getStringOr(id.toString(), ""));
+            if (left.contains(id.toString()) && dimension != null)
+                leftBehind.put(id, ResourceKey.create(Registries.DIMENSION, dimension));
+        }
         crewWait = tag.getIntOr("crew_wait", 0);
         syncShip();
         refreshDimensions();
