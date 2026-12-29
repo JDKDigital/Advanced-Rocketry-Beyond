@@ -1031,6 +1031,55 @@ public final class RocketRestartTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 600)
+    public static void riderInsideTheFloorIsLiftedOntoIt(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var galaxy = GalaxyData.get(server);
+        var space = PlanetRuntime.create(server, galaxy.planets.get(GalaxyData.SPACE_ID));
+        var station = new Station();
+        station.deployed = true;
+        station.orbitPlanet = GalaxyData.EARTH_ID;
+        station.x = 17300000;
+        station.y = 120;
+        station.z = 17300000;
+        long id = galaxy.newStation(station);
+        BlockPos seat = new BlockPos(station.x + 20, 120, station.z + 20);
+        space.getChunkAt(seat);
+        var otherCookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "inside"), false);
+        ServerPlayer other = join(helper, otherCookie);
+        var structure = new RocketStructure();
+        structure.width = structure.depth = 1;
+        structure.height = structure.seats = 2;
+        for (BlockPos place : List.of(BlockPos.ZERO, BlockPos.ZERO.above()))
+            structure.cells.add(new RocketStructure.Cell(
+                    place, RocketRegistry.PARTS.get("seat").get().defaultBlockState(), new CompoundTag()));
+        RocketEntity rocket = RocketRegistry.ROCKET.get().create(space, EntitySpawnReason.COMMAND);
+        rocket.initialize(structure, seat);
+        rocket.sync(RocketEntity.FLIGHT, 1);
+        helper.assertTrue(space.addFreshEntity(rocket), "The rocket was not added");
+        ServerPlayer pilot =
+                join(helper, CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "pilot"), false));
+        for (ServerPlayer rider : List.of(pilot, other)) {
+            rider.teleportTo(space, rocket.getX(), rocket.getY(), rocket.getZ(), Set.of(), 0F, 0F, true);
+            helper.assertTrue(rider.startRiding(rocket, true, true), "The rider could not board");
+        }
+        server.getPlayerList().remove(other);
+        rocket.discard();
+        server.getPlayerList().remove(pilot);
+        other = reconnect(server, otherCookie);
+        RocketEntity.tickUnscheduled(server);
+        double height = other.getY();
+        boolean floor = !space.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
+                .isAir();
+        server.getPlayerList().remove(other);
+        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, 0, -4), seat.offset(4, 0, 4)))
+            space.removeBlock(pos, false);
+        galaxy.stations.remove(id);
+        galaxy.setDirty();
+        helper.assertTrue(height == 121 && floor, "The rider stayed inside the floor at height " + height);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
     public static void riderLeftInOpenSpaceReturnsHome(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var galaxy = GalaxyData.get(server);

@@ -522,6 +522,7 @@ public final class RocketEntity extends ServerDrivenEntity {
         if (player.tickCount >= RECONNECT_TICKS || !(player.level() instanceof ServerLevel level)) return;
         BlockPos position = player.blockPosition();
         int x = position.getX(), z = position.getZ(), ground;
+        boolean unsupported = nothingBelow(level, position);
         if (LandingFloatLogic.isVoid(level, x, z)) {
             GalaxyData galaxy = GalaxyData.get(level.getServer());
             Station station = StationLogic.at(galaxy, level, position);
@@ -536,8 +537,7 @@ public final class RocketEntity extends ServerDrivenEntity {
             ground = LandingFloatLogic.groundHeight(level, x, z, 2);
             LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
         }
-        if (ground < player.getY() || nothingBelow(level, position))
-            player.teleportTo(player.getX(), ground, player.getZ());
+        if (ground < player.getY() || unsupported) player.teleportTo(player.getX(), ground, player.getZ());
         player.resetFallDistance();
     }
 
@@ -547,6 +547,7 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     private static boolean nothingBelow(ServerLevel level, BlockPos position) {
+        if (level.getBlockState(position).is(RocketRegistry.LANDING_FLOAT.get())) return true;
         for (int y = position.getY(); y >= level.getMinY(); y--)
             if (!level.getBlockState(position.atY(y)).isAir()) return false;
         return true;

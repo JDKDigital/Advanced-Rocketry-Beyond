@@ -23,6 +23,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -277,6 +278,7 @@ public final class RocketAssembly {
         for (var cell : structure.cells) level.removeBlockEntity(origin.offset(cell.position()));
         for (var cell : structure.cells)
             level.setBlock(origin.offset(cell.position()), Blocks.AIR.defaultBlockState(), 2);
+        if (builder.assemblyPlayer(level) instanceof ServerPlayer player) TransferSaves.inventoryChanged(player);
         TransferSaves.assembled(
                 level,
                 rocket,
