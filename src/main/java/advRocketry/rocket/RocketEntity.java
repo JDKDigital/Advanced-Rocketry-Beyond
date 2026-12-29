@@ -537,6 +537,10 @@ public final class RocketEntity extends ServerDrivenEntity {
             ground = LandingFloatLogic.groundHeight(level, x, z, 2);
             LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
         }
+        BlockPos support = new BlockPos(x, ground - 1, z);
+        if (level.getBlockState(support).getCollisionShape(level, support).isEmpty()
+                && level.getFluidState(support).isEmpty())
+            level.setBlock(support, RocketRegistry.LANDING_FLOAT.get().defaultBlockState(), 3);
         if (ground < player.getY() || unsupported) player.teleportTo(player.getX(), ground, player.getZ());
         player.resetFallDistance();
     }
@@ -707,6 +711,10 @@ public final class RocketEntity extends ServerDrivenEntity {
     }
 
     public AABB cellBounds() {
+        return cellBounds(structure);
+    }
+
+    static AABB cellBounds(RocketStructure structure) {
         double halfWidth = structure.width / 2d;
         double halfDepth = structure.depth / 2d;
         if (structure.cells.isEmpty())

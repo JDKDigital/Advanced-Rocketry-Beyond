@@ -971,10 +971,11 @@ public final class RocketRestartTests {
         rocket.discard();
         server.getPlayerList().remove(pilot);
         other = reconnect(server, otherCookie);
+        space.setBlock(seat.below(180), Blocks.WALL_TORCH.defaultBlockState(), 2);
         RocketEntity.tickUnscheduled(server);
         double height = other.getY();
-        boolean floor = !space.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
-                .isAir();
+        boolean floor = space.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
+                .is(RocketRegistry.LANDING_FLOAT.get());
         server.getPlayerList().remove(other);
         for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-4, -180, -4), seat.offset(4, -180, 4)))
             space.removeBlock(pos, false);

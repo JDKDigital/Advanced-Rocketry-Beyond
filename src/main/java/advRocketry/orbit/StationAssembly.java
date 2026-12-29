@@ -102,6 +102,7 @@ public final class StationAssembly {
             builder.stationInventory.setStackInSlot(2, packed);
             builder.stationInventory.setStackInSlot(3, chip);
             TransferSaves.inventoryChanged(player);
+            TransferSaves.launchSite(origin, width, depth).forEach(removed::add);
             TransferSaves.stationPacked(level, builder.getBlockPos(), removed);
             builder.status = Texts.translate("status.adv_rocketry.station_assembly.station_packed", id);
         } catch (IllegalArgumentException exception) {

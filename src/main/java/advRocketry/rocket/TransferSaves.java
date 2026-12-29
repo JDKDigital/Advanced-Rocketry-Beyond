@@ -161,6 +161,11 @@ public final class TransferSaves {
         ASSEMBLIES.add(new Assembly(level, null, site));
     }
 
+    public static Stream<BlockPos> launchSite(BlockPos origin, int width, int depth) {
+        return BlockPos.betweenClosedStream(origin.offset(-1, 0, -1), origin.offset(width, 0, depth))
+                .map(BlockPos::immutable);
+    }
+
     private static Set<ChunkPos> chunks(List<BlockPos> positions) {
         Set<ChunkPos> chunks = new LinkedHashSet<>();
         for (BlockPos position : positions) chunks.add(ChunkPos.containing(position));
@@ -330,12 +335,12 @@ public final class TransferSaves {
                         || RocketEntity.loaded(level.getServer(), id) != null) continue;
                 ListTag position = entity.getListOrEmpty("Pos");
                 CompoundTag ship = entity.getCompoundOrEmpty("ship");
-                double half = Math.max(ship.getIntOr("width", 0), ship.getIntOr("depth", 0)) / 2d;
                 double x = position.getDoubleOr(0, 0), z = position.getDoubleOr(2, 0);
-                if (x + half > column.minX
-                        && x - half < column.maxX
-                        && z + half > column.minZ
-                        && z - half < column.maxZ) return true;
+                AABB hull = RocketEntity.cellBounds(RocketStructure.load(ship)).move(x, 0, z);
+                if (hull.maxX > column.minX
+                        && hull.minX < column.maxX
+                        && hull.maxZ > column.minZ
+                        && hull.minZ < column.maxZ) return true;
             }
         }
         return false;

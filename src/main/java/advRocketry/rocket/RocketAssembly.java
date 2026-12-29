@@ -284,7 +284,9 @@ public final class RocketAssembly {
                 level,
                 rocket,
                 Stream.concat(
-                                Stream.of(builder.getBlockPos()),
+                                Stream.concat(
+                                        Stream.of(builder.getBlockPos()),
+                                        TransferSaves.launchSite(origin, structure.width, structure.depth)),
                                 structure.cells.stream().map(cell -> origin.offset(cell.position())))
                         .toList());
         builder.status = Texts.translate("status.adv_rocketry.rocket_assembly.assembled", name);
