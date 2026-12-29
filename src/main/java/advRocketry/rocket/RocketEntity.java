@@ -73,6 +73,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -538,6 +540,10 @@ public final class RocketEntity extends ServerDrivenEntity {
             ground = LandingFloatLogic.groundHeight(level, x, z, 2);
             LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
         }
+        if (ground >= player.getY() && !unsupported) {
+            player.resetFallDistance();
+            return;
+        }
         BlockPos support = new BlockPos(x, ground - 1, z);
         while (support.getY() < level.getMaxY() && !standable(level, support, player)) support = support.above();
         if (!standable(level, support, player)) {
@@ -575,13 +581,16 @@ public final class RocketEntity extends ServerDrivenEntity {
         BlockPos position = player.blockPosition();
         if (level.getBlockState(position).is(RocketRegistry.LANDING_FLOAT.get())) return true;
         for (int y = position.getY(); y >= level.getMinY(); y--)
-            if (holds(level, position.atY(y), player)) return false;
+            if (holds(level, position.atY(y), player) || liquid(level.getBlockState(position.atY(y)))) return false;
         return true;
     }
 
+    private static boolean liquid(BlockState state) {
+        FluidState fluid = state.getFluidState();
+        return state.getBlock() instanceof LiquidBlock && (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA));
+    }
+
     private static boolean holds(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        FluidState fluid = level.getFluidState(pos);
-        if (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA)) return true;
         double x = player.getX() - pos.getX(), z = player.getZ() - pos.getZ(), half = player.getBbWidth() / 2;
         AABB feet = new AABB(x - half, 0, z - half, x + half, 2, z + half);
         return level.getBlockState(pos).getCollisionShape(level, pos).toAabbs().stream()

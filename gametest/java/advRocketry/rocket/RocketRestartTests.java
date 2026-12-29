@@ -55,6 +55,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.storage.EntityStorage;
 import net.minecraft.world.level.chunk.storage.RegionFile;
@@ -964,6 +965,7 @@ public final class RocketRestartTests {
                         Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true)),
                 124);
         floorAboveTheVoid(helper, 17060000, List.of(gas()), 122);
+        floorAboveTheVoid(helper, 17080000, List.of(sign.setValue(WallSignBlock.WATERLOGGED, true)), 122);
         floorAboveTheVoid(helper, 17070000, Collections.nCopies((space(helper).getMaxY() + 1) - 120, sign), 0);
         helper.succeed();
     }
@@ -1019,8 +1021,9 @@ public final class RocketRestartTests {
         double height = other.getY();
         boolean stayed = other.level() == space;
         BlockPos under = BlockPos.containing(other.getX(), height - 1, other.getZ());
+        BlockState beneath = space.getBlockState(under);
         boolean floor = stayed
-                && !space.getBlockState(under).getCollisionShape(space, under).isEmpty();
+                && (beneath.is(RocketRegistry.LANDING_FLOAT.get()) || beneath.is(Blocks.OAK_LEAVES) && expected == 124);
         boolean kept = true;
         for (int up = 0; up < column.size(); up++)
             kept &= column.get(up).isAir()
