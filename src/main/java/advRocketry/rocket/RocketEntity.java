@@ -532,7 +532,7 @@ public final class RocketEntity extends ServerDrivenEntity {
                 return;
             }
             ground = station == null ? LandingFloatLogic.voidLandingHeight(level) : station.y + 1;
-            LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
+            unsupported = LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1) || unsupported;
         } else {
             ground = LandingFloatLogic.groundHeight(level, x, z, 2);
             LandingFloatLogic.placeIfNeeded(level, x + .5, z + .5, ground, 1, 1);
@@ -549,7 +549,10 @@ public final class RocketEntity extends ServerDrivenEntity {
     private static boolean nothingBelow(ServerLevel level, BlockPos position) {
         if (level.getBlockState(position).is(RocketRegistry.LANDING_FLOAT.get())) return true;
         for (int y = position.getY(); y >= level.getMinY(); y--)
-            if (!level.getBlockState(position.atY(y)).isAir()) return false;
+            if (!level.getBlockState(position.atY(y))
+                            .getCollisionShape(level, position.atY(y))
+                            .isEmpty()
+                    || !level.getFluidState(position.atY(y)).isEmpty()) return false;
         return true;
     }
 
@@ -703,7 +706,7 @@ public final class RocketEntity extends ServerDrivenEntity {
                 position.z + maxZ);
     }
 
-    private AABB cellBounds() {
+    public AABB cellBounds() {
         double halfWidth = structure.width / 2d;
         double halfDepth = structure.depth / 2d;
         if (structure.cells.isEmpty())

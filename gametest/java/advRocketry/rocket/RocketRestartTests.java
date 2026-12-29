@@ -519,8 +519,10 @@ public final class RocketRestartTests {
         map.save(level.getChunkAt(origin));
         map.synchronize(true).join();
         helper.assertTrue(blocksOnDisk(level, origin).contains("emerald_block"), "The built block was not on disk");
+        BlockPos aside = origin.offset(32, -1, 0);
+        level.setBlock(aside, Blocks.GOLD_BLOCK.defaultBlockState(), 2);
         var builder = new RocketBlockEntity(
-                origin.below(), RocketRegistry.PARTS.get("rocket_builder").get().defaultBlockState());
+                aside, RocketRegistry.PARTS.get("rocket_builder").get().defaultBlockState());
         builder.setLevel(level);
         RocketStructure structure = new RocketStructure();
         structure.width = structure.depth = structure.height = 1;
@@ -541,7 +543,10 @@ public final class RocketRestartTests {
         galaxy.setDirty();
         boolean ship = onDisk(level, rocket);
         boolean blocks = blocksOnDisk(level, origin).contains("emerald_block");
+        boolean beside = blocksOnDisk(level, aside).contains("gold_block");
+        level.setBlock(aside, Blocks.AIR.defaultBlockState(), 2);
         rocket.discard();
+        helper.assertTrue(beside, "The rocket builder's own chunk was not on disk");
         helper.assertTrue(recorded, "A station packed before the assembly was not on disk with the rocket");
         helper.assertTrue(ship, "A newly assembled rocket was not on disk");
         helper.assertTrue(!blocks, "The blocks of an assembled rocket were still on disk");
@@ -1014,6 +1019,7 @@ public final class RocketRestartTests {
         server.getPlayerList().remove(other);
         rocket.discard();
         server.getPlayerList().remove(pilot);
+        space.setBlock(seat.below(5), Blocks.WALL_TORCH.defaultBlockState(), 2);
         for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-1, 20, -1), seat.offset(1, 20, 1)))
             space.setBlock(pos, RocketRegistry.LANDING_FLOAT.get().defaultBlockState(), 2);
         other = reconnect(server, otherCookie);

@@ -106,12 +106,20 @@ public final class LandingPadTests {
         space.addFreshEntity(parked);
         RocketEntity small = parkedRocket(space, 3, pos.offset(-1, 1, -1));
         RocketEntity large = parkedRocket(space, 9, pos.offset(-4, 1, -4));
+        RocketEntity centred = parkedRocket(space, 9, pos.offset(-4, 1, -4));
+        centred.structure().cells.clear();
+        for (BlockPos corner : List.of(new BlockPos(3, 0, 3), new BlockPos(5, 0, 5)))
+            centred.structure()
+                    .cells
+                    .add(new RocketStructure.Cell(corner, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
+        boolean centredFits = LandingPadLogic.available(space, pos, centred);
         boolean smallFits = LandingPadLogic.available(space, pos, small);
         boolean largeFits = LandingPadLogic.available(space, pos, large);
         parked.discard();
         boolean largeAlone = LandingPadLogic.available(space, pos, large);
         space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
         helper.assertTrue(smallFits, "A small rocket could not use a pad beside a parked rocket");
+        helper.assertTrue(centredFits, "A small rocket built on a large launch pad could not use the pad");
         helper.assertTrue(!largeFits, "A large rocket could land inside the rocket parked beside its pad");
         helper.assertTrue(largeAlone, "A large rocket could not use a free pad");
         helper.succeed();
