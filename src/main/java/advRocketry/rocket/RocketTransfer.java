@@ -41,8 +41,9 @@ final class RocketTransfer {
             abortTransfer(rocket, level);
             return;
         }
-        SatelliteLogic.deployCargo(level, rocket.structure, rocket.blockPosition());
-        StationLogic.deployCargo(level, rocket.structure, rocket.blockPosition());
+        if (SatelliteLogic.deployCargo(level, rocket.structure, rocket.blockPosition())
+                        + StationLogic.deployCargo(level, rocket.structure, rocket.blockPosition())
+                > 0) TransferSaves.cargoDeployed(rocket);
         rocket.navigation = SpaceNavigation.launch(origin, galaxy);
         rocket.freeLaunch = false;
         rocket.sync(RocketEntity.NAVIGATION, rocket.navigation.save());

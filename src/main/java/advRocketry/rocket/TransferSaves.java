@@ -52,7 +52,7 @@ public final class TransferSaves {
     private static final List<Assembly> ASSEMBLIES = new ArrayList<>();
     private static final Map<ServerLevel, Set<ChunkPos>> BLOCKS = new LinkedHashMap<>();
 
-    private static boolean recordsChanged;
+    private static final List<RocketEntity> CARRIERS = new ArrayList<>();
     private static int retryAt;
 
     private TransferSaves() {}
@@ -73,8 +73,26 @@ public final class TransferSaves {
         BLOCKS.computeIfAbsent(level, ignored -> new LinkedHashSet<>()).add(ChunkPos.containing(position));
     }
 
-    public static void cargoDeployed() {
-        recordsChanged = true;
+    static void cargoDeployed(RocketEntity rocket) {
+        CARRIERS.add(rocket);
+    }
+
+    public static boolean savesReturnOf(@Nullable UUID source) {
+        return source != null && RETURNS.stream().anyMatch(rocket -> rocket.returnedFrom(source));
+    }
+
+    private static void saveCarriers(List<RocketEntity> carriers) {
+        Set<ServerLevel> written = new LinkedHashSet<>();
+        for (RocketEntity rocket : carriers) if (!rocket.isRemoved()) requireArrival(rocket, written);
+        sync(written);
+    }
+
+    private static void finishMissions(MinecraftServer server, List<RocketEntity> returns) {
+        GalaxyData galaxy = GalaxyData.get(server);
+        if (galaxy.miningMissions.values().removeIf(mission -> {
+            UUID source = mission.sourceRocket();
+            return source != null && returns.stream().anyMatch(rocket -> rocket.returnedFrom(source));
+        })) galaxy.setDirty();
     }
 
     static void assembled(ServerLevel level, RocketEntity rocket, List<BlockPos> removed) {
@@ -111,11 +129,12 @@ public final class TransferSaves {
         List<MissionDeparture> missions = List.copyOf(MISSIONS);
         List<RocketEntity> returns = List.copyOf(RETURNS);
         try {
-            saveAssemblies(ASSEMBLIES);
             BLOCKS.forEach(TransferSaves::saveBlocks);
             if (!transfers.isEmpty() || !missions.isEmpty() || !returns.isEmpty())
                 save(server, transfers, missions, returns);
-            else if (recordsChanged || !BLOCKS.isEmpty()) saveRecords(server);
+            else if (!CARRIERS.isEmpty() || !ASSEMBLIES.isEmpty() || !BLOCKS.isEmpty()) saveRecords(server);
+            saveCarriers(CARRIERS);
+            saveAssemblies(ASSEMBLIES);
         } catch (RuntimeException error) {
             retryAt = server.getTickCount() + RETRY_TICKS;
             LOGGER.error("Could not save rocket transfers. Trying again in {} ticks", RETRY_TICKS, error);
@@ -126,7 +145,7 @@ public final class TransferSaves {
         RETURNS.removeAll(returns);
         ASSEMBLIES.clear();
         BLOCKS.clear();
-        recordsChanged = false;
+        CARRIERS.clear();
     }
 
     private static void save(
@@ -137,6 +156,7 @@ public final class TransferSaves {
         Set<ServerLevel> written = new LinkedHashSet<>();
         for (RocketEntity rocket : returns) if (!rocket.isRemoved()) requireArrival(rocket, written);
         sync(written);
+        finishMissions(server, returns);
         Set<ServerLevel> levels = new LinkedHashSet<>();
         for (Transfer transfer : transfers) {
             levels.add(transfer.source);
@@ -261,7 +281,7 @@ public final class TransferSaves {
         RETURNS.clear();
         ASSEMBLIES.clear();
         BLOCKS.clear();
-        recordsChanged = false;
+        CARRIERS.clear();
         retryAt = 0;
     }
 }

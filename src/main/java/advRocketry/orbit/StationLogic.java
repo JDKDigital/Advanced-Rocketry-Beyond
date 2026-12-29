@@ -9,23 +9,17 @@ import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.space.PlanetRuntime;
-import advRocketry.util.HandlerBridge;
 import advRocketry.util.TagIo;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import org.jetbrains.annotations.Nullable;
 
 /** Deploys packed station palettes into distinct cells in the native space dimension. */
 public final class StationLogic {
@@ -131,30 +125,16 @@ public final class StationLogic {
     private static boolean alreadyPlaced(ServerLevel space, BlockPos position, RocketStructure.Cell cell) {
         BlockState state = space.getBlockState(position);
         if (!state.is(cell.state().getBlock())) return false;
-        List<ItemStack> present = items(space, position, state, space.getBlockEntity(position));
-        if (present.isEmpty()) return true;
+        BlockEntity present = space.getBlockEntity(position);
+        if (present == null) return true;
         BlockEntity packed =
                 state.getBlock() instanceof EntityBlock block ? block.newBlockEntity(position, cell.state()) : null;
-        if (packed != null) {
-            packed.setLevel(space);
-            TagIo.load(packed, cell.data(), space.registryAccess());
-        }
-        return ItemStack.listMatches(present, items(space, position, cell.state(), packed));
-    }
-
-    private static List<ItemStack> items(
-            ServerLevel space, BlockPos position, BlockState state, @Nullable BlockEntity entity) {
-        List<ItemStack> items = new ArrayList<>();
-        if (entity instanceof Container container)
-            for (int slot = 0; slot < container.getContainerSize(); slot++) items.add(container.getItem(slot));
-        else if (entity != null) {
-            var handler = HandlerBridge.legacyItem(
-                    space.getCapability(Capabilities.Item.BLOCK, position, state, entity, null));
-            if (handler != null)
-                for (int slot = 0; slot < handler.getSlots(); slot++) items.add(handler.getStackInSlot(slot));
-        }
-        items.removeIf(ItemStack::isEmpty);
-        return items;
+        if (packed == null) return false;
+        packed.setLevel(space);
+        CompoundTag saved = present.saveWithoutMetadata(space.registryAccess());
+        if (saved.equals(packed.saveWithoutMetadata(space.registryAccess()))) return true;
+        TagIo.load(packed, cell.data(), space.registryAccess());
+        return saved.equals(packed.saveWithoutMetadata(space.registryAccess()));
     }
 
     public static int deployCargo(ServerLevel level, RocketStructure rocket, BlockPos launchPos) {

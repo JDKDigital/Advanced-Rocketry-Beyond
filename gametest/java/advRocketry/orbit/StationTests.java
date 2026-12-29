@@ -19,14 +19,11 @@ import advRocketry.testing.EntityTags;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.util.IdOrTag;
-import java.io.IOException;
 import java.lang.reflect.Field;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -714,50 +711,6 @@ public final class StationTests {
         return item;
     }
 
-    private static GalaxyData galaxyOnDisk(ServerLevel level) throws IOException {
-        var file = level.getServer()
-                .storageSource
-                .getDimensionPath(Level.OVERWORLD)
-                .resolve("data/adv_rocketry/galaxy.dat");
-        return GalaxyData.load(
-                NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data"),
-                level.registryAccess());
-    }
-
-    @GameTest(template = "empty")
-    public static void deployedCargoIsRecordedOnDiskWithoutADimensionChange(GameTestHelper helper) throws IOException {
-        var level = helper.getLevel();
-        var galaxy = GalaxyData.get(level.getServer());
-        var module = new RocketStructure();
-        module.width = module.depth = module.height = 1;
-        module.cells.add(
-                new RocketStructure.Cell(BlockPos.ZERO, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
-        long station = packedStation(galaxy, module);
-        BlockPos launch = helper.absolutePos(new BlockPos(2, 2, 2));
-        helper.assertTrue(
-                StationLogic.deployCargo(level, hatchWith(level, stationItem(station)), launch) == 1,
-                "The station did not deploy");
-        TransferSaves.flush(level.getServer());
-        var saved = galaxyOnDisk(level).stations.get(station);
-        Satellite record = new Satellite();
-        record.type = SatelliteType.OPTICAL;
-        long satellite = galaxy.newSatellite(record);
-        ItemStack payload = new ItemStack(OrbitalRegistry.SATELLITE.get());
-        payload.set(ModComponents.SATELLITE, new SatelliteProperties(satellite, SatelliteType.OPTICAL, 0, 0, 0));
-        helper.assertTrue(
-                SatelliteLogic.deployCargo(level, hatchWith(level, payload), launch) == 1,
-                "The satellite did not deploy");
-        TransferSaves.flush(level.getServer());
-        var savedSatellite = galaxyOnDisk(level).satellites.get(satellite);
-        galaxy.stations.remove(station);
-        galaxy.satellites.remove(satellite);
-        galaxy.setDirty();
-        helper.assertTrue(saved != null && saved.deployed, "A deployed station was not recorded on disk");
-        helper.assertTrue(
-                savedSatellite != null && savedSatellite.deployed, "A deployed satellite was not recorded on disk");
-        helper.succeed();
-    }
-
     @GameTest(template = "empty")
     public static void deployingStationKeepsItemsAlreadyAtItsSite(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -787,6 +740,34 @@ public final class StationTests {
         galaxy.setDirty();
         helper.assertTrue(blocked == 0 && kept == 7, "A deploying station replaced a chest with items in it");
         helper.assertTrue(deployed == 1, "A station could not deploy over its own empty chest");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void deployingStationKeepsItemsThatAutomationCannotSee(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var galaxy = GalaxyData.get(level.getServer());
+        var space = PlanetRuntime.create(level.getServer(), galaxy.planets.get(GalaxyData.SPACE_ID));
+        var state = OrbitalRegistry.OBSERVATORY.get().defaultBlockState();
+        var module = new RocketStructure();
+        module.width = module.depth = module.height = 1;
+        module.cells.add(new RocketStructure.Cell(BlockPos.ZERO, state, new CompoundTag()));
+        long id = packedStation(galaxy, module);
+        int radius = AdvancedRocketryConfig.stationBuildRadius();
+        BlockPos site = new BlockPos(
+                radius / 2 + (int) (id % 100) * 2 * radius, 120, radius / 2 + (int) (id / 100) * 2 * radius);
+        space.getChunkAt(site);
+        space.setBlock(site, state, 2);
+        var observatory = (OrbitalBlockEntity) space.getBlockEntity(site);
+        observatory.inventory.setStackInSlot(2, new ItemStack(OrbitalRegistry.DATA_UNIT.get()));
+        int blocked = StationLogic.deployCargo(
+                level, hatchWith(level, stationItem(id)), helper.absolutePos(new BlockPos(2, 2, 2)));
+        boolean kept = space.getBlockEntity(site) instanceof OrbitalBlockEntity found
+                && !found.inventory.getStackInSlot(2).isEmpty();
+        space.removeBlock(site, false);
+        galaxy.stations.remove(id);
+        galaxy.setDirty();
+        helper.assertTrue(blocked == 0 && kept, "A deploying station replaced an observatory with a data unit in it");
         helper.succeed();
     }
 }

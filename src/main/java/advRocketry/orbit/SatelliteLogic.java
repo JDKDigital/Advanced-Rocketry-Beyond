@@ -5,7 +5,6 @@ package advRocketry.orbit;
 
 import advRocketry.ModComponents;
 import advRocketry.rocket.RocketStructure;
-import advRocketry.rocket.TransferSaves;
 import advRocketry.space.GalaxyData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -98,7 +97,6 @@ public final class SatelliteLogic {
             record.lastTick = level.getGameTime();
             galaxy.setDirty();
             OrbitalInventory.setHatchPayload(cell, level.registryAccess(), ItemStack.EMPTY);
-            TransferSaves.cargoDeployed();
             deployed++;
         }
         return deployed;
