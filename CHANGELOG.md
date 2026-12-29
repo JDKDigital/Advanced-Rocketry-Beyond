@@ -11,8 +11,12 @@
 - Fixed players being thrown out of a rocket when the server autosaved just after it arrived in another dimension.
 - Fixed the server crashing when a rocket arrived in another dimension while the disk was full. The save is tried again until it works.
 - Fixed a satellite being lost when a power cut hit the server shortly after a rocket deployed it.
+- Fixed a rocket disappearing, or its blocks and cargo being duplicated, when the server crashed shortly after the rocket was assembled.
+- Fixed a station module that could no longer be docked when its rocket turned back and the server then crashed.
+- Fixed a rocket flying to the planet it is on when its Guidance Computer was set directly with a Station Id Chip.
+- Large rockets no longer land inside a rocket parked right beside their Landing Pad.
 - When another mod blocks a rocket or one of its riders from entering a dimension, the rocket turns back with everyone aboard. Before, it could be deleted or leave the rider behind.
-- Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before.
+- Everyone aboard a rocket in flight gets their seat back after a server restart or reconnect. Only the first player to return was seated before. This also works when the rocket has already reached another dimension.
 - Rockets load their landing area while they are still on the way, so arriving somewhere new no longer freezes the server while the ground generates. The `rockets` chunk loading setting turns this off.
 - Fixed the mod losing track of a rocket that arrived at a station before the landing area had loaded. A second rocket could then land inside it.
 - Fixed the client keeping the previous world in memory after each rocket trip.
