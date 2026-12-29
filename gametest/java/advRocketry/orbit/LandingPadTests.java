@@ -1,6 +1,7 @@
 package advRocketry.orbit;
 
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketRegistry;
 import advRocketry.rocket.RocketStructure;
 import advRocketry.rocket.TransferSaves;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -91,5 +93,39 @@ public final class LandingPadTests {
         helper.assertTrue(own, "A rocket's own saved copy kept it off its pad");
         helper.assertTrue(!beside, "A saved rocket occupied the space beside its pad");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void largeRocketNeedsRoomAroundItsPad(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var space = PlanetRuntime.create(server, GalaxyData.get(server).planets.get(GalaxyData.SPACE_ID));
+        BlockPos pos = helper.absolutePos(new BlockPos(5, 4, 5)).atY(120).offset(5000, 0, 5000);
+        space.getChunkAt(pos);
+        space.setBlock(pos, OrbitalRegistry.LANDING_PAD.get().defaultBlockState(), 2);
+        RocketEntity parked = parkedRocket(space, 3, pos.offset(4, 1, -1));
+        space.addFreshEntity(parked);
+        RocketEntity small = parkedRocket(space, 3, pos.offset(-1, 1, -1));
+        RocketEntity large = parkedRocket(space, 9, pos.offset(-4, 1, -4));
+        boolean smallFits = LandingPadLogic.available(space, pos, small);
+        boolean largeFits = LandingPadLogic.available(space, pos, large);
+        parked.discard();
+        boolean largeAlone = LandingPadLogic.available(space, pos, large);
+        space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        helper.assertTrue(smallFits, "A small rocket could not use a pad beside a parked rocket");
+        helper.assertTrue(!largeFits, "A large rocket could land inside the rocket parked beside its pad");
+        helper.assertTrue(largeAlone, "A large rocket could not use a free pad");
+        helper.succeed();
+    }
+
+    private static RocketEntity parkedRocket(ServerLevel level, int size, BlockPos origin) {
+        var structure = new RocketStructure();
+        structure.width = structure.depth = size;
+        structure.height = 1;
+        for (BlockPos corner : List.of(BlockPos.ZERO, new BlockPos(size - 1, 0, size - 1)))
+            structure.cells.add(
+                    new RocketStructure.Cell(corner, Blocks.IRON_BLOCK.defaultBlockState(), new CompoundTag()));
+        var rocket = RocketRegistry.ROCKET.get().create(level, EntitySpawnReason.MOB_SUMMONED);
+        rocket.initialize(structure, origin);
+        return rocket;
     }
 }

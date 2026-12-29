@@ -15,6 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -84,10 +85,20 @@ final class RocketTransfer {
         double x = rocket.getX(), z = rocket.getZ();
         Station station = null;
         if (target.id == GalaxyData.SPACE_ID) {
-            station = rocket.navigation != null
-                    ? galaxy.stations.get(rocket.structure.stationId)
-                    : StationLogic.target(galaxy, source, rocket.structure.stationId, withinStarSystem);
-            if (station == null) {
+            station = galaxy.stations.get(rocket.structure.stationId);
+            Component error = rocket.navigation != null
+                    ? null
+                    : RocketLaunch.route(
+                                    galaxy,
+                                    galaxy.planet(level),
+                                    StationLogic.at(galaxy, level, rocket.blockPosition()),
+                                    target,
+                                    rocket.structure.stationId,
+                                    rocket.structure.guidance,
+                                    withinStarSystem)
+                            .error();
+            if (station == null || error != null) {
+                if (error != null) explainReturn(rocket, error.copy(), error);
                 abortTransfer(rocket, level);
                 return;
             }
@@ -125,7 +136,10 @@ final class RocketTransfer {
                     : station.landingPads.isEmpty()
                             ? "message.adv_rocketry.rocket.turned_back_no_landing_pad"
                             : "message.adv_rocketry.rocket.turned_back_landing_pads_taken";
-            explainReturn(rocket, station, reason);
+            explainReturn(
+                    rocket,
+                    Texts.translate("message.adv_rocketry.rocket.no_room_to_land", station.id),
+                    Texts.translate(reason, station.id));
             abortTransfer(rocket, level);
             return;
         }
@@ -186,13 +200,12 @@ final class RocketTransfer {
         rocket.sync(RocketEntity.NAVIGATION, rocket.navigation.save());
     }
 
-    private static void explainReturn(RocketEntity rocket, Station station, String reason) {
-        Component error = Texts.translate("message.adv_rocketry.rocket.no_room_to_land", station.id)
-                .withStyle(ChatFormatting.RED);
+    private static void explainReturn(RocketEntity rocket, MutableComponent summary, Component reason) {
+        Component error = summary.withStyle(ChatFormatting.RED);
         for (Entity passenger : rocket.getPassengers())
             if (passenger instanceof ServerPlayer player) {
                 player.sendOverlayMessage(error);
-                player.sendSystemMessage(Texts.translate(reason, station.id));
+                player.sendSystemMessage(reason);
             }
     }
 

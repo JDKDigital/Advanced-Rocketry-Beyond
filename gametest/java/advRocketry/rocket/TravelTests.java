@@ -189,4 +189,33 @@ public final class TravelTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void rocketTurnsBackWhenItsStationLeftTheStarSystem(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var galaxy = GalaxyData.get(level.getServer());
+        int star = galaxy.planets.get(GalaxyData.EARTH_ID).star;
+        Planet beyond = galaxy.planets.values().stream()
+                .filter(planet -> planet.id >= 0 && planet.landable() && planet.star != star)
+                .findFirst()
+                .orElseThrow();
+        List<Long> created = new ArrayList<>();
+        long id = station(galaxy, beyond, created);
+        Station target = galaxy.stations.get(id);
+        target.x = 8_200_000;
+        target.y = 120;
+        target.z = 8_200_000;
+        var rocket = headingFor(helper, id);
+        try {
+            RocketTransfer.transfer(rocket, level, true);
+            helper.assertTrue(
+                    !rocket.isRemoved() && rocket.level() == level && rocket.flight() == 2,
+                    "A rocket reached a station that had warped to another star");
+        } finally {
+            rocket.discard();
+            created.forEach(galaxy.stations::remove);
+            galaxy.setDirty();
+        }
+        helper.succeed();
+    }
 }
