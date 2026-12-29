@@ -220,7 +220,7 @@ public final class RocketAssembly {
         if (route != null) {
             structure.destination = route.planet();
             structure.stationId = route.stationId();
-        } else {
+        } else if (structure.destination != GalaxyData.SPACE_ID || structure.stationId <= 0) {
             structure.destination = GuidanceComputer.reachable(level, origin, structure.destination, guidance);
             if (structure.destination != GalaxyData.SPACE_ID) structure.stationId = 0;
         }
@@ -277,6 +277,12 @@ public final class RocketAssembly {
         for (var cell : structure.cells) level.removeBlockEntity(origin.offset(cell.position()));
         for (var cell : structure.cells)
             level.setBlock(origin.offset(cell.position()), Blocks.AIR.defaultBlockState(), 2);
+        TransferSaves.assembled(
+                level,
+                rocket,
+                structure.cells.stream()
+                        .map(cell -> origin.offset(cell.position()))
+                        .toList());
         builder.status = Texts.translate("status.adv_rocketry.rocket_assembly.assembled", name);
         return rocket;
     }

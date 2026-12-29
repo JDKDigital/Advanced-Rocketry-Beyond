@@ -2,6 +2,7 @@ package advRocketry.rocket;
 
 import advRocketry.AdvancedRocketryConfig;
 import advRocketry.DataMaps;
+import advRocketry.orbit.Station;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
@@ -9,8 +10,10 @@ import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.testing.TestRocketParts;
 import advRocketry.util.AssemblyFailure;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -118,6 +122,39 @@ public final class RocketPartTests {
                 bare.engine().equals(RocketPartStats.Engine.NONE),
                 "An engine without a data map entry did not fall back to no thrust");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void builderPartsReadBlocksListsAndTags(GameTestHelper helper) {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
+        var motor = shipped("rocket_motor");
+        var tank = shipped("fuel_tank");
+        var single = builder(ops, "\"adv_rocketry:rocket_motor\"");
+        var list = builder(ops, "[\"adv_rocketry:rocket_motor\", \"adv_rocketry:fuel_tank\"]");
+        var tag = builder(ops, "\"#rocket_part_test:scrap_builder_parts\"");
+        helper.assertTrue(single.accepts(motor) && !single.accepts(tank), "A single block was not read");
+        helper.assertTrue(list.accepts(motor) && list.accepts(tank), "A list of blocks was not read");
+        helper.assertTrue(
+                tag.accepts(TestRocketParts.block(TestRocketParts.SCRAP_MOTOR)) && !tag.accepts(motor),
+                "A block tag was not read");
+        for (var builder : List.of(single, list, tag)) {
+            var json = RocketPartStats.Builder.CODEC.encodeStart(ops, builder).getOrThrow();
+            helper.assertTrue(
+                    RocketPartStats.Builder.CODEC.parse(ops, json).getOrThrow().equals(builder),
+                    "Builder parts changed when saved: " + json);
+        }
+        helper.assertTrue(
+                RocketPartStats.Builder.CODEC
+                        .parse(ops, JsonParser.parseString("{\"parts\": \"rocket_part_test:missing\"}"))
+                        .isError(),
+                "An unknown block was accepted");
+        helper.succeed();
+    }
+
+    private static RocketPartStats.Builder builder(RegistryOps<JsonElement> ops, String parts) {
+        return RocketPartStats.Builder.CODEC
+                .parse(ops, JsonParser.parseString("{\"parts\": " + parts + "}"))
+                .getOrThrow();
     }
 
     private static RocketStructure capture(GameTestHelper helper, BlockPos origin) {
@@ -323,6 +360,37 @@ public final class RocketPartTests {
                 rocket.launchFromMonitor() && rocket.flight() == 1,
                 "Moon-only guidance could not launch toward the moon");
         rocket.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void guidanceSetWithAStationChipSurvivesAssembly(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var galaxy = GalaxyData.get(level.getServer());
+        var station = new Station();
+        station.deployed = true;
+        station.orbitPlanet = galaxy.planet(level).id;
+        long id = galaxy.newStation(station);
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlock(
+                origin, TestRocketParts.block(TestRocketParts.SCRAP_MOTOR).defaultBlockState(), 2);
+        level.setBlock(
+                origin.above(),
+                TestRocketParts.block(TestRocketParts.SCRAP_TANK).defaultBlockState(),
+                2);
+        level.setBlock(
+                origin.above(2),
+                RocketRegistry.PARTS.get("guidance_computer").get().defaultBlockState(),
+                2);
+        var computer = (RocketBlockEntity) level.getBlockEntity(origin.above(2));
+        computer.destination = GalaxyData.SPACE_ID;
+        computer.stationId = id;
+        var ship = capture(helper, origin);
+        galaxy.stations.remove(id);
+        galaxy.setDirty();
+        helper.assertTrue(
+                ship.destination == GalaxyData.SPACE_ID && ship.stationId == id,
+                "Assembly replaced the station with planet " + ship.destination);
         helper.succeed();
     }
 }
