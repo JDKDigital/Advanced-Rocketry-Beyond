@@ -154,4 +154,46 @@ public final class LandingRefusalTests {
     public static void rocketTurnsBackFromAnOccupiedLinkedSpot(GameTestHelper helper) {
         turnsBack(helper, 2, false, true, "turned_back_linked_spot_taken");
     }
+
+    @GameTest(template = "empty")
+    public static void rocketTurnsBackAndExplainsWhenItsStationWarpedAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        GalaxyData galaxy = GalaxyData.get(level.getServer());
+        int star = galaxy.planet(level).star;
+        Station station = new Station();
+        station.deployed = true;
+        station.orbitPlanet = galaxy.planets.values().stream()
+                .filter(planet -> planet.id >= 0 && planet.landable() && planet.star != star)
+                .findFirst()
+                .orElseThrow()
+                .id;
+        long id = galaxy.newStation(station);
+        List<String> expected = List.of(
+                "bar " + PREFIX + "interstellar_travel_requires_a_warp_capable",
+                "chat " + PREFIX + "interstellar_travel_requires_a_warp_capable");
+        RocketEntity guest = rocket(level, helper.absolutePos(new BlockPos(5, 4, 5)), id);
+        List<String> messages = new ArrayList<>();
+        ServerPlayer player = rider(level, messages);
+        boolean stayed;
+        try {
+            player.teleportTo(guest.getX(), guest.getY(), guest.getZ());
+            helper.assertTrue(player.startRiding(guest, true, false), "The player could not board");
+            messages.clear();
+            guest.sync(RocketEntity.FLIGHT, 1);
+            RocketTransfer.transfer(guest, level, true);
+            stayed = !guest.isRemoved()
+                    && guest.level() == level
+                    && guest.flight() == 2
+                    && guest.getPassengers().contains(player);
+        } finally {
+            player.stopRiding();
+            guest.discard();
+            level.getServer().getPlayerList().remove(player);
+            galaxy.stations.remove(id);
+            galaxy.setDirty();
+        }
+        helper.assertTrue(stayed, "The rocket did not turn back with its rider");
+        helper.assertTrue(messages.equals(expected), "The rider was told " + messages);
+        helper.succeed();
+    }
 }
