@@ -1,6 +1,0 @@
-{
-  "values": {
-    "adv_rocketry:liquid_methane": { "nuclear": 0.25, "nuclear_thrust": 80 },
-    "adv_rocketry:helium3": { "nuclear": 4.0, "nuclear_thrust": 1 }
-  }
-}
