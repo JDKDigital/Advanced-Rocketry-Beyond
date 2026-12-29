@@ -91,8 +91,11 @@ public final class TransportPolicyTests {
         side.retryCap = 4;
         p.changed();
         long[] openedAt = new long[1];
+        int[] ticks = new int[1];
+        h.onEachTick(() -> ticks[0]++);
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(side.retry.delay() == 4, "Retry delay did not settle at its cap"))
+                .thenExecute(() -> h.assertTrue(ticks[0] <= 20, "Retry delay settled after " + ticks[0] + " ticks"))
                 .thenExecute(() -> {
                     openedAt[0] = h.getLevel().getGameTime();
                     sink.extractEnergy(1000, false);
@@ -104,6 +107,7 @@ public final class TransportPolicyTests {
                     ChangingEnergySink.SINKS.remove(targetPos);
                     long elapsed = h.getLevel().getGameTime() - openedAt[0];
                     h.assertTrue(elapsed <= 4, "Energy recovery exceeded the retry cap: " + elapsed + " ticks");
+                    h.assertTrue(ticks[0] <= 25, "Energy recovery finished after " + ticks[0] + " ticks");
                 })
                 .thenSucceed();
     }
