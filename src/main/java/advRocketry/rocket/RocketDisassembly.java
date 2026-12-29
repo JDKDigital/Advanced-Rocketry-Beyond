@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -113,7 +114,9 @@ final class RocketDisassembly {
         }
         TransferSaves.blocksPlaced(level, rocket.blockPosition());
         TransferSaves.blocksPlaced(level, origin);
-        for (BlockPos earlier : rocket.asteroidPath) TransferSaves.blocksPlaced(level, earlier);
+        for (BlockPos earlier : rocket.asteroidPath)
+            if (level.isLoaded(earlier)) TransferSaves.blocksPlaced(level, earlier);
+        if (player instanceof ServerPlayer builder) TransferSaves.inventoryChanged(builder);
         rocket.discard();
     }
 

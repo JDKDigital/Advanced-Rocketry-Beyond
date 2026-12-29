@@ -733,12 +733,23 @@ public final class RocketRestartTests {
             online.add(other);
             helper.assertTrue(other.getY() > 200, "The rider came back at height " + other.getY());
             var moon = other.level();
+            BlockPos lava = BlockPos.containing(other.getX(), 120, other.getZ());
+            var ground = (ServerLevel) moon;
+            if (unloaded)
+                for (BlockPos pos : BlockPos.betweenClosed(lava.offset(-2, 0, -2), lava.offset(2, 0, 2)))
+                    ground.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2);
             if (!unloaded) arrived.tick();
             RocketEntity.tickUnscheduled(server);
             double height = other.getY();
             boolean riding = other.isPassenger(), moved = other.level() != moon;
             online.forEach(server.getPlayerList()::remove);
             arrived.discard();
+            boolean solid = ground.getBlockState(BlockPos.containing(other.getX(), height - 1, other.getZ()))
+                    .is(RocketRegistry.LANDING_FLOAT.get());
+            if (unloaded)
+                for (BlockPos pos : BlockPos.betweenClosed(lava.offset(-4, 0, -4), lava.offset(4, 0, 4)))
+                    ground.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            helper.assertTrue(!unloaded || solid, "The rider was set down on lava");
             helper.assertTrue(!riding && !moved, "The rider was taken to a rocket without a seat for them");
             helper.assertTrue(height <= 121, "The rider was left in the air at height " + height);
         }
@@ -1003,6 +1014,8 @@ public final class RocketRestartTests {
         server.getPlayerList().remove(other);
         rocket.discard();
         server.getPlayerList().remove(pilot);
+        for (BlockPos pos : BlockPos.betweenClosed(seat.offset(-1, 20, -1), seat.offset(1, 20, 1)))
+            space.setBlock(pos, RocketRegistry.LANDING_FLOAT.get().defaultBlockState(), 2);
         other = reconnect(server, otherCookie);
         RocketEntity.tickUnscheduled(server);
         double height = other.getY();
