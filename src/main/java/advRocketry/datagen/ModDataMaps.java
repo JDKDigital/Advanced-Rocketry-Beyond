@@ -60,7 +60,7 @@ final class ModDataMaps extends DataMapProvider {
         builder(DataMaps.GAS_GIANT_GAS)
                 .add(id("adv_rocketry:hydrogen"), new DataMaps.GasGiantGas(1.25f, 16, 1), false)
                 .add(id("adv_rocketry:helium"), new DataMaps.GasGiantGas(1.25f, 16, .9f), false)
-                .add(id("adv_rocketry:helium3"), new DataMaps.GasGiantGas(1.75f, 16, .2f), false)
+                .add(id("adv_rocketry:helium3"), new DataMaps.GasGiantGas(1.25f, 16, .2f), false)
                 .add(id("adv_rocketry:oxygen"), new DataMaps.GasGiantGas(0, 1.24f, 1), false)
                 .add(id("adv_rocketry:nitrogen"), new DataMaps.GasGiantGas(0, 1.24f, 1), false)
                 .add(id("adv_rocketry:ammonia"), new DataMaps.GasGiantGas(0, 1.24f, .75f), false)

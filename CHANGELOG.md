@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed generated gas giants never having helium-3. It needed more gravity than a generated giant can have. Gases are chosen when the galaxy is generated, so this only affects new worlds.
+
 ## 1.4.0
 
 - Stations can warp to gas giants. The Warp Controller and the Planet Selectors only accepted planets with a surface, so no station could reach the orbit that gas collection missions and the Deployable Rocket Assembler need.

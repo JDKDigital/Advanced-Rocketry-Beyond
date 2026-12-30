@@ -10,7 +10,7 @@
     },
     "adv_rocketry:helium3": {
       "chance": 0.2,
-      "min_gravity": 1.75
+      "min_gravity": 1.25
     },
     "adv_rocketry:hydrogen": {
       "min_gravity": 1.25
