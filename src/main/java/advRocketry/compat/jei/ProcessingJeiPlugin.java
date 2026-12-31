@@ -5,6 +5,7 @@ package advRocketry.compat.jei;
 
 import advRocketry.Main;
 import advRocketry.compat.ProcessingDisplay;
+import advRocketry.life.client.SuitScreen;
 import advRocketry.orbit.AsteroidCatalog;
 import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.processing.MachinePorts;
@@ -31,6 +32,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -113,10 +115,18 @@ public final class ProcessingJeiPlugin implements IModPlugin {
         types.forEach((machine, type) -> registration.addRecipeCatalyst(catalyst(machine), type));
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGhostIngredientHandler(TransportScreen.class, new TransportGhostHandler());
         registration.addRecipeClickArea(FuelGeneratorScreen.class, 8, 64, 160, 14, LiquidFuelCategory.TYPE);
+        Class<SuitScreen<?>> suit = (Class<SuitScreen<?>>) (Class<?>) SuitScreen.class;
+        registration.addGuiContainerHandler(suit, new IGuiContainerHandler<>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(SuitScreen<?> screen) {
+                return screen.colorArea();
+            }
+        });
         registration.addGuiContainerHandler(MachineScreen.class, new IGuiContainerHandler<MachineScreen>() {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(

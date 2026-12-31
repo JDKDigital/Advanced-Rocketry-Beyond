@@ -2,6 +2,7 @@ package advRocketry.life.client;
 
 import advRocketry.Main;
 import advRocketry.life.LifeSupportRegistry;
+import advRocketry.life.SuitColors;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,8 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class SpaceSuitModel implements IClientItemExtensions {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit.png");
+    private static final Identifier DYE =
+            Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit_dye.png");
     private static final List<SpaceSuitModel> PIECES = List.of(
             new SpaceSuitModel("helmet"),
             new SpaceSuitModel("chestplate"),
@@ -161,7 +164,16 @@ public final class SpaceSuitModel implements IClientItemExtensions {
     @Override
     public Identifier getArmorTexture(
             ItemStack stack, EquipmentClientInfo.LayerType type, EquipmentClientInfo.Layer layer, Identifier fallback) {
-        return TEXTURE;
+        return layer.dyeable().isPresent() ? DYE : TEXTURE;
+    }
+
+    @Override
+    public int getArmorLayerTintColor(ItemStack stack, EquipmentClientInfo.Layer layer, int index, int fallback) {
+        return layer.dyeable().isPresent() ? dye(SuitColors.of(stack)) : -1;
+    }
+
+    static int dye(SuitColors colors) {
+        return colors.primary() < 0 ? 0 : 0xff000000 | colors.primary();
     }
 
     private static final class Worn extends HumanoidModel<HumanoidRenderState> {

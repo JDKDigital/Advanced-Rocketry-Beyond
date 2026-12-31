@@ -3,11 +3,19 @@
     "humanoid": [
       {
         "texture": "adv_rocketry:spacesuit"
+      },
+      {
+        "dyeable": {},
+        "texture": "adv_rocketry:spacesuit_dye"
       }
     ],
     "humanoid_leggings": [
       {
         "texture": "adv_rocketry:spacesuit"
+      },
+      {
+        "dyeable": {},
+        "texture": "adv_rocketry:spacesuit_dye"
       }
     ]
   }

@@ -2,6 +2,7 @@ package advRocketry;
 
 import advRocketry.life.ElectricJetpackItem;
 import advRocketry.life.JetpackSettings;
+import advRocketry.life.SuitColors;
 import advRocketry.orbit.AsteroidResearch;
 import advRocketry.orbit.AsteroidTarget;
 import advRocketry.orbit.BiomeSelection;
@@ -63,6 +64,9 @@ public final class ModComponents {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> JETPACK_ENERGY =
             register("jetpack_energy", Codec.intRange(0, ElectricJetpackItem.CAPACITY), ByteBufCodecs.VAR_INT);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SuitColors>> SUIT_COLORS =
+            register("suit_colors", SuitColors.CODEC, SuitColors.STREAM_CODEC);
 
     private ModComponents() {}
 

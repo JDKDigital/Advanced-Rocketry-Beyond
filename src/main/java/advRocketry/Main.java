@@ -13,6 +13,7 @@ import advRocketry.life.LifeSupportRegistry;
 import advRocketry.life.LightingRegistry;
 import advRocketry.life.PlanetEnvironment;
 import advRocketry.life.SealedRooms;
+import advRocketry.life.SuitPaint;
 import advRocketry.multiblock.FormedMachineParts;
 import advRocketry.orbit.BeaconLogic;
 import advRocketry.orbit.BiomeChangerLogic;
@@ -163,6 +164,7 @@ public final class Main {
         bus.addListener(StationChipAction::register);
         bus.addListener(JetpackControl::register);
         bus.addListener(JetpackToggle::register);
+        bus.addListener(SuitPaint::register);
         bus.addListener(DevThrusters::register);
         NeoForge.EVENT_BUS.addListener(JetpackControl::loggedOut);
         NeoForge.EVENT_BUS.addListener(DevThrusters::loggedOut);

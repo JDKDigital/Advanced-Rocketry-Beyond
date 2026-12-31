@@ -24,7 +24,7 @@ public abstract class ModContainerScreen<T extends AbstractContainerMenu> extend
     private final List<TextRegion> clippedText = new ArrayList<>();
     private final Map<Integer, Component> slotHints = new HashMap<>();
     private int designHeight;
-    protected final int imageWidth;
+    protected int imageWidth;
     protected int imageHeight;
     private int inventoryLeft = -1;
 
@@ -150,6 +150,7 @@ public abstract class ModContainerScreen<T extends AbstractContainerMenu> extend
                 break;
             }
         super.init();
+        leftPos = (width - imageWidth) / 2;
         topPos = (height - imageHeight) / 2;
     }
 

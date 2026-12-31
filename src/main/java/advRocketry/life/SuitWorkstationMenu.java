@@ -5,6 +5,7 @@ package advRocketry.life;
 
 import advRocketry.util.ModMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -48,6 +49,23 @@ public final class SuitWorkstationMenu extends ModMenu {
         if (index < CONTAINER_SLOTS) return quickMove(player, index, CONTAINER_SLOTS);
         boolean suit = index < slots.size() && slots.get(index).getItem().getItem() instanceof SpaceSuitItem;
         return quickMove(player, index, suit ? 0 : 1, suit ? 1 : CONTAINER_SLOTS, CONTAINER_SLOTS, slots.size());
+    }
+
+    public ItemStack suit() {
+        return slots.getFirst().getItem();
+    }
+
+    public static boolean wearsSuit(Player player) {
+        for (EquipmentSlot slot : EquipmentSlot.values())
+            if (slot.isArmor() && player.getItemBySlot(slot).getItem() instanceof SpaceSuitItem) return true;
+        return false;
+    }
+
+    public void paint(Player player, boolean worn, SuitColors colors) {
+        if (worn) {
+            for (EquipmentSlot slot : EquipmentSlot.values())
+                if (slot.isArmor()) colors.apply(player.getItemBySlot(slot));
+        } else if (colors.apply(suit())) entity.setChanged();
     }
 
     public static IItemHandlerModifiable packedInventory(SuitWorkstationBlockEntity entity) {

@@ -1,8 +1,13 @@
 package advRocketry.life.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-record Unshaded(VertexConsumer target) implements VertexConsumer {
+record Unshaded(VertexConsumer target, float up) implements VertexConsumer {
+    static float up(PoseStack.Pose pose) {
+        return pose.pose().determinant3x3() < 0 ? -1.0F : 1.0F;
+    }
+
     @Override
     public void addVertex(
             float x,
@@ -16,7 +21,7 @@ record Unshaded(VertexConsumer target) implements VertexConsumer {
             float normalX,
             float normalY,
             float normalZ) {
-        target.addVertex(x, y, z, color, u, v, overlay, light, 0.0F, 1.0F, 0.0F);
+        target.addVertex(x, y, z, color, u, v, overlay, light, 0.0F, up, 0.0F);
     }
 
     @Override
@@ -51,7 +56,7 @@ record Unshaded(VertexConsumer target) implements VertexConsumer {
 
     @Override
     public VertexConsumer setNormal(float x, float y, float z) {
-        target.setNormal(0.0F, 1.0F, 0.0F);
+        target.setNormal(0.0F, up, 0.0F);
         return this;
     }
 
