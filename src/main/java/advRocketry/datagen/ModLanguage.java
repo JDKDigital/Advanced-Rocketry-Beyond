@@ -64,6 +64,7 @@ final class ModLanguage extends LanguageProvider {
                         default -> javaTitle(name);
                     });
         add("hud.adv_rocketry.flight_altitude", "ALT %s m");
+        add("hud.adv_rocketry.flight_heat", "HEAT %s%%");
         add("hud.adv_rocketry.flight_vertical", "V/S %s m/s");
         add("message.adv_rocketry.assembly.protected", "Assembly is not allowed at %s");
         addItem();
@@ -194,6 +195,9 @@ final class ModLanguage extends LanguageProvider {
         add("item.adv_rocketry.reinforced_thermal_lining", "Reinforced Thermal Lining");
         add("item.adv_rocketry.pressure_frame", "Pressure Frame");
         add("item.adv_rocketry.reinforced_pressure_frame", "Reinforced Pressure Frame");
+        add("item.adv_rocketry.armor_plating", "Armor Plating");
+        add("message.adv_rocketry.space_suit.plating", "Gives a space suit piece the armor of its diamond equivalent");
+        add("message.adv_rocketry.space_suit.plating_per_piece", "Install one in each piece of the suit");
         add("block.adv_rocketry.electric_rocket_motor", "Electric Rocket Motor");
         add("block.adv_rocketry.energy_cell_tank", "Energy Cell Tank");
         add(
@@ -480,6 +484,17 @@ final class ModLanguage extends LanguageProvider {
         add("key.category.adv_rocketry.main", "Advanced Rocketry");
         add("key.adv_rocketry.rcs", "Toggle Rocket RCS");
         add("key.adv_rocketry.space_down", "Descend in Space Flight");
+        add("key.adv_rocketry.strafe_left", "Rocket Strafe Left");
+        add("key.adv_rocketry.strafe_right", "Rocket Strafe Right");
+        add("key.adv_rocketry.pitch_up", "Rocket Nose Up");
+        add("key.adv_rocketry.pitch_down", "Rocket Nose Down");
+        add("key.adv_rocketry.roll_left", "Rocket Roll Left");
+        add("key.adv_rocketry.roll_right", "Rocket Roll Right");
+        add("key.adv_rocketry.brake", "Rocket Brake");
+        add("key.adv_rocketry.approach_assist", "Rocket Approach Assist");
+        add("key.adv_rocketry.enter_orbit", "Rocket Enter Orbit");
+        add("key.adv_rocketry.mark_landing", "Rocket Mark Landing Spot");
+        add("key.adv_rocketry.flight_keys", "Rocket Show Flight Keys");
         add("key.adv_rocketry.hovercraft_up", "Ascend in Hovercraft");
         add("key.adv_rocketry.hovercraft_down", "Descend in Hovercraft");
     }
@@ -961,8 +976,54 @@ final class ModLanguage extends LanguageProvider {
                 "message.adv_rocketry.rocket.destination_is_beyond_guidance_range",
                 "This destination is beyond the guidance computer's range");
         add(
+                "message.adv_rocketry.rocket.no_free_flight_slot",
+                "Too many rockets are in space. Returning to the launch site");
+        add(
                 "message.adv_rocketry.rocket.waiting_for_a_landing_site",
                 "The landing site is occupied. Holding until it is free");
+        add(
+                "message.adv_rocketry.rocket.preparing_the_landing_site",
+                "The landing site is still loading. Holding until it is ready");
+        add("message.adv_rocketry.rocket.landing_spot_marked", "Landing at %s, %s");
+        add(
+                "message.adv_rocketry.rocket.landing_spot_cleared",
+                "Landing spot cleared. Landing at the usual place, %s, %s");
+        add("message.adv_rocketry.rocket.landing_spot_too_far", "Too far away. Pick a spot within %s blocks of %s, %s");
+        add(
+                "message.adv_rocketry.rocket.landing_spot_autopilot",
+                "The autopilot lands at the place this rocket was sent to");
+        add("message.adv_rocketry.rocket.landing_spot_outside_border", "You cannot land outside the world border");
+        add(
+                "message.adv_rocketry.rocket.landing_spot_linked",
+                "This rocket is linked to a landing spot on this planet");
+        add("message.adv_rocketry.rocket.autopilot_turning_back", "Destination not available. Turning back");
+        add(
+                "message.adv_rocketry.rocket.turned_back_station_unavailable",
+                "Station #%s has moved or is no longer there. The ship is flying back");
+        add("message.adv_rocketry.rocket.press_again_to_leave", "Press %s again to leave the rocket");
+        add("message.adv_rocketry.rocket.left_flying_to", "You left the rocket. It is flying on to %s");
+        add(
+                "message.adv_rocketry.rocket.left_flying_to_station",
+                "You left the rocket. It is flying on to station #%s");
+        add(
+                "message.adv_rocketry.rocket.left_turning_back",
+                "You left the rocket. It will turn around and land near %s, %s");
+        add("message.adv_rocketry.rocket.left_landing", "You left the rocket. It is landing near %s, %s");
+        add("message.adv_rocketry.rocket.cannot_leave_in_space", "You cannot leave the rocket in space");
+        add("message.adv_rocketry.rocket.entry_too_fast", "Too fast through the air. The crew is burning");
+        add("message.adv_rocketry.rocket.autopilot_off", "Autopilot off. You have the controls");
+        add(
+                "message.adv_rocketry.rocket.autopilot_has_nowhere_to_go",
+                "The ship can no longer land at its destination or where it came from. Fly it to another planet or station");
+        add(
+                "message.adv_rocketry.rocket.turned_back_could_not_land",
+                "The ship could not land for a minute and is flying back");
+        add(
+                "message.adv_rocketry.rocket.turned_back_waited_for_pad",
+                "Your rocket waited for a free place at station #%s and is flying back. Free a Landing Pad or add another one, then launch again");
+        add(
+                "message.adv_rocketry.rocket.turned_back_planet_unavailable",
+                "The planet can no longer be landed on. The ship is flying back");
         add("message.adv_rocketry.rocket.no_room_to_land", "No room to land at station #%s. Turning back");
         add(
                 "message.adv_rocketry.rocket.turned_back_no_landing_pad",
@@ -970,6 +1031,9 @@ final class ModLanguage extends LanguageProvider {
         add(
                 "message.adv_rocketry.rocket.turned_back_landing_pads_taken",
                 "Your rocket turned back because every Landing Pad on station #%s is taken and another rocket is parked in the middle of it. Free a pad or add another one, then launch again");
+        add(
+                "message.adv_rocketry.rocket.turned_back_linked_ground_taken",
+                "Your rocket turned back because another rocket is on its linked landing spot. Move that rocket or link a different spot, then launch again");
         add(
                 "message.adv_rocketry.rocket.turned_back_linked_spot_taken",
                 "Your rocket turned back because another rocket is parked on its linked landing spot on station #%s. Move that rocket or link a different spot, then launch again");
@@ -1282,9 +1346,33 @@ final class ModLanguage extends LanguageProvider {
         add("gui.adv_rocketry.rocket_hud.asteroid_controls", "%s to disable | %s/%s up/down");
         add("gui.adv_rocketry.rocket_hud.asteroid_rcs", "Asteroid RCS");
         add("gui.adv_rocketry.rocket_hud.controls", "Steer with movement keys | %s/%s up/down | %s RCS");
+        add("gui.adv_rocketry.rocket_hud.landing_aim", "Looking at %s, %s | %s to land there");
+        add("gui.adv_rocketry.rocket_hud.landing_marked", "Landing at %s, %s | %s to clear");
+        add("gui.adv_rocketry.rocket_hud.nearby_ship", "Nearest ship | distance %s");
+        add("gui.adv_rocketry.rocket_hud.autopilot", "Autopilot to %s");
+        add("gui.adv_rocketry.rocket_hud.autopilot_returning", "Autopilot returning to %s");
+        add("gui.adv_rocketry.rocket_hud.heading", "Heading %s");
+        add("gui.adv_rocketry.rocket_hud.heading_fuel", "Heading %s | Fuel %s%%");
+        add("gui.adv_rocketry.rocket_hud.motion", "Speed %s | Height %s | Climb %s");
+        add("gui.adv_rocketry.rocket_hud.orbital_region", "%s | RCS %s | %s keys");
+        add("gui.adv_rocketry.rocket_hud.site_preparing", "Preparing the landing site");
+        add("gui.adv_rocketry.rocket_hud.site_ready", "Landing site ready");
+        add("gui.adv_rocketry.rocket_hud.site_waiting", "Waiting for a free landing site");
+        add("gui.adv_rocketry.rocket_hud.too_fast", "Too fast to stop | %s to brake");
         add("gui.adv_rocketry.rocket_hud.off", "off");
         add("gui.adv_rocketry.rocket_hud.on", "on");
         add("gui.adv_rocketry.rocket_hud.orbit", "Orbit: %s");
+        add("gui.adv_rocketry.rocket_hud.assist", "%s brake | %s approach assist %s");
+        add("gui.adv_rocketry.rocket_hud.station", "Station %s");
+        add("gui.adv_rocketry.rocket_hud.target", "Target %s | distance %s");
+        add("gui.adv_rocketry.rocket_hud.target_closing", "Target %s | distance %s | %s s | stops in %s");
+        add("gui.adv_rocketry.rocket_hud.target_slowing", "Target %s | distance %s | %s s | stops in %s | slowing");
+        add("gui.adv_rocketry.rocket_hud.pitch_strafe", "%s/%s nose up/down | %s/%s strafe left/right");
+        add("gui.adv_rocketry.rocket_hud.roll", "%s/%s roll left/right | %s enter orbit");
+        add("gui.adv_rocketry.rocket_hud.entering_orbit", "Entering orbit");
+        add("gui.adv_rocketry.rocket_hud.orbit_falling", "Path falls to %s");
+        add("gui.adv_rocketry.rocket_hud.orbit_leaving", "Path leaves %s | lowest point %s");
+        add("gui.adv_rocketry.rocket_hud.orbit_range", "Orbit of %s | height %s to %s");
         add("gui.adv_rocketry.rocket_hud.region", "%s | RCS %s");
         add("gui.adv_rocketry.rocket_hud.solar_navigation", "Solar navigation");
         add("gui.adv_rocketry.rocket_hud.speed", "Speed %s | Position %s, %s, %s");

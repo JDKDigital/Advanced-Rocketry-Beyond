@@ -18,7 +18,7 @@ The master switch overrides every category. These settings control chunk loading
 
 | Setting | Coverage |
 | --- | --- |
-| `rockets` | Moving rockets keep their current chunk ticking, including restoration after a server restart. The landing area is loaded before arrival: from launch on guided flights, and when a ship in space flight comes near it. It is released about 3 seconds after the rocket no longer needs it. |
+| `rockets` | Moving rockets keep their current chunk ticking, including restoration after a server restart. The landing area is loaded before arrival: from launch on guided flights, and when a ship in space flight comes near it. With players aboard, the ground up to 8 chunks around it is loaded next, or up to the server view distance if that is shorter. It is released about 3 seconds after the rocket no longer needs it. |
 | `elevators` | Linked, formed elevator anchors, partner destinations and moving capsules. |
 | `orbitalMachines` | Formed solar arrays, black hole generators, linked microwave receivers and railguns; active orbital lasers, terraformers, satellite construction and discovery; astrobody processors, warp cores, station motion controllers and powered force fields. |
 | `remoteTargets` | Railgun destination areas and the orbital laser's current terrain shaft. |

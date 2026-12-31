@@ -12,6 +12,7 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -113,6 +114,20 @@ public final class TagIo {
                         .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
                         .resultOrPartial(problem -> LOGGER.warn("Could not read saved fluid {}: {}", tag, problem))
                         .orElse(FluidStack.EMPTY);
+    }
+
+    public static Tag uuidTag(UUID id) {
+        return UUIDUtil.CODEC.encodeStart(NbtOps.INSTANCE, id).getOrThrow();
+    }
+
+    public static UUID uuid(Tag tag) {
+        return UUIDUtil.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(IllegalArgumentException::new);
+    }
+
+    public static CompoundTag save(Entity entity) {
+        var output = TagValueOutput.createWithContext(PROBLEMS, entity.registryAccess());
+        entity.saveWithoutId(output);
+        return output.buildResult();
     }
 
     public static void putUuid(CompoundTag tag, String key, UUID id) {

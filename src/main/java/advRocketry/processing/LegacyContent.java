@@ -60,6 +60,7 @@ final class LegacyContent {
         ProcessingRegistry.registerPartItem("reinforced_thermal_lining", -1);
         ProcessingRegistry.registerPartItem("pressure_frame", -1);
         ProcessingRegistry.registerPartItem("reinforced_pressure_frame", -1);
+        ProcessingRegistry.registerPartItem("armor_plating", -1);
         ProcessingRegistry.registerPartItem("legs_upgrade", -1);
         ProcessingRegistry.registerPartItem("linker", -1);
         ProcessingRegistry.registerPartItem("night_vision_upgrade", -1);

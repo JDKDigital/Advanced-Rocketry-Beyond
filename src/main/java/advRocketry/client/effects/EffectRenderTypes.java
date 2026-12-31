@@ -21,6 +21,14 @@ public final class EffectRenderTypes {
                     .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                     .createRenderSetup());
 
+    public static final RenderType EMISSIVE_HAZE = RenderType.create(
+            "adv_rocketry_emissive_haze",
+            RenderSetup.builder(EffectPipelines.EMISSIVE_HAZE)
+                    .withTexture("Sampler0", WHITE)
+                    .useOverlay()
+                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .createRenderSetup());
+
     public static final RenderType SMOKE = RenderType.create(
             "adv_rocketry_smoke_compatible",
             RenderSetup.builder(EffectPipelines.SURFACE)

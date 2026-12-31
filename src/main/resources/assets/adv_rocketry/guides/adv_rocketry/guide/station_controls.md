@@ -8,7 +8,6 @@ item_ids:
   - adv_rocketry:station_gravity_controller
   - adv_rocketry:station_altitude_controller
   - adv_rocketry:station_orientation_controller
-  - adv_rocketry:planet_selector
   - adv_rocketry:holographic_planet_selector
 ---
 

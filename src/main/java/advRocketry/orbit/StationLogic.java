@@ -122,7 +122,13 @@ public final class StationLogic {
         TransferSaves.blocksPlaced(space, pos);
     }
 
-    private static boolean alreadyPlaced(ServerLevel space, BlockPos position, RocketStructure.Cell cell) {
+    public static boolean deployed(GalaxyData galaxy, ItemStack payload) {
+        if (!payload.is(OrbitalRegistry.STATION.get())) return false;
+        Station record = galaxy.stations.get(StationLink.read(payload));
+        return record != null && record.deployed;
+    }
+
+    static boolean alreadyPlaced(ServerLevel space, BlockPos position, RocketStructure.Cell cell) {
         BlockState state = space.getBlockState(position);
         if (!state.is(cell.state().getBlock())) return false;
         BlockEntity present = space.getBlockEntity(position);
@@ -138,6 +144,10 @@ public final class StationLogic {
     }
 
     public static int deployCargo(ServerLevel level, RocketStructure rocket, BlockPos launchPos) {
+        return deployCargo(level, rocket, launchPos, false);
+    }
+
+    public static int deployCargo(ServerLevel level, RocketStructure rocket, BlockPos launchPos, boolean resuming) {
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         ServerLevel space = PlanetRuntime.create(level.getServer(), galaxy.planets.get(GalaxyData.SPACE_ID));
         int count = 0;
@@ -151,7 +161,7 @@ public final class StationLogic {
             RocketStructure module = RocketStructure.load(stored.structure);
             if (module.cells.isEmpty()) continue;
             int orbit = orbitPlanet(galaxy, level, launchPos);
-            long attachedTo = DockingPortLogic.attach(space, galaxy, module, orbit);
+            long attachedTo = DockingPortLogic.attach(space, galaxy, module, orbit, resuming);
             if (attachedTo > 0) {
                 update(galaxy, stored, record -> {
                     record.deployed = true;

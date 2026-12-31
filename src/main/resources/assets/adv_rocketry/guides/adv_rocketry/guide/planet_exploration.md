@@ -16,7 +16,6 @@ item_ids:
   - adv_rocketry:moon_turf_dark
   - adv_rocketry:hot_turf
   - adv_rocketry:basalt
-  - adv_rocketry:vitrified_sand
   - adv_rocketry:charcoal_log
   - adv_rocketry:amethyst_crystal_block
   - adv_rocketry:sapphire_crystal_block

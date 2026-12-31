@@ -36,6 +36,10 @@ You can generate a galaxy of your own or build a star system around dimensions y
 
 You can require an artifact key for a warp destination or an asteroid mining mission. Set a mission's travel time and ore yield, choose which fuels the rockets burn, or use datapacks/kubejs to write machine recipes that use your pack's materials. If you change a machine's shape (nbt file override), the Holographic Projector will show players your layout. [Datapack reference and examples](https://github.com/breakinblocks/Advanced-Rocketry-Beyond/blob/1.21.1/DATAPACKS.md)
 
+## Fly there yourself
+
+Space flight without a loading screen is in development and off by default. A server owner can turn it on, and then a crew can fly through space by hand or let an autopilot take them. [Settings and commands](SPACE_FLIGHT.md)
+
 ## Credits
 
 **xMausie** created Beyond's new block, item, and space suit art, including the artwork for its machines, airlocks, and hovercraft.

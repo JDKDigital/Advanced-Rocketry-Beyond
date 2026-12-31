@@ -49,8 +49,8 @@ public record JetpackControl() implements CustomPacketPayload {
 
     public static void tick(ServerPlayer player) {
         long last = LAST_INPUT.getOrDefault(player.getUUID(), Long.MIN_VALUE);
-        if (last != Long.MIN_VALUE && player.level().getGameTime() - last <= 2) applyThrust(player);
-        else applyHover(player);
+        boolean held = last != Long.MIN_VALUE && player.level().getGameTime() - last <= 2;
+        if (held ? applyThrust(player) : applyHover(player)) DevThrusters.burn(player);
     }
 
     static boolean applyThrust(Player player) {

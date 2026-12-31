@@ -190,7 +190,17 @@ final class RocketLaunch {
             rocket.structure.stationId = selectedStation;
         }
         rocket.verticalSpeed = 0;
-        rocket.freeLaunch = free;
+        rocket.guidedFlight = guided
+                && pilot != null
+                && rocket.getFirstPassenger() == pilot
+                && (guidanceTarget != null || padTarget != null)
+                && Autopilot.takes(
+                        rocket,
+                        level,
+                        effectiveCurrent,
+                        route == null ? null : route.body(),
+                        launchStation != null || target.id == GalaxyData.SPACE_ID);
+        rocket.freeLaunch = free || rocket.guidedFlight;
         rocket.sync(RocketEntity.ASTEROID_RCS, false);
         rocket.asteroidVelocity = Vec3.ZERO;
         if (padTarget != null) {
@@ -199,6 +209,8 @@ final class RocketLaunch {
             rocket.overrideZ = padTarget.z();
         }
         rocket.transferHeight = transferHeight;
+        rocket.launchPlanet =
+                rocket.freeLaunch ? GalaxyData.get(level.getServer()).planet(level).id : Integer.MIN_VALUE;
         rocket.launchX = rocket.getX();
         rocket.launchY = rocket.getY();
         rocket.launchZ = rocket.getZ();

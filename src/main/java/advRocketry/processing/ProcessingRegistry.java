@@ -8,6 +8,7 @@ import advRocketry.life.AtmosphereAnalyzerItem;
 import advRocketry.life.ElectricJetpackItem;
 import advRocketry.life.PressureTankItem;
 import advRocketry.life.SuitLiningItem;
+import advRocketry.life.SuitPlatingItem;
 import advRocketry.orbit.BeaconFinderItem;
 import advRocketry.orbit.BiomeChangerRemoteItem;
 import advRocketry.orbit.DataUnitItem;
@@ -176,6 +177,7 @@ public final class ProcessingRegistry {
             if (name.equals("electric_jetpack")) return new ElectricJetpackItem(itemProps(id));
             if (name.endsWith("thermal_lining") || name.endsWith("pressure_frame"))
                 return new SuitLiningItem(itemProps(id));
+            if (name.equals("armor_plating")) return new SuitPlatingItem(itemProps(id));
             if (name.equals("thermite")) return new ThermiteItem(itemProps(id));
             if (name.equals("carbon_scrubber_cartridge"))
                 return new Item(itemProps(id).durability(32766));

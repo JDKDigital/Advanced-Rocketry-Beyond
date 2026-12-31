@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Added seamless space flight for rockets with a crew. It is in development and off by default. Rockets tip over on the way up, fly through space and flip upright to land, without a loading screen. Turn it on with `seamlessCrewedLaunches` in the server config, together with one or more of these:
+  - `experimentalSpaceFlight`: fly by hand with an empty Guidance Computer.
+  - `guidedSeamlessFlights`: an autopilot flies programmed trips between planets and moons.
+  - `stationSeamlessFlights`: an autopilot flies programmed trips to and from stations.
+- Added the `reentryHazards` server config, off by default. Flying into air too fast by hand burns the crew.
+- Added the `maxSeamlessFlights` server config. It limits how many crewed ships can be in space at once.
+- Crews in space see the other ships around the same planet.
+- Added `/advancedrocketry flight status` and `/advancedrocketry flight repair` for server operators.
+- Added a guide page about flying through space.
+- Leaving a rocket while it takes off or lands takes two presses of Sneak, and a chat message says where the rocket is going. You cannot leave it in space.
+- Added starry jetpack thrusters for the mod's developers. Set `devThrusters` to false in the client config to turn them off.
 - Redesigned every menu. Energy, fuel and fluids have bars, empty slots say what goes in them, buttons show the current setting, and all menus fit on screen at large GUI scales.
 - Titanium Iridium is now called Titanium-Iridium Alloy, and making the ingots takes helium from a gas giant. The Advanced Rocket Motor now uses titanium plates and the Liquid Tank uses titanium pressure tanks, so you can still build both before your first gas mission.
 - Added the Electric Rocket Motor and Energy Cell Tank. They run on FE and charge at a Fueling Station, which now stores 100,000 FE.
@@ -9,6 +20,7 @@
 - Fixed the worn jetpack always being tinted red.
 - The space suit no longer protects against everything. On its own it covers vacuum and unbreathable air. Heat and pressure need a Thermal Lining or Pressure Frame in the chestpiece, and the worst planets need the reinforced versions. Airtight armor no longer covers heat or pressure either.
 - Datapacks can set what the space suit and its modules protect against. See the space suits section of `DATAPACKS.md`.
+- Added Armor Plating for the space suit. One plate gives the piece it is in the armor and toughness of the same diamond piece, so a suit with four plates matches full diamond armor. The four plates take 48 diamonds.
 
 ## 1.4.2
 

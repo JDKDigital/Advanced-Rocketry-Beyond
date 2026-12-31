@@ -3,7 +3,9 @@
 
 package advRocketry.life.client;
 
+import advRocketry.AdvancedRocketryConfig;
 import advRocketry.client.ui.ModKeyCategory;
+import advRocketry.life.DevThrusters;
 import advRocketry.life.JetpackControl;
 import advRocketry.life.JetpackToggle;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -21,6 +23,8 @@ public final class JetpackClient {
     private static final KeyMapping TOGGLE = new KeyMapping(
             "key.adv_rocketry.toggle_jetpack", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, ModKeyCategory.MAIN);
 
+    private static Boolean sentChoice;
+
     private JetpackClient() {}
 
     public static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -33,6 +37,19 @@ public final class JetpackClient {
             var player = Minecraft.getInstance().player;
             if (player != null) ClientPacketDistributor.sendToServer(new JetpackToggle(player.isShiftKeyDown()));
         }
+        sendChoice();
+    }
+
+    private static void sendChoice() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
+            sentChoice = null;
+            return;
+        }
+        boolean shown = AdvancedRocketryConfig.devThrusters();
+        if (!DevThrusters.dev(player) || sentChoice != null && sentChoice == shown) return;
+        sentChoice = shown;
+        ClientPacketDistributor.sendToServer(new DevThrusters.Choice(shown));
     }
 
     public static void controls(MovementInputUpdateEvent event) {

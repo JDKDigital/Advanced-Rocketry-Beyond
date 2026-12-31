@@ -15,6 +15,10 @@ item_ids:
 
 Put a programmed chip in the Guidance Computer. A Planet Id Chip selects a planet. A Station Id Chip selects a station, and the rocket controls let you choose an available pad there.
 
+From the ground, a rocket reaches the stations above the planet it launches from and that planet's moons. From a moon it also reaches the parent planet and the parent's other moons.
+
+To reach another planet around the same star, launch from a station in orbit. You'll need a station above that planet too before you can fly back, so launch one there or [warp](warp_travel.md) yours over. Other stars are reached by warping a station.
+
 Sneak and use a Station Id Chip to manage your named return locations on each planet. The protected **Last** entry records where you departed.
 
 If you lose a Station Id Chip, you can link a blank one again. See [replace a lost chip](station_building.md).

@@ -95,7 +95,7 @@ public final class LandingRefusalTests {
                 guest.overrideZ = parked.getZ();
             }
             guest.sync(RocketEntity.FLIGHT, 1);
-            RocketTransfer.transfer(guest, level);
+            guest.transfer(level);
             helper.assertTrue(
                     !guest.isRemoved()
                             && guest.level() == level
@@ -113,7 +113,7 @@ public final class LandingRefusalTests {
             }
             guest.sync(RocketEntity.FLIGHT, 1);
             messages.clear();
-            RocketTransfer.transfer(guest, level);
+            guest.transfer(level);
             helper.assertTrue(
                     player.getVehicle() instanceof RocketEntity arrived
                             && arrived.level() == space

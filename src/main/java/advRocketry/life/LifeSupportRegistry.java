@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -142,6 +143,7 @@ public final class LifeSupportRegistry {
         ENTITIES.register(bus);
         SOUNDS.register(bus);
         bus.addListener(LifeSupportRegistry::capabilities);
+        NeoForge.EVENT_BUS.addListener(SuitPlatingItem::plate);
         bus.addListener(LifeSupportRegistry::creative);
     }
 

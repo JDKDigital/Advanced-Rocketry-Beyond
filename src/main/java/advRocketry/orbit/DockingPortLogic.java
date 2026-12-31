@@ -42,6 +42,10 @@ public final class DockingPortLogic {
     }
 
     public static long attach(ServerLevel space, GalaxyData galaxy, RocketStructure module, int orbit) {
+        return attach(space, galaxy, module, orbit, false);
+    }
+
+    static long attach(ServerLevel space, GalaxyData galaxy, RocketStructure module, int orbit, boolean resuming) {
         for (RocketStructure.Cell source : module.cells) {
             if (!source.state().is(OrbitalRegistry.DOCKING_PORT.get())) continue;
             String target = source.data().getStringOr("docking_target", "");
@@ -57,6 +61,15 @@ public final class DockingPortLogic {
                             || !found.dockingPort()
                             || !target.equals(found.dockingId)) continue;
                     Direction destinationFacing = found.getBlockState().getValue(DockingPortBlock.FACING);
+                    if (resuming)
+                        for (Rotation rotation : Rotation.values())
+                            if (rotation.rotate(sourceFacing) == destinationFacing.getOpposite()
+                                    && placed(
+                                            space,
+                                            module,
+                                            source.position(),
+                                            destination.relative(destinationFacing),
+                                            rotation)) return entry.getKey();
                     for (Rotation rotation : Rotation.values()) {
                         if (rotation.rotate(sourceFacing) != destinationFacing.getOpposite()) continue;
                         BlockPos origin = destination.relative(destinationFacing);
@@ -99,6 +112,14 @@ public final class DockingPortLogic {
                     station.x,
                     station.z,
                     radius)) return false;
+        return true;
+    }
+
+    private static boolean placed(
+            ServerLevel space, RocketStructure module, BlockPos source, BlockPos origin, Rotation rotation) {
+        for (RocketStructure.Cell cell : module.cells)
+            if (!StationLogic.alreadyPlaced(
+                    space, origin.offset(cell.position().subtract(source).rotate(rotation)), cell)) return false;
         return true;
     }
 }

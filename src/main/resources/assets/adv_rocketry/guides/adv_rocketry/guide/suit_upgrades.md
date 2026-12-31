@@ -17,6 +17,7 @@ item_ids:
   - adv_rocketry:reinforced_thermal_lining
   - adv_rocketry:pressure_frame
   - adv_rocketry:reinforced_pressure_frame
+  - adv_rocketry:armor_plating
 ---
 
 # Suit upgrades
@@ -35,6 +36,10 @@ Install these in the chestpiece. One lining protects the whole suit, but you sti
 | Reinforced Pressure Frame | any pressure, including above 8 atm |
 
 Venus needs heat protection and the Reinforced Pressure Frame. Both reinforced modules are made with [Titanium-Iridium Alloy](material_titanium_iridium.md).
+
+## Armor
+
+A bare space suit is about as strong as leather armor. **Armor Plating** gives the piece it is installed in the same armor and toughness as that piece in diamond. It fits in all four pieces, and plating all of them matches a full set of diamond armor. A second plate in the same piece adds nothing.
 
 ## Movement and vision
 
@@ -74,6 +79,10 @@ You can change the default jetpack binding in Controls. Keep oxygen for breathin
 ### Reinforced Pressure Frame
 
 <RecipeFor id="adv_rocketry:reinforced_pressure_frame" fallbackText="No crafting recipe is enabled for this item on this server." />
+
+### Armor Plating
+
+<RecipeFor id="adv_rocketry:armor_plating" fallbackText="No crafting recipe is enabled for this item on this server." />
 
 ## Processing Hover Upgrade
 

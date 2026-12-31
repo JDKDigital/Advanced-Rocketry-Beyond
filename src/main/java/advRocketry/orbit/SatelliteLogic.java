@@ -79,6 +79,13 @@ public final class SatelliteLogic {
         galaxy.setDirty();
     }
 
+    public static boolean deployed(GalaxyData galaxy, ItemStack payload) {
+        if (!SatelliteItem.assembled(payload)) return false;
+        Satellite record =
+                galaxy.satellites.get(payload.get(ModComponents.SATELLITE).id());
+        return record != null && record.deployed;
+    }
+
     public static int deployCargo(ServerLevel level, RocketStructure structure, BlockPos launchPos) {
         GalaxyData galaxy = GalaxyData.get(level.getServer());
         int orbitPlanet = StationLogic.orbitPlanet(galaxy, level, launchPos);

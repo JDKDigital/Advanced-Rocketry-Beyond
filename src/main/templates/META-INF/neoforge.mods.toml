@@ -10,6 +10,9 @@ authors="Advanced Rocketry contributors, LibVulpes contributors, Saymayhem LLC"
 credits="Block, item and space suit art by xMausie"
 description='''Port of the original MIT Advanced Rocketry and LibVulpes sources.'''
 
+[[mixins]]
+config="adv_rocketry.mixins.json"
+
 [[dependencies.adv_rocketry]]
 modId="neoforge"
 type="required"

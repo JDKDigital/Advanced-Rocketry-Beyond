@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": "#c:storage_blocks/diamond",
+    "d": "#c:gems/diamond",
+    "p": "#c:plates/titanium_aluminide"
+  },
+  "pattern": [
+    "pdp",
+    "dbd",
+    "ppp"
+  ],
+  "result": {
+    "id": "adv_rocketry:armor_plating"
+  }
+}

@@ -3,18 +3,19 @@
 
 package advRocketry.rocket.client;
 
+import advRocketry.rocket.RocketAttitude;
 import advRocketry.rocket.RocketEntity;
 import advRocketry.rocket.RocketStructure;
 import advRocketry.util.TagIo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
-import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -29,24 +30,24 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.model.data.ModelData;
+import org.joml.Quaterniondc;
+import org.joml.Quaternionf;
 
 public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRenderer.State> {
-    private final BlockModelResolver blocks;
-    private final Map<BlockState, BlockModelRenderState> models = new HashMap<>();
     private final Map<RocketStructure, ModelData[]> modelData = new WeakHashMap<>();
 
     public static final class State extends EntityRenderState {
         RocketEntity rocket;
         RocketStructure structure;
         MovingBlockRenderState[] movingBlocks;
-        float yaw;
         float partialTick;
-        boolean tipped;
+        float tilt;
+        float heading;
+        Quaterniondc attitude;
     }
 
     public RocketRenderer(EntityRendererProvider.Context context) {
         super(context);
-        blocks = context.getBlockModelResolver();
     }
 
     @Override
@@ -57,7 +58,7 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
     @Override
     public boolean shouldRender(RocketEntity rocket, Frustum frustum, double x, double y, double z) {
         if (super.shouldRender(rocket, frustum, x, y, z)) return true;
-        return rocket.enginesActive()
+        return (rocket.enginesActive() || ReentrySound.active(rocket))
                 && rocket.shouldRender(x, y, z)
                 && frustum.isVisible(getBoundingBoxForCulling(rocket)
                         .expandTowards(0, -10, 0)
@@ -70,8 +71,9 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
         state.rocket = rocket;
         state.structure = rocket.structure();
         state.partialTick = partialTick;
-        state.yaw = Mth.rotLerp(partialTick, rocket.yRotO, rocket.getYRot());
-        state.tipped = rocket.flight() == 3 || rocket.asteroidRcs();
+        state.tilt = rocket.tilt(partialTick);
+        state.heading = rocket.heading(Mth.rotLerp(partialTick, rocket.yRotO, rocket.getYRot()), state.tilt);
+        state.attitude = rocket.attitude(partialTick);
         state.movingBlocks = movingBlocks(
                 rocket,
                 state.structure,
@@ -120,11 +122,30 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         var structure = state.structure;
         pose.pushPose();
-        if (state.tipped) {
-            pose.mulPose(Axis.YP.rotationDegrees(-state.yaw));
-            pose.mulPose(Axis.XP.rotationDegrees(90));
+        if (state.attitude != null) {
+            pose.mulPose(new Quaternionf(state.attitude));
+            pose.mulPose(Axis.XP.rotationDegrees(RocketAttitude.FLAT));
+        } else if (state.tilt > 0) {
+            pose.mulPose(Axis.YP.rotationDegrees(-state.heading));
+            pose.mulPose(Axis.XP.rotationDegrees(state.tilt));
         }
         pose.translate(-structure.width / 2d, 0, -structure.depth / 2d);
+        drawHull(structure, state.movingBlocks, pose, collector, state.lightCoords, state.outlineColor);
+        RocketExhaust.render(state.rocket, state.partialTick, collector, pose);
+        pose.popPose();
+        ReentryGlow.render(state.rocket, state.partialTick, pose, collector);
+        super.submit(state, pose, collector, camera);
+    }
+
+    static void drawHull(
+            RocketStructure structure,
+            MovingBlockRenderState[] moving,
+            PoseStack pose,
+            SubmitNodeCollector collector,
+            int light,
+            int outline) {
+        var resolver = Minecraft.getInstance().getBlockModelResolver();
+        Map<BlockState, BlockModelRenderState> models = new IdentityHashMap<>();
         for (int i = 0; i < structure.cells.size(); i++) {
             var cell = structure.cells.get(i);
             pose.pushPose();
@@ -132,18 +153,15 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
                     cell.position().getX(),
                     cell.position().getY(),
                     cell.position().getZ());
-            if (state.movingBlocks[i] != null) collector.submitMovingBlock(pose, state.movingBlocks[i]);
+            if (moving != null && moving[i] != null) collector.submitMovingBlock(pose, moving[i]);
             else
                 models.computeIfAbsent(cell.state(), block -> {
                             BlockModelRenderState model = new BlockModelRenderState();
-                            blocks.update(model, block, BlockDisplayContext.create());
+                            resolver.update(model, block, BlockDisplayContext.create());
                             return model;
                         })
-                        .submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                        .submit(pose, collector, light, OverlayTexture.NO_OVERLAY, outline);
             pose.popPose();
         }
-        RocketExhaust.render(state.rocket, state.partialTick, collector, pose);
-        pose.popPose();
-        super.submit(state, pose, collector, camera);
     }
 }

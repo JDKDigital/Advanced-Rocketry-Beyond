@@ -191,6 +191,7 @@ final class ModItemModels extends ModItemModelHelpers {
                 true,
                 "layer0",
                 "item/reinforced_thermal_lining");
+        model("item/armor_plating", "minecraft:item/generated", null, true, "layer0", "item/armor_plating");
         model("item/pressure_frame", "minecraft:item/generated", null, true, "layer0", "item/pressure_frame");
         model(
                 "item/reinforced_pressure_frame",

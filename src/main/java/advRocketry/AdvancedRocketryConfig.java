@@ -54,7 +54,12 @@ public final class AdvancedRocketryConfig {
     private static final ModConfigSpec.DoubleValue MICROWAVE_RECEIVER_MULTIPLIER;
     private static final ModConfigSpec.BooleanValue ROCKETS_REQUIRE_FUEL;
     private static final ModConfigSpec.BooleanValue EXPERIMENTAL_SPACE_FLIGHT;
+    private static final ModConfigSpec.BooleanValue SEAMLESS_CREWED_LAUNCHES;
+    private static final ModConfigSpec.BooleanValue GUIDED_SEAMLESS_FLIGHTS;
+    private static final ModConfigSpec.BooleanValue STATION_SEAMLESS_FLIGHTS;
+    private static final ModConfigSpec.BooleanValue REENTRY_HAZARDS;
     private static final ModConfigSpec.BooleanValue TRAVEL_WITHIN_STAR_SYSTEM;
+    private static final ModConfigSpec.IntValue MAX_SEAMLESS_FLIGHTS;
     private static final ModConfigSpec.DoubleValue ROCKET_THRUST_MULTIPLIER;
     private static final ModConfigSpec.DoubleValue FUEL_CAPACITY_MULTIPLIER;
     private static final ModConfigSpec.DoubleValue BUILD_SPEED_MULTIPLIER;
@@ -83,6 +88,8 @@ public final class AdvancedRocketryConfig {
     private static final ModConfigSpec.BooleanValue PLANET_SKY_OVERRIDE;
     private static final ModConfigSpec.BooleanValue STATION_SKY_OVERRIDE;
     private static final ModConfigSpec.BooleanValue OVERWORLD_SKY_OVERRIDE;
+    private static final ModConfigSpec.EnumValue<TerrainDetail> DISTANT_TERRAIN;
+    private static final ModConfigSpec.BooleanValue DEV_THRUSTERS;
     private static final ModConfigSpec.BooleanValue ADVANCED_VFX;
     private static final ModConfigSpec.BooleanValue REDUCED_MOTION;
     private static final ModConfigSpec.BooleanValue SINGULARITY_DISTORTION;
@@ -215,8 +222,23 @@ public final class AdvancedRocketryConfig {
         LAUNCH_BLOCK_DESTRUCTION = builder.define("launchBlockDestruction", false);
         ROCKETS_REQUIRE_FUEL = builder.define("rocketsRequireFuel", true);
         EXPERIMENTAL_SPACE_FLIGHT = builder.define("experimentalSpaceFlight", false);
+        SEAMLESS_CREWED_LAUNCHES = builder.comment(
+                        "In development. With experimentalSpaceFlight, crewed free flights tip over on the way up, fall flat on arrival and flip upright to land. Travel rules are unchanged")
+                .define("seamlessCrewedLaunches", false);
+        GUIDED_SEAMLESS_FLIGHTS = builder.comment(
+                        "In development. With seamlessCrewedLaunches, an autopilot flies crewed rockets with a chip, linker or linked pad to other planets through space instead of moving them there at once. Fuel use, travel rules and landing places are unchanged")
+                .define("guidedSeamlessFlights", false);
+        STATION_SEAMLESS_FLIGHTS = builder.comment(
+                        "In development. The same as guidedSeamlessFlights for crewed trips to or from a space station. The ship waits for a free landing pad for a minute, then turns back")
+                .define("stationSeamlessFlights", false);
+        REENTRY_HAZARDS = builder.comment(
+                        "In development. Burn the crew when a pilot flies into air too fast by hand. The fastest entry costs about 5 hearts. It never kills and does not harm the ship or its cargo. Flights by autopilot are always slow enough")
+                .define("reentryHazards", false);
         TRAVEL_WITHIN_STAR_SYSTEM = builder.comment("Let rockets fly to any planet or station in their own star system")
                 .define("travelWithinStarSystem", false);
+        MAX_SEAMLESS_FLIGHTS = builder.comment(
+                        "With seamlessCrewedLaunches, how many crewed ships can be in free flight at once, counting ships whose crew is offline. More launches return to their pad")
+                .defineInRange("maxSeamlessFlights", 64, 1, 1024);
         ROCKET_THRUST_MULTIPLIER = builder.defineInRange("thrustMultiplier", 1d, .01d, 100d);
         FUEL_CAPACITY_MULTIPLIER = builder.defineInRange("fuelCapacityMultiplier", 1d, .01d, 100d);
         BUILD_SPEED_MULTIPLIER = builder.defineInRange("buildSpeedMultiplier", 1d, .01d, 100d);
@@ -254,11 +276,29 @@ public final class AdvancedRocketryConfig {
         STATION_SKY_OVERRIDE = client.define("StationSkyOverride", true);
         OVERWORLD_SKY_OVERRIDE = client.define("overworldSkyOverride", true);
         ADVANCED_VFX = client.define("advancedVFX", true);
+        DISTANT_TERRAIN = client.defineEnum("distantTerrainDetail", TerrainDetail.FULL);
+        DEV_THRUSTERS = client.define("devThrusters", true);
         REDUCED_MOTION = client.define("reducedMotion", false);
         SINGULARITY_DISTORTION = client.define("singularityDistortion", true);
         EFFECT_DETAIL = client.defineInRange("effectDetail", 2, 0, 2);
         client.pop();
         CLIENT_SPEC = client.build();
+    }
+
+    public enum TerrainDetail {
+        FULL(1),
+        REDUCED(2),
+        OFF(0);
+
+        private final int step;
+
+        TerrainDetail(int step) {
+            this.step = step;
+        }
+
+        public int step() {
+            return step;
+        }
     }
 
     private AdvancedRocketryConfig() {}
@@ -393,6 +433,14 @@ public final class AdvancedRocketryConfig {
         return client(OVERWORLD_SKY_OVERRIDE);
     }
 
+    public static TerrainDetail distantTerrain() {
+        return client(DISTANT_TERRAIN);
+    }
+
+    public static boolean devThrusters() {
+        return client(DEV_THRUSTERS);
+    }
+
     public static boolean advancedVfx() {
         return client(ADVANCED_VFX);
     }
@@ -509,8 +557,28 @@ public final class AdvancedRocketryConfig {
         return get(EXPERIMENTAL_SPACE_FLIGHT);
     }
 
+    public static boolean seamlessCrewedLaunches() {
+        return get(SEAMLESS_CREWED_LAUNCHES);
+    }
+
+    public static boolean guidedSeamlessFlights() {
+        return get(GUIDED_SEAMLESS_FLIGHTS);
+    }
+
+    public static boolean stationSeamlessFlights() {
+        return get(STATION_SEAMLESS_FLIGHTS);
+    }
+
+    public static boolean reentryHazards() {
+        return get(REENTRY_HAZARDS);
+    }
+
     public static boolean travelWithinStarSystem() {
         return get(TRAVEL_WITHIN_STAR_SYSTEM);
+    }
+
+    public static int maxSeamlessFlights() {
+        return get(MAX_SEAMLESS_FLIGHTS);
     }
 
     public static double rocketThrustMultiplier() {

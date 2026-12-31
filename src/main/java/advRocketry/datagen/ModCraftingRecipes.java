@@ -185,6 +185,18 @@ final class ModCraftingRecipes extends ModRecipeHelpers {
                 tag("c:plates/steel"));
         shaped(
                 output,
+                "armor_plating",
+                "adv_rocketry:armor_plating",
+                1,
+                List.of("pdp", "dbd", "ppp"),
+                'p',
+                tag("c:plates/titanium_aluminide"),
+                'd',
+                tag("c:gems/diamond"),
+                'b',
+                tag("c:storage_blocks/diamond"));
+        shaped(
+                output,
                 "reinforced_pressure_frame",
                 "adv_rocketry:reinforced_pressure_frame",
                 1,

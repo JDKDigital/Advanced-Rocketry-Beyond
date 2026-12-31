@@ -88,6 +88,7 @@ public final class SpaceSuitItem extends Item {
                     return fluid.isEmpty() || fluid.is(ProcessingFluids.OXYGEN);
                 }
                 if (stack.getItem() instanceof PressureTankItem) return getType() == ArmorType.CHESTPLATE;
+                if (stack.getItem() instanceof SuitPlatingItem) return true;
                 return switch (getType()) {
                     case HELMET ->
                         stack.is(ModTags.SUIT_DISPLAYS)

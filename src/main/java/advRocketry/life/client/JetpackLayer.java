@@ -61,6 +61,7 @@ public final class JetpackLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 light,
                 OverlayTexture.NO_OVERLAY,
                 -1);
+        DevFlames.render(pose, collector, state);
         pose.popPose();
     }
 }

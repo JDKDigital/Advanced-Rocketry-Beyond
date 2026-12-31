@@ -5,9 +5,19 @@ package advRocketry.space;
 
 /** Original density-dependent fog distances, independent of the client rendering API. */
 public final class AtmosphereVisuals {
+    private static final double HEAT_PER_PRESSURE = .016;
+    private static final double ORBIT_COLD = .88;
+    private static final double ORBIT_HOT = .73;
+    private static final float CABIN_RUMBLE = .3f;
+    private static final float THIN_PITCH = .6f;
+    private static final double DESCENT_COLD = 60;
+    private static final double DESCENT_HOT = 170;
+
     private AtmosphereVisuals() {}
 
     public record Fog(float near, float far) {}
+
+    public record Carried(float volume, float pitch) {}
 
     public static Fog fog(int pressure, boolean upgradedVisor, float distance) {
         int atmosphere = Math.clamp(pressure, 0, upgradedVisor ? 100 : 200);
@@ -18,6 +28,38 @@ public final class AtmosphereVisuals {
 
     public static float densityAtHeight(int pressure, double height) {
         return Math.max(0, pressure) / 100f * (float) Math.clamp(1 + (256 - height) / 200, 0, 1);
+    }
+
+    public static float orbitHeat(int pressure, double radii) {
+        return entryHeat(pressure) * orbitAir(radii);
+    }
+
+    public static float orbitDensity(int pressure, double radii) {
+        return Math.max(0, pressure) / 100f * orbitAir(radii);
+    }
+
+    private static float orbitAir(double radii) {
+        return ease((ORBIT_COLD - radii) / (ORBIT_COLD - ORBIT_HOT));
+    }
+
+    public static Carried engineSound(float density, boolean aboard) {
+        float carried = (float) Math.sqrt(Math.clamp(density, 0, 1));
+        return new Carried(
+                aboard ? CABIN_RUMBLE + (1 - CABIN_RUMBLE) * carried : carried,
+                THIN_PITCH + (1 - THIN_PITCH) * carried);
+    }
+
+    public static float descentHeat(int pressure, double height) {
+        return entryHeat(pressure) * ease((height - DESCENT_COLD) / (DESCENT_HOT - DESCENT_COLD));
+    }
+
+    private static float entryHeat(int pressure) {
+        return (float) (1 - Math.exp(-Math.max(0, pressure) * HEAT_PER_PRESSURE));
+    }
+
+    private static float ease(double value) {
+        double part = Math.clamp(value, 0, 1);
+        return (float) (part * part * (3 - 2 * part));
     }
 
     public static double flux(Star star, int distance) {
