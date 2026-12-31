@@ -1,6 +1,8 @@
 package advRocketry.datagen;
 
 import advRocketry.Main;
+import advRocketry.life.SpaceSuitItem;
+import advRocketry.life.client.SpaceSuitModel;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.processing.client.ProcessingClient;
 import java.util.HashSet;
@@ -12,11 +14,13 @@ import java.util.function.BiConsumer;
 import net.minecraft.client.data.models.ItemModelOutput;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelInstance;
+import net.minecraft.client.renderer.item.EmptyModel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 
@@ -67,9 +71,21 @@ abstract class ModItemModelHelpers {
     }
 
     private static ItemModel.Unbaked plain(String itemPath, Identifier model) {
+        if (BuiltInRegistries.ITEM.getValue(location(itemPath)) instanceof SpaceSuitItem suit) {
+            var base = ItemModelUtils.plainModel(model);
+            var primary = suitColor(model.withSuffix("_primary"), false);
+            return suit.getType() == ArmorType.HELMET || suit.getType() == ArmorType.CHESTPLATE
+                    ? ItemModelUtils.composite(base, primary, suitColor(model.withSuffix("_secondary"), true))
+                    : ItemModelUtils.composite(base, primary);
+        }
         return ProcessingRegistry.COLORS.containsKey(itemPath) && ProcessingRegistry.PART_ITEMS.containsKey(itemPath)
                 ? ItemModelUtils.tintedModel(model, new ProcessingClient.PartTint())
                 : ItemModelUtils.plainModel(model);
+    }
+
+    private static ItemModel.Unbaked suitColor(Identifier model, boolean secondary) {
+        var tint = new SpaceSuitModel.Tint(secondary);
+        return ItemModelUtils.conditional(tint, ItemModelUtils.tintedModel(model, tint), new EmptyModel.Unbaked());
     }
 
     void bucket(String path, String fluid) {

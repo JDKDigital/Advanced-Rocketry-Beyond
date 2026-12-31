@@ -1477,7 +1477,7 @@ final class ModLanguage extends LanguageProvider {
         add("gui.adv_rocketry.suit.colors.hex", "Hex color");
         add("gui.adv_rocketry.suit.colors.apply", "Apply");
         add("gui.adv_rocketry.suit.colors.apply.tip", "Color the piece in the workstation");
-        add("gui.adv_rocketry.suit.colors.worn", "Worn");
+        add("gui.adv_rocketry.suit.colors.worn", "Apply to worn");
         add("gui.adv_rocketry.suit.colors.worn.tip", "Color every suit piece you are wearing");
         add("gui.adv_rocketry.suit.colors.reset", "Reset");
         add("gui.adv_rocketry.suit.colors.reset.tip", "Go back to the original colors. Apply them to finish");

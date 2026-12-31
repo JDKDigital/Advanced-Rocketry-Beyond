@@ -1,6 +1,29 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "adv_rocketry:item/space_boots"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "adv_rocketry:item/space_boots"
+      },
+      {
+        "type": "minecraft:condition",
+        "on_false": {
+          "type": "minecraft:empty"
+        },
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/space_boots_primary",
+          "tints": [
+            {
+              "type": "adv_rocketry:suit_color",
+              "secondary": false
+            }
+          ]
+        },
+        "property": "adv_rocketry:suit_color",
+        "secondary": false
+      }
+    ]
   }
 }

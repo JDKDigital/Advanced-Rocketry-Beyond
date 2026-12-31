@@ -3,10 +3,13 @@ package advRocketry.life.client;
 import advRocketry.Main;
 import advRocketry.life.LifeSupportRegistry;
 import advRocketry.life.SuitColors;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -17,18 +20,26 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import org.jspecify.annotations.Nullable;
 
 public final class SpaceSuitModel implements IClientItemExtensions {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit.png");
+    private static final Identifier COLOR = Identifier.fromNamespaceAndPath(Main.MODID, "suit_color");
     private static final Identifier DYE =
             Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit_dye.png");
     private static final List<SpaceSuitModel> PIECES = List.of(
@@ -170,6 +181,44 @@ public final class SpaceSuitModel implements IClientItemExtensions {
     @Override
     public int getArmorLayerTintColor(ItemStack stack, EquipmentClientInfo.Layer layer, int index, int fallback) {
         return layer.dyeable().isPresent() ? dye(SuitColors.of(stack)) : -1;
+    }
+
+    public record Tint(boolean secondary) implements ItemTintSource, ConditionalItemModelProperty {
+        private static final MapCodec<Tint> MAP_CODEC =
+                Codec.BOOL.fieldOf("secondary").xmap(Tint::new, Tint::secondary);
+
+        @Override
+        public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
+            return 0xff000000 | color(stack);
+        }
+
+        @Override
+        public boolean get(
+                ItemStack stack,
+                @Nullable ClientLevel level,
+                @Nullable LivingEntity owner,
+                int seed,
+                ItemDisplayContext context) {
+            return color(stack) >= 0;
+        }
+
+        private int color(ItemStack stack) {
+            SuitColors colors = SuitColors.of(stack);
+            return secondary ? colors.secondary() : colors.primary();
+        }
+
+        @Override
+        public MapCodec<Tint> type() {
+            return MAP_CODEC;
+        }
+    }
+
+    public static void itemColors(RegisterColorHandlersEvent.ItemTintSources event) {
+        event.register(COLOR, Tint.MAP_CODEC);
+    }
+
+    public static void itemProperties(RegisterConditionalItemModelPropertyEvent event) {
+        event.register(COLOR, Tint.MAP_CODEC);
     }
 
     static int dye(SuitColors colors) {

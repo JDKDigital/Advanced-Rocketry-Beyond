@@ -685,7 +685,7 @@
   "gui.adv_rocketry.suit.colors.reset.tip": "Go back to the original colors. Apply them to finish",
   "gui.adv_rocketry.suit.colors.secondary": "Secondary",
   "gui.adv_rocketry.suit.colors.secondary.tip": "Color of the visor and the chest and air pack lights",
-  "gui.adv_rocketry.suit.colors.worn": "Worn",
+  "gui.adv_rocketry.suit.colors.worn": "Apply to worn",
   "gui.adv_rocketry.suit.colors.worn.tip": "Color every suit piece you are wearing",
   "gui.adv_rocketry.suit.hint.armor": "Space suit piece to change",
   "gui.adv_rocketry.suit.hint.module": "Suit module",

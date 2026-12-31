@@ -2,6 +2,7 @@ package advRocketry.datagen;
 
 import advRocketry.processing.client.JackhammerAnimation;
 import advRocketry.space.BiomeMaterials;
+import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.client.data.models.ItemModelOutput;
 import net.minecraft.client.data.models.model.ItemModelUtils;
@@ -336,6 +337,14 @@ final class ModItemModels extends ModItemModelHelpers {
         model("item/space_elevator", "block/space_elevator", null, true);
         model("item/space_helmet", "minecraft:item/generated", null, true, "layer0", "item/space_helmet");
         model("item/space_leggings", "minecraft:item/generated", null, true, "layer0", "item/space_leggings");
+        for (String piece : List.of("boots", "chestplate", "helmet", "leggings")) {
+            String icon = "item/space_" + piece + "_primary";
+            model(icon, "minecraft:item/generated", null, true, "layer0", icon);
+        }
+        for (String piece : List.of("chestplate", "helmet")) {
+            String icon = "item/space_" + piece + "_secondary";
+            model(icon, "minecraft:item/generated", null, true, "layer0", icon);
+        }
         model("item/space_station", "minecraft:item/generated", null, true, "layer0", "item/spacestationcontainer");
         model("item/station_altitude_controller", "block/station_altitude_controller", null, true);
         model("item/station_builder", "block/station_builder", null, true);

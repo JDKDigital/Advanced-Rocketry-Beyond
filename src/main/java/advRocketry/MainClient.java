@@ -95,6 +95,8 @@ public final class MainClient {
         bus.addListener(SpaceSuitModel::definitions);
         bus.addListener(SpaceSuitModel::forget);
         bus.addListener(SpaceSuitModel::register);
+        bus.addListener(SpaceSuitModel::itemColors);
+        bus.addListener(SpaceSuitModel::itemProperties);
         bus.addListener(RocketClient::layers);
         bus.addListener(SuitHud::register);
         bus.addListener(WarpHud::register);

@@ -61,7 +61,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
                                 ? "gui.adv_rocketry.suit.hint.armor"
                                 : "gui.adv_rocketry.suit.hint.module");
         if (!workstation) return;
-        UiButton toggle = button("colors", 126, 3, 44, 13, () -> {
+        UiButton toggle = button("colors", imageWidth - 50, 3, 44, 13, () -> {
             coloring = !coloring;
             if (coloring) load();
             imageWidth = coloring ? SUIT_WIDTH + COLORS_WIDTH : SUIT_WIDTH;
@@ -91,13 +91,13 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
             if (!typing && digits.length() == 6) choose(Integer.parseInt(digits, 16), false);
         });
         tip(hex, "colors.hex");
-        apply = button("colors.apply", 176, 137, 41, 16, () -> send(false));
+        apply = button("colors.apply", 176, 137, 46, 16, () -> send(false));
         apply.tone(UiButton.Tone.PRIMARY);
         tip(apply, "colors.apply.tip");
-        worn = button("colors.worn", 219, 137, 41, 16, () -> send(true));
+        worn = button("colors.worn", 224, 137, 80, 16, () -> send(true));
         tip(worn, "colors.worn.tip");
         tip(
-                button("colors.reset", 262, 137, 41, 16, () -> {
+                button("colors.reset", 254, 117, 50, 16, () -> {
                     chosen[0] = SuitColors.UNSET;
                     chosen[1] = SuitColors.UNSET;
                     show(true);
@@ -211,7 +211,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
         int left = leftPos + 255;
         int top = topPos + 45;
         int right = leftPos + 303;
-        int bottom = topPos + 131;
+        int bottom = topPos + 114;
         var state = minecraft
                 .getEntityRenderDispatcher()
                 .getRenderer(minecraft.player)
@@ -234,7 +234,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(tilt);
         graphics.entity(
                 person,
-                34,
+                29,
                 new Vector3f(0.0F, person.boundingBoxHeight / 2.0F + 0.0625F, 0.0F),
                 rotation,
                 tilt,
@@ -261,7 +261,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
         if (workstation) {
             UiTheme.card(graphics, 8, 24, 30, 41);
             UiTheme.card(graphics, 38, 24, 130, 41);
-            if (coloring) UiTheme.inset(graphics, 254, 43, 50, 89, UiTheme.BORDER);
+            if (coloring) UiTheme.inset(graphics, 254, 43, 50, 72, UiTheme.BORDER);
         } else UiTheme.card(graphics, 8, 24, 160, 41);
     }
 
