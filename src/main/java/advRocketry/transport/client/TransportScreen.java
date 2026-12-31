@@ -141,7 +141,7 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
                     () -> text(menu.value(22) == 0 ? "filter_allow" : "filter_deny"));
             setting(30, left + 142, 103, 48, -1, "exact", () -> text(menu.value(23) == 1 ? "exact" : "by_type"));
             tag = addRenderableWidget(new UiEditBox(font, leftPos + left, topPos + 141, 132, 15, text("tag_label")));
-            tag.setMaxLength(260);
+            tag.setMaxLength(256);
             tag.setHint(text("tag_hint").copy().withStyle(ChatFormatting.DARK_GRAY));
             tag.setTooltip(Tooltip.create(text("tip.tag")));
             addTag = (UiButton) addRenderableWidget(UiButton.builder(text("tag_add"), b -> addTag())
@@ -161,7 +161,8 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
         int slot = -1;
         if (parts.length == 2)
             try {
-                slot = Math.max(0, Integer.parseInt(parts[0].trim()) - 1);
+                slot = Integer.parseInt(parts[0].trim()) - 1;
+                if (slot < 0) return;
             } catch (NumberFormatException ignored) {
                 return;
             }
@@ -250,7 +251,7 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
             drawText(graphics, text("side_off", name), PANEL_X, 41, UiTheme.MUTED, false);
         else if (pipe(side) && connected(side))
             drawText(graphics, text("side_pipe", name), PANEL_X, 41, UiTheme.WARNING, false);
-        else if (!connected(side) && mode == TransportBlockEntity.INSERT && menu.value(25) == 1)
+        else if (!connected(side) && !pipe(side) && mode == TransportBlockEntity.INSERT && menu.value(25) == 1)
             drawText(graphics, text("side_void", name), PANEL_X, 41, UiTheme.NEGATIVE, false);
         else if (!connected(side)) drawText(graphics, text("side_nothing", name), PANEL_X, 41, UiTheme.WARNING, false);
         else

@@ -316,7 +316,7 @@ public final class TransportNetworks {
         boolean source = false, running = false;
         int blocked = 0;
         for (var end : network.ends) {
-            if (end.mode() != TransportBlockEntity.EXTRACT) continue;
+            if (end.mode() != TransportBlockEntity.EXTRACT || end.handler() == null) continue;
             source = true;
             if (!end.pipe.extracting(end.side)) continue;
             running = true;

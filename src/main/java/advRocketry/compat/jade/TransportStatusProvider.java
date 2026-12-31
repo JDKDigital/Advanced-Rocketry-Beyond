@@ -1,10 +1,12 @@
 package advRocketry.compat.jade;
 
 import advRocketry.Main;
+import advRocketry.transport.TransportBlock;
 import advRocketry.transport.TransportBlockEntity;
 import advRocketry.transport.TransportNetworks;
 import advRocketry.transport.TransportTexts;
 import advRocketry.util.Texts;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -31,9 +33,12 @@ enum TransportStatusProvider implements IServerDataProvider<BlockAccessor> {
         data.putInt(
                 "moved", accessor.getLevel().getGameTime() - pipe.lastTransferTick <= 20 ? pipe.lastTransferAmount : 0);
         var status = TransportNetworks.knownStatus(pipe);
-        data.putString("status", TransportTexts.status(status == null ? TransportNetworks.Status.NO_SOURCE : status));
+        if (status == null && !pipe.getBlockState().getValue(TransportBlock.ENDPOINT))
+            status = TransportNetworks.Status.NO_SOURCE;
+        if (status != null) data.putString("status", TransportTexts.status(status));
         var side = accessor.getSide();
         var config = pipe.side(side);
+        data.putInt("side", side.ordinal());
         data.putInt("mode", pipe.modes[side.ordinal()]);
         data.putInt("priority", config.priority);
         data.putBoolean("filter", config.configured);
@@ -54,7 +59,7 @@ enum TransportStatusProvider implements IServerDataProvider<BlockAccessor> {
             if (data.contains("status")) tooltip.add(Component.translatable(data.getStringOr("status", "")));
             tooltip.add(Texts.translate(
                     "jade.adv_rocketry.transport.side",
-                    TransportTexts.side(accessor.getSide()),
+                    TransportTexts.side(Direction.values()[Math.clamp(data.getIntOr("side", 0), 0, 5)]),
                     TransportTexts.mode(data.getIntOr("mode", 0))));
             if (data.getIntOr("nodes", 0) > 0)
                 tooltip.add(Texts.translate(
