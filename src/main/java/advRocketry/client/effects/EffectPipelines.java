@@ -227,5 +227,10 @@ public final class EffectPipelines {
         event.registerPipeline(PLANET_CLOUDS);
         event.registerPipeline(SKY_TERRAIN);
         event.registerPipeline(ARRIVAL);
+        ShaderCompatibility.copyShaders(RenderPipelines.LIGHTNING, GLOW);
+        ShaderCompatibility.copyShaders(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE, EMISSIVE);
+        ShaderCompatibility.copyShaders(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE, EMISSIVE_HAZE);
+        ShaderCompatibility.copyShaders(RenderPipelines.ENTITY_TRANSLUCENT, SURFACE);
+        ShaderCompatibility.copyShaders(RenderPipelines.ENTITY_TRANSLUCENT, GLASS);
     }
 }

@@ -110,7 +110,7 @@ public final class EffectDraw {
             RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
             GpuTextureView colorView = RenderSystem.outputColorTextureOverride != null
                     ? RenderSystem.outputColorTextureOverride
-                    : target.getColorTextureView();
+                    : ShaderCompatibility.worldView(target.getColorTextureView());
             GpuTextureView depthView = target.useDepth
                     ? (RenderSystem.outputDepthTextureOverride != null
                             ? RenderSystem.outputDepthTextureOverride
@@ -151,7 +151,7 @@ public final class EffectDraw {
             RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
             GpuTextureView colorView = RenderSystem.outputColorTextureOverride != null
                     ? RenderSystem.outputColorTextureOverride
-                    : target.getColorTextureView();
+                    : ShaderCompatibility.worldView(target.getColorTextureView());
             GpuTextureView depthView = target.useDepth
                     ? (RenderSystem.outputDepthTextureOverride != null
                             ? RenderSystem.outputDepthTextureOverride
