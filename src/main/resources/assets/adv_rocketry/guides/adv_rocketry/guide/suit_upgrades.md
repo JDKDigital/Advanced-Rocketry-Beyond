@@ -30,12 +30,16 @@ Install these in the chestpiece. One lining protects the whole suit, but you sti
 
 | Module | Protects against |
 | --- | --- |
-| Thermal Lining | heat above 450 K |
-| Reinforced Thermal Lining | any heat, including 900 K and above |
+| Thermal Lining | heat above 450 K and cold of 250 K and below |
+| Reinforced Thermal Lining | any heat or cold, including 900 K and above and 150 K and below |
 | Pressure Frame | high pressure, above 2 atm |
 | Reinforced Pressure Frame | any pressure, including above 8 atm |
 
 Venus needs heat protection and the Reinforced Pressure Frame. Both reinforced modules are made with [Titanium-Iridium Alloy](material_titanium_iridium.md).
+
+## Frostbite
+
+On a cold world with an atmosphere, frost creeps over your screen and you slow down. Once you are frozen through, you take damage until you warm up. A sealed room with breathable air keeps you warm. At 250 K and below, one piece of leather armor is enough, just as it is in powder snow. At 150 K and below, frostbite sets in faster, hurts more, and only the Reinforced Thermal Lining stops it. Airless worlds don't cause frostbite.
 
 ## Armor
 

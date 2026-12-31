@@ -12,7 +12,8 @@
     },
     "adv_rocketry:reinforced_thermal_lining": {
       "hazards": [
-        "superheated"
+        "superheated",
+        "extreme_cold"
       ]
     },
     "adv_rocketry:space_boots": {
@@ -37,7 +38,8 @@
     },
     "adv_rocketry:thermal_lining": {
       "hazards": [
-        "hot"
+        "hot",
+        "cold"
       ]
     }
   }

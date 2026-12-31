@@ -3,6 +3,7 @@
 
 package advRocketry.life;
 
+import advRocketry.api.Hazard;
 import advRocketry.space.GalaxyData;
 import advRocketry.space.Planet;
 import advRocketry.util.TagBlockEntity;
@@ -30,7 +31,11 @@ public final class AtmosphereDetectorBlockEntity extends TagBlockEntity {
         HIGH_PRESSURE_NO_OXYGEN,
         SUPER_HIGH_PRESSURE_NO_OXYGEN,
         VERY_HOT_NO_OXYGEN,
-        SUPERHEATED_NO_OXYGEN
+        SUPERHEATED_NO_OXYGEN,
+        VERY_COLD,
+        EXTREME_COLD,
+        VERY_COLD_NO_OXYGEN,
+        EXTREME_COLD_NO_OXYGEN
     }
 
     private Target target = Target.AIR;
@@ -58,6 +63,9 @@ public final class AtmosphereDetectorBlockEntity extends TagBlockEntity {
         if (pressure <= 25) return Target.VACUUM;
         if (planet.temperature >= 900) return planet.oxygen ? Target.SUPERHEATED : Target.SUPERHEATED_NO_OXYGEN;
         if (planet.temperature > 450) return planet.oxygen ? Target.VERY_HOT : Target.VERY_HOT_NO_OXYGEN;
+        Hazard cold = Frostbite.hazard(planet);
+        if (cold == Hazard.EXTREME_COLD) return planet.oxygen ? Target.EXTREME_COLD : Target.EXTREME_COLD_NO_OXYGEN;
+        if (cold == Hazard.COLD) return planet.oxygen ? Target.VERY_COLD : Target.VERY_COLD_NO_OXYGEN;
         if (pressure > 800) return planet.oxygen ? Target.SUPER_HIGH_PRESSURE : Target.SUPER_HIGH_PRESSURE_NO_OXYGEN;
         if (pressure > 200) return planet.oxygen ? Target.HIGH_PRESSURE : Target.HIGH_PRESSURE_NO_OXYGEN;
         if (!planet.oxygen) return Target.NO_OXYGEN;

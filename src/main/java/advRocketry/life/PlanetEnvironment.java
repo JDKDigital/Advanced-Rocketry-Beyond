@@ -214,8 +214,8 @@ public final class PlanetEnvironment {
         if (bootArmor.getItem() instanceof SpaceSuitItem boots
                 && boots.countModule(bootArmor, "padded_boots_upgrade") > 0
                 && (!AdvancedRocketryConfig.lowGravityBoots() || planet.gravity < 1)) player.fallDistance = 0;
-        if (AdvancedRocketryConfig.enableOxygen()
-                && player.level().getGameTime() % cadence(planet) == 0
-                && !isExempt(player)) applyAtmosphere(player, player.level(), planet);
+        if (!AdvancedRocketryConfig.enableOxygen() || isExempt(player)) return;
+        Frostbite.tick(player, player.level(), planet);
+        if (player.level().getGameTime() % cadence(planet) == 0) applyAtmosphere(player, player.level(), planet);
     }
 }

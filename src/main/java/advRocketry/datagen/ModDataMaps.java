@@ -115,10 +115,10 @@ final class ModDataMaps extends DataMapProvider {
                 .add(id("adv_rocketry:space_chestplate"), airless, false)
                 .add(id("adv_rocketry:space_leggings"), airless, false)
                 .add(id("adv_rocketry:space_boots"), airless, false)
-                .add(id("adv_rocketry:thermal_lining"), new HazardProtection(Set.of(Hazard.HOT)), false)
+                .add(id("adv_rocketry:thermal_lining"), new HazardProtection(Set.of(Hazard.HOT, Hazard.COLD)), false)
                 .add(
                         id("adv_rocketry:reinforced_thermal_lining"),
-                        new HazardProtection(Set.of(Hazard.SUPERHEATED)),
+                        new HazardProtection(Set.of(Hazard.SUPERHEATED, Hazard.EXTREME_COLD)),
                         false)
                 .add(id("adv_rocketry:pressure_frame"), new HazardProtection(Set.of(Hazard.HIGH_PRESSURE)), false)
                 .add(

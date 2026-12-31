@@ -21,7 +21,7 @@ item_ids:
 
 Put on the full suit before you enter an airless area. Your breathing oxygen comes from the pressure tanks in the chestpiece, so a helmet alone won't protect you.
 
-The basic suit protects you from vacuum and from air you can't breathe. That covers airless moons, stations and cold planets like Mars. Hot or dense atmospheres need a lining in the chestpiece first. See [Suit upgrades](suit_upgrades.md) before you fly somewhere like Venus.
+The basic suit protects you from vacuum and from air you can't breathe. That covers airless moons and stations. Hot, cold or dense atmospheres need a lining in the chestpiece first. See [Suit upgrades](suit_upgrades.md) before you fly somewhere like Venus.
 
 Use the Suit Workstation to add pressure tanks to your chestpiece. Check the pressure tank recipes in JEI to see which materials you can use. To fill the tanks, supply an Oxygen Charger with oxygen and stand on it. The charger can also fill jetpack tanks with hydrogen. Connect it to FE and it stores up to 400,000 FE for charging an Electric Jetpack.
 

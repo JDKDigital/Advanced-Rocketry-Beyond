@@ -209,6 +209,8 @@ final class ModLanguage extends LanguageProvider {
         add("hazard.adv_rocketry.hot", "heat");
         add("hazard.adv_rocketry.super_high_pressure", "extreme pressure");
         add("hazard.adv_rocketry.high_pressure", "high pressure");
+        add("hazard.adv_rocketry.extreme_cold", "extreme cold");
+        add("hazard.adv_rocketry.cold", "cold");
         add("message.adv_rocketry.space_suit.protects", "Protects against: %s");
         add(
                 "message.adv_rocketry.space_suit.install_in_chestpiece",
@@ -544,6 +546,10 @@ final class ModLanguage extends LanguageProvider {
         add("atmosphere.adv_rocketry.super_high_pressure_no_oxygen", "Super high pressure no oxygen");
         add("atmosphere.adv_rocketry.very_hot_no_oxygen", "Very hot no oxygen");
         add("atmosphere.adv_rocketry.superheated_no_oxygen", "Superheated no oxygen");
+        add("atmosphere.adv_rocketry.very_cold", "Very cold");
+        add("atmosphere.adv_rocketry.extreme_cold", "Extreme cold");
+        add("atmosphere.adv_rocketry.very_cold_no_oxygen", "Very cold no oxygen");
+        add("atmosphere.adv_rocketry.extreme_cold_no_oxygen", "Extreme cold no oxygen");
     }
 
     private void addAdvancement() {

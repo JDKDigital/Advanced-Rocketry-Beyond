@@ -554,17 +554,19 @@ it.
 
 Any armor can work as a space suit by declaring its abilities in three item data maps. ARB's own suit
 uses the same maps. Each piece covers `vacuum`, and modules in the chestplate add what their own
-`hazard_protection` entry lists, for the whole suit. `vacuum` and `low_oxygen` are the exception: every
-piece must cover them itself. To make the suit cover everything, give `adv_rocketry:space_chestplate`
+`hazard_protection` entry lists, for the whole suit. `vacuum` and `low_oxygen` are the exception: a
+module cannot add them, so the pieces must cover them themselves. To make the suit cover everything, give `adv_rocketry:space_chestplate`
 all the hazards. Airtight armor covers `vacuum` and `low_oxygen`.
 
 Items in the tag `adv_rocketry:suit_modules/protection` fit in the chestplate, and items in
 `adv_rocketry:suit_modules/display` fit in the helmet and add their `helmet_display` entry.
 
 - **`adv_rocketry:hazard_protection`** lists the `hazards` a piece covers: `low_oxygen`, `vacuum`,
-  `hot` (above 450 K), `superheated` (900 K and up), `high_pressure` (above 200) and
-  `super_high_pressure` (above 800). `vacuum` also covers `low_oxygen`, `superheated` covers `hot`, and
-  `super_high_pressure` covers `high_pressure`. Helmet and chestplate must both cover `low_oxygen`; all
+  `hot` (above 450 K), `superheated` (900 K and up), `cold` (250 K and below), `extreme_cold` (150 K and
+  below), `high_pressure` (above 200) and `super_high_pressure` (above 800). `vacuum` also covers
+  `low_oxygen`, `superheated` covers `hot`, `extreme_cold` covers `cold`, and `super_high_pressure` covers
+  `high_pressure`. Cold only affects players, and only on worlds with an atmosphere above 25. Items in
+  `minecraft:freeze_immune_wearables` also stop `cold`, but not `extreme_cold`. Helmet and chestplate must both cover `low_oxygen`; all
   four pieces must cover any other hazard. Only the hazards a set leaves uncovered affect the wearer.
 - **`adv_rocketry:air_supply`** gives a chestplate a `capacity` of air, and an optional `refill`: how much
   it regains each second in breathable air. Air is used in a vacuum, in thin air and without oxygen. The

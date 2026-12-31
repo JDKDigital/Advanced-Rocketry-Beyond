@@ -12,7 +12,9 @@ public enum Hazard implements StringRepresentable {
     SUPERHEATED(null),
     HOT(SUPERHEATED),
     SUPER_HIGH_PRESSURE(null),
-    HIGH_PRESSURE(SUPER_HIGH_PRESSURE);
+    HIGH_PRESSURE(SUPER_HIGH_PRESSURE),
+    EXTREME_COLD(null),
+    COLD(EXTREME_COLD);
 
     public static final Codec<Hazard> CODEC = StringRepresentable.fromEnum(Hazard::values);
     final @Nullable Hazard stronger;
