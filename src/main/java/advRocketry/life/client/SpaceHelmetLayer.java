@@ -33,7 +33,7 @@ public final class SpaceHelmetLayer<S extends HumanoidRenderState, M extends Hum
     public static final ModelLayerLocation LAYER =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(Main.MODID, "space_helmet"), "main");
     private static final Identifier TEXTURE =
-            Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit_helmet.png");
+            Identifier.fromNamespaceAndPath(Main.MODID, "textures/models/armor/spacesuit.png");
     private final ModelPart shell;
     private final ModelPart visor;
 
@@ -80,7 +80,7 @@ public final class SpaceHelmetLayer<S extends HumanoidRenderState, M extends Hum
                 "visor_glass",
                 CubeListBuilder.create().texOffs(43, 15).addBox(-4.0F, -7.0F, -5.5F, 8.0F, 5.0F, 2.0F, none),
                 PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 64);
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     public static void definitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
