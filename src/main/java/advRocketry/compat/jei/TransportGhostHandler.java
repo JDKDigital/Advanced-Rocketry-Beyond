@@ -18,7 +18,7 @@ final class TransportGhostHandler implements IGhostIngredientHandler<TransportSc
         var menu = screen.getMenu();
         Object value = ingredient.getIngredient();
         if (!(value instanceof ItemStack) && !(value instanceof FluidStack)) return List.of();
-        if (menu.kind == TransportRegistry.Kind.ENERGY) return List.of();
+        if (!menu.filtering()) return List.of();
         var result = new ArrayList<Target<I>>();
         for (int i = 0; i < 9; i++) {
             int index = i;

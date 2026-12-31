@@ -35,6 +35,8 @@ public final class TransportSideConfig {
     int scanCursor;
     int scannedSinceProgress;
     boolean scanIncomplete;
+    boolean offered;
+    int blocked;
     final TransportRetry retry = new TransportRetry();
 
     public static final class Entry {

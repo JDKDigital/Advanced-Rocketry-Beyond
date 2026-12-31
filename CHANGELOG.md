@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+- Rebuilt the cable, pipe and conduit menu. Each side names the block it touches, the settings shown fit what that side does, and a line at the top says why nothing is moving. Jade shows the same line.
+
 ## 1.4.1
 
 - Fixed generated gas giants never having helium-3. It needed more gravity than a generated giant can have. Gases are chosen when the galaxy is generated, so this only affects new worlds.

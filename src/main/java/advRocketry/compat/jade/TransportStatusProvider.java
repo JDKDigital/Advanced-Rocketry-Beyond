@@ -2,6 +2,9 @@ package advRocketry.compat.jade;
 
 import advRocketry.Main;
 import advRocketry.transport.TransportBlockEntity;
+import advRocketry.transport.TransportNetworks;
+import advRocketry.transport.TransportTexts;
+import advRocketry.util.Texts;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -27,13 +30,14 @@ enum TransportStatusProvider implements IServerDataProvider<BlockAccessor> {
         data.putInt("channel", pipe.channel);
         data.putInt(
                 "moved", accessor.getLevel().getGameTime() - pipe.lastTransferTick <= 20 ? pipe.lastTransferAmount : 0);
-        data.putInt("blocked", pipe.blockedReason);
+        var status = TransportNetworks.knownStatus(pipe);
+        data.putString("status", TransportTexts.status(status == null ? TransportNetworks.Status.NO_SOURCE : status));
         var side = accessor.getSide();
         var config = pipe.side(side);
         data.putInt("mode", pipe.modes[side.ordinal()]);
         data.putInt("priority", config.priority);
         data.putBoolean("filter", config.configured);
-        data.putBoolean("void", config.disposal);
+        data.putBoolean("void", config.disposal && pipe.modes[side.ordinal()] == TransportBlockEntity.INSERT);
     }
 
     enum Client implements IBlockComponentProvider {
@@ -47,14 +51,24 @@ enum TransportStatusProvider implements IServerDataProvider<BlockAccessor> {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             var data = accessor.getServerData();
-            tooltip.add(Component.literal(
-                    "Network: " + data.getIntOr("nodes", 0) + " pipes / Channel: " + data.getIntOr("channel", 0)));
-            tooltip.add(Component.literal(
-                    "Priority: " + data.getIntOr("priority", 0) + " / Last transfer: " + data.getIntOr("moved", 0)));
-            String[] reasons = {"Ready", "Retry delay", "No eligible destination", "No movement"};
-            tooltip.add(Component.literal(reasons[Math.clamp(data.getIntOr("blocked", 0), 0, 3)]));
-            if (data.getBooleanOr("filter", false)) tooltip.add(Component.literal("Side filter enabled"));
-            if (data.getBooleanOr("void", false)) tooltip.add(Component.literal("Overflow disposal enabled"));
+            if (data.contains("status")) tooltip.add(Component.translatable(data.getStringOr("status", "")));
+            tooltip.add(Texts.translate(
+                    "jade.adv_rocketry.transport.side",
+                    TransportTexts.side(accessor.getSide()),
+                    TransportTexts.mode(data.getIntOr("mode", 0))));
+            if (data.getIntOr("nodes", 0) > 0)
+                tooltip.add(Texts.translate(
+                        "jade.adv_rocketry.transport.network",
+                        data.getIntOr("nodes", 0),
+                        TransportTexts.channel(data.getIntOr("channel", 0))));
+            if (data.getIntOr("moved", 0) > 0)
+                tooltip.add(Texts.translate("jade.adv_rocketry.transport.moved", data.getIntOr("moved", 0)));
+            if (data.getIntOr("priority", 0) != 0)
+                tooltip.add(Texts.translate("jade.adv_rocketry.transport.priority", data.getIntOr("priority", 0)));
+            if (data.getBooleanOr("filter", false))
+                tooltip.add(Component.translatable("jade.adv_rocketry.transport.filter"));
+            if (data.getBooleanOr("void", false))
+                tooltip.add(Component.translatable("jade.adv_rocketry.transport.void"));
         }
     }
 }

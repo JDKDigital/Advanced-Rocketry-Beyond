@@ -69,12 +69,15 @@ public class UiButton extends Button {
             setTooltip(Tooltip.create(getMessage()));
             automaticTooltip = true;
         }
+        var styled = getMessage().getStyle().getColor();
         graphics.text(
                 font,
                 label,
                 getX() + inset + (width - inset - font.width(label)) / 2,
                 getY() + (height - 8) / 2,
-                selected ? UiTheme.ACCENT : active ? UiTheme.TEXT : UiTheme.DISABLED,
+                selected
+                        ? UiTheme.ACCENT
+                        : !active ? UiTheme.DISABLED : styled == null ? UiTheme.TEXT : 0xff000000 | styled.getValue(),
                 false);
     }
 

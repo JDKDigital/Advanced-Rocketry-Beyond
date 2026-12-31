@@ -26,7 +26,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class TransportMenu extends ModMenu {
     public final TransportRegistry.Kind kind;
-    private final BlockPos pos;
+    public final BlockPos pos;
     private final TransportBlockEntity pipe;
     private final SplitIntData data;
     private int selected;
@@ -50,16 +50,24 @@ public final class TransportMenu extends ModMenu {
         this.pos = pos;
         this.kind = kind;
         this.pipe = pipe;
-        if (pipe != null) filter.setStackInSlot(0, pipe.filter.copy());
+        if (pipe != null) {
+            filter.setStackInSlot(0, pipe.filter.copy());
+            selected = startingSide(pipe);
+        }
         if (kind == TransportRegistry.Kind.ITEM)
-            addSlot(new SlotItemHandler(filter, 0, 396, 139) {
+            addSlot(new SlotItemHandler(filter, 0, 395, 159) {
                 @Override
                 public boolean mayPickup(Player player) {
                     return false;
                 }
             });
         for (int i = 0; i < 9; i++)
-            addSlot(new SlotItemHandler(ghosts, i, 8 + i * 18, 104) {
+            addSlot(new SlotItemHandler(ghosts, i, 224 + i * 18, 122) {
+                @Override
+                public boolean isActive() {
+                    return filtering();
+                }
+
                 @Override
                 public boolean mayPickup(Player player) {
                     return false;
@@ -73,8 +81,8 @@ public final class TransportMenu extends ModMenu {
         refreshGhosts();
         addPlayerInventory(inventory, 129, 158);
         data = pipe == null
-                ? SplitIntData.client(27)
-                : SplitIntData.server(27, index -> {
+                ? SplitIntData.client(28)
+                : SplitIntData.server(28, index -> {
                     if (index < 6) return pipe.modes[index];
                     var network = snapshot();
                     return switch (index) {
@@ -103,11 +111,29 @@ public final class TransportMenu extends ModMenu {
                         case 24 -> pipe.sides[selected].sensor ? 1 : 0;
                         case 25 -> pipe.sides[selected].disposal ? 1 : 0;
                         case 26 -> pipe.blockedReason;
+                        case 27 -> TransportNetworks.status(pipe).ordinal();
                         case 12 -> pipe.getBlockState().getValue(TransportBlock.ACTIVE) ? 1 : 0;
                         default -> 0;
                     };
                 });
         addDataSlots(data);
+    }
+
+    private static int startingSide(TransportBlockEntity pipe) {
+        int found = -1;
+        for (Direction side : Direction.values()) {
+            int index = side.ordinal();
+            if (pipe.modes[index] == TransportBlockEntity.DISABLED || TransportNetworks.capability(pipe, side) == null)
+                continue;
+            if (pipe.modes[index] == TransportBlockEntity.EXTRACT) return index;
+            if (found < 0) found = index;
+        }
+        return Math.max(found, 0);
+    }
+
+    public boolean filtering() {
+        return kind != TransportRegistry.Kind.ENERGY
+                && value(Math.clamp(value(13), 0, 5)) != TransportBlockEntity.DISABLED;
     }
 
     private TransportNetworks.Network snapshot() {
@@ -158,10 +184,12 @@ public final class TransportMenu extends ModMenu {
                 || !player.mayBuild()
                 || player.isSpectator()
                 || side != selected
-                || slot < 0
+                || slot < -1
                 || slot >= 9) return;
         var id = Identifier.tryParse(text.startsWith("#") ? text.substring(1) : text);
         if (id == null) return;
+        for (int i = 0; slot < 0 && i < 9; i++) if (pipe.sides[selected].entries[i] == null) slot = i;
+        if (slot < 0) return;
         pipe.sides[selected].configured = true;
         pipe.sides[selected].entries[slot] = new TransportSideConfig.Entry(ItemStack.EMPTY, FluidStack.EMPTY, id);
         pipe.policyChanged();

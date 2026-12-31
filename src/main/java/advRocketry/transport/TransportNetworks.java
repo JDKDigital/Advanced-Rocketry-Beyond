@@ -33,10 +33,15 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import org.jetbrains.annotations.Nullable;
 
 /** Cached loaded-only topology. One endpoint performs bounded work per network tick. */
 public final class TransportNetworks {
     public static final int MAX_NODES = 4096;
+    private static final int STATUS_TICKS = 10;
+    private static final int NO_TARGET = 2;
+    private static final int NOTHING = 3;
+    private static final int NO_ROOM = 4;
     private static final Map<Level, Map<BlockPos, Network>> CACHE = new WeakHashMap<>();
     private static final Map<Level, Set<BlockPos>> DIRTY = new WeakHashMap<>();
     private static final Map<Level, DiscoveryBudget> BUDGETS = new WeakHashMap<>();
@@ -61,6 +66,7 @@ public final class TransportNetworks {
         var network = cache == null ? null : cache.get(pipe.getBlockPos());
         pipe.wake();
         if (network == null) return;
+        network.status = null;
         for (var worker : network.workers) worker.wake();
         if (reorder)
             network.outputs.sort(Comparator.comparingInt((End end) -> end.pipe.side(end.side).priority)
@@ -89,6 +95,10 @@ public final class TransportNetworks {
         long lastPulse = Long.MIN_VALUE;
         boolean invalid;
         public boolean oversized;
+        boolean deferred;
+        Status status;
+        long statusTick = Long.MIN_VALUE;
+        long movedTick = Long.MIN_VALUE;
         public boolean roundRobin;
         int probesRemaining;
         long lastTick = Long.MIN_VALUE;
@@ -205,6 +215,7 @@ public final class TransportNetworks {
         // Incomplete discovery never exposes a functioning subnet or enters the cache.
         if (budget.remaining < MAX_NODES + 1) {
             network.oversized = true;
+            network.deferred = true;
             return network;
         }
         var seen = network.members;
@@ -266,6 +277,65 @@ public final class TransportNetworks {
         return network;
     }
 
+    public enum Status {
+        READY,
+        MOVING,
+        TOO_LARGE,
+        MIXED_FLUIDS,
+        NO_SOURCE,
+        NO_DESTINATION,
+        SOURCE_REDSTONE,
+        DESTINATION_REDSTONE,
+        NOTHING_TO_TAKE,
+        NO_ROOM
+    }
+
+    public static Status status(TransportBlockEntity pipe) {
+        return status(network(pipe), pipe.getLevel().getGameTime());
+    }
+
+    @Nullable
+    public static Status knownStatus(TransportBlockEntity pipe) {
+        var cache = CACHE.get(pipe.getLevel());
+        var network = cache == null ? null : cache.get(pipe.getBlockPos());
+        return network == null ? null : status(network, pipe.getLevel().getGameTime());
+    }
+
+    private static Status status(Network network, long now) {
+        if (network.deferred) return Status.READY;
+        if (network.status == null || now - network.statusTick >= STATUS_TICKS || now < network.statusTick) {
+            network.status = scan(network, now);
+            network.statusTick = now;
+        }
+        return network.status;
+    }
+
+    private static Status scan(Network network, long now) {
+        if (network.oversized) return Status.TOO_LARGE;
+        if (network.conflicted()) return Status.MIXED_FLUIDS;
+        boolean source = false, running = false;
+        int blocked = 0;
+        for (var end : network.ends) {
+            if (end.mode() != TransportBlockEntity.EXTRACT) continue;
+            source = true;
+            if (!end.pipe.extracting(end.side)) continue;
+            running = true;
+            int reason = end.pipe.side(end.side).blocked;
+            if (reason == NO_ROOM || blocked == 0 || blocked == NOTHING && reason == NO_TARGET) blocked = reason;
+        }
+        if (!source) return Status.NO_SOURCE;
+        if (network.outputs.isEmpty()) return Status.NO_DESTINATION;
+        if (!running) return Status.SOURCE_REDSTONE;
+        if (network.outputs.stream().noneMatch(end -> end.pipe.inserting(end.side))) return Status.DESTINATION_REDSTONE;
+        if (network.movedTick != Long.MIN_VALUE && now - network.movedTick <= 40) return Status.MOVING;
+        return switch (blocked) {
+            case NO_TARGET -> Status.NO_DESTINATION;
+            case NOTHING -> Status.NOTHING_TO_TAKE;
+            case NO_ROOM -> Status.NO_ROOM;
+            default -> Status.READY;
+        };
+    }
+
     public static void tick(TransportBlockEntity endpoint) {
         if (!(endpoint.getLevel() instanceof ServerLevel level)) return;
         Network network = network(endpoint);
@@ -316,7 +386,8 @@ public final class TransportNetworks {
             }
             var targets = destinations(network, source);
             if (targets.isEmpty()) {
-                source.pipe.blockedReason = 2;
+                source.pipe.blockedReason = NO_TARGET;
+                config.blocked = NO_TARGET;
                 continue;
             }
             if (endpoint.kind() == TransportRegistry.Kind.ENERGY) {
@@ -331,6 +402,7 @@ public final class TransportNetworks {
             if (handler == null) continue;
             if (network.probesRemaining <= 0) break;
             config.scanIncomplete = false;
+            if (config.scannedSinceProgress == 0) config.offered = false;
             int allowance = Math.min(budget, config.extractionLimit);
             int moved =
                     switch (endpoint.kind()) {
@@ -343,7 +415,9 @@ public final class TransportNetworks {
                 config.retry.attempted(
                         now, moved, endpoint.kind() == TransportRegistry.Kind.ITEM ? 20 : 1, config.retryCap);
             leader.sourceCursor = (sourceStart + i + 1) % Math.max(1, count);
-            if (moved == 0) source.pipe.blockedReason = 3;
+            if (moved > 0) config.blocked = 0;
+            else if (!config.scanIncomplete)
+                source.pipe.blockedReason = config.blocked = config.offered ? NO_ROOM : NOTHING;
             if (moved > 0) {
                 source.pipe.transferred(source.side, moved);
                 config.cursor = (config.cursor + 1) & Integer.MAX_VALUE;
@@ -352,6 +426,7 @@ public final class TransportNetworks {
             }
         }
         int moved = initial - budget;
+        if (moved > 0) network.movedTick = now;
         if (moved > 0) for (var pipe : network.workers) pipe.spent += moved;
         if (moved > 0 && (network.lastPulse == Long.MIN_VALUE || now - network.lastPulse >= 4)) {
             network.lastPulse = now;
@@ -439,6 +514,7 @@ public final class TransportNetworks {
         source.pipe.resetEnergyBudget();
         int available = input.extractEnergy(Math.min(budget, 5000 - source.pipe.energyIn[source.side.ordinal()]), true);
         if (available <= 0) return 0;
+        source.pipe.side(source.side).offered = true;
         int accepted = 0;
         for (var target : targets)
             if (target.handler() instanceof IEnergyStorage output && output != input && output.canReceive()) {
@@ -481,6 +557,7 @@ public final class TransportNetworks {
             candidate.setAmount(Math.min(candidate.getAmount(), budget));
             candidate = input.drain(candidate, FluidAction.SIMULATE);
             if (candidate.isEmpty()) continue;
+            config.offered = true;
             int accepted = 0;
             for (var target : targets)
                 if (target.pipe.side(target.side).accepts(candidate)
@@ -533,6 +610,7 @@ public final class TransportNetworks {
             network.probesRemaining--;
             ItemStack candidate = input.extractItem(currentSlot, roundRobin ? 1 : budget, true);
             if (candidate.isEmpty() || !source.pipe.accepts(source.side, candidate)) continue;
+            config.offered = true;
             int accepted = 0;
             for (var target : targets)
                 if (target.pipe.accepts(target.side, candidate)

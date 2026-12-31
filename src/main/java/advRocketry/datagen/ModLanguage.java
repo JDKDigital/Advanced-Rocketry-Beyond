@@ -1338,35 +1338,129 @@ final class ModLanguage extends LanguageProvider {
         add("gui.adv_rocketry.station_chip.planet", "Planet %s%s");
         add("gui.adv_rocketry.structure_preview.projector_all_layers", "Projector: all layers");
         add("gui.adv_rocketry.structure_preview.projector_layer", "Projector: layer %s/%s");
-        add("gui.adv_rocketry.transport.any_fluid", "Any fluid");
         add("gui.adv_rocketry.transport.clear_fluid_lock", "Clear fluid lock");
-        add(
-                "gui.adv_rocketry.transport.controls_extraction_at_this_pipe_only",
-                "Controls extraction at this pipe only; insertion stays available.");
-        add("gui.adv_rocketry.transport.endpoint_buffer_fe", "Endpoint buffer: %s FE");
-        add(
-                "gui.adv_rocketry.transport.endpoint_filter_click_with_carried_item",
-                "Endpoint filter: click with carried item");
-        add("gui.adv_rocketry.transport.lock_buffer_mb", "Lock: %s | Buffer: %s mB");
-        add(
-                "gui.adv_rocketry.transport.machine_side_insert_extract_disabled_disabling",
-                "Machine side: insert / extract / disabled. Disabling a pipe side disconnects that" + " branch.");
-        add("gui.adv_rocketry.transport.mode_disabled", "Disabled");
+        add("gui.adv_rocketry.transport.mode_disabled", "Off");
         add("gui.adv_rocketry.transport.mode_extract", "Extract");
         add("gui.adv_rocketry.transport.mode_insert", "Insert");
+        add("gui.adv_rocketry.transport.storage", "Storage");
+        add("gui.adv_rocketry.transport.always", "Always");
+        add("gui.adv_rocketry.transport.signal_on", "Signal on");
+        add("gui.adv_rocketry.transport.signal_off", "Signal off");
+        add("gui.adv_rocketry.transport.pull", "Pull: %s");
+        add("gui.adv_rocketry.transport.push", "Push: %s");
+        add("gui.adv_rocketry.transport.all_pull", "Pull: %s");
+        add("gui.adv_rocketry.transport.send", "Send: %s");
+        add("gui.adv_rocketry.transport.send.legacy", "In order");
+        add("gui.adv_rocketry.transport.send.nearest", "Nearest");
+        add("gui.adv_rocketry.transport.send.furthest", "Furthest");
+        add("gui.adv_rocketry.transport.send.random", "Random");
+        add("gui.adv_rocketry.transport.send.round_robin", "Rotate");
+        add("gui.adv_rocketry.transport.max", "Max: %s");
+        add("gui.adv_rocketry.transport.no_limit", "No limit");
+        add("gui.adv_rocketry.transport.retry_steady", "Retry: Steady");
+        add("gui.adv_rocketry.transport.retry_slower", "Retry: Slower");
+        add("gui.adv_rocketry.transport.void_off", "Extra: Keep");
+        add("gui.adv_rocketry.transport.void_on", "Extra: Destroy");
+        add("gui.adv_rocketry.transport.priority", "Priority %s");
+        add("gui.adv_rocketry.transport.sensor_on", "Redstone pulse when moving: On");
+        add("gui.adv_rocketry.transport.sensor_off", "Redstone pulse when moving: Off");
+        add("gui.adv_rocketry.transport.filter_off", "Filter: Off");
+        add("gui.adv_rocketry.transport.filter_on", "Filter: On");
+        add("gui.adv_rocketry.transport.filter_allow", "Only these");
+        add("gui.adv_rocketry.transport.filter_deny", "All but these");
+        add("gui.adv_rocketry.transport.exact", "Exact");
+        add("gui.adv_rocketry.transport.by_type", "By type");
+        add("gui.adv_rocketry.transport.tag_label", "Filter tag");
+        add("gui.adv_rocketry.transport.tag_hint", "c:ingots/iron");
+        add("gui.adv_rocketry.transport.tag_add", "Add tag");
+        add("gui.adv_rocketry.transport.channel", "Color: %s");
+        add("gui.adv_rocketry.transport.channel.none", "None");
+        add("gui.adv_rocketry.transport.share_evenly", "Share: Evenly");
+        add("gui.adv_rocketry.transport.share_fill", "Share: Fill first");
+        add("gui.adv_rocketry.transport.whole", "All sides");
+        add("gui.adv_rocketry.transport.shared_filter", "Shared filter");
+        add("gui.adv_rocketry.transport.shared_filter_help", "Used by sides whose own filter is off.");
+        add("gui.adv_rocketry.transport.nothing", "Nothing");
+        add("gui.adv_rocketry.transport.side_row", "%s: %s");
+        add("gui.adv_rocketry.transport.side_off", "%s is off and not connected");
+        add("gui.adv_rocketry.transport.side_pipe", "%s joins another conduit");
+        add("gui.adv_rocketry.transport.side_nothing", "%s has nothing to connect to");
+        add("gui.adv_rocketry.transport.side_void", "%s destroys what fits nowhere else");
+        add("gui.adv_rocketry.transport.side_from", "Taking from %s");
+        add("gui.adv_rocketry.transport.side_into", "Putting into %s");
+        add("gui.adv_rocketry.transport.side.down", "Down");
+        add("gui.adv_rocketry.transport.side.up", "Up");
+        add("gui.adv_rocketry.transport.side.north", "North");
+        add("gui.adv_rocketry.transport.side.south", "South");
+        add("gui.adv_rocketry.transport.side.west", "West");
+        add("gui.adv_rocketry.transport.side.east", "East");
+        add("gui.adv_rocketry.transport.rate.item", "16 items/s, network of %s");
+        add("gui.adv_rocketry.transport.rate.fluid", "4,000 mB/t, network of %s");
+        add("gui.adv_rocketry.transport.rate.energy", "5,000 FE/t per side, network of %s");
+        add("gui.adv_rocketry.transport.status.ready", "Ready");
+        add("gui.adv_rocketry.transport.status.moving", "Moving");
+        add("gui.adv_rocketry.transport.status.too_large", "Too large. Split it into networks of 4,096 or fewer");
+        add("gui.adv_rocketry.transport.status.mixed_fluids", "Two different fluids or fluid locks are connected");
         add(
-                "gui.adv_rocketry.transport.network_wide_round_robin_gives_each",
-                "Network-wide round robin gives each accepting destination one item per turn.");
-        add("gui.adv_rocketry.transport.redstone_ignore", "Ignore redstone signal");
-        add("gui.adv_rocketry.transport.redstone_no_signal", "Needs no signal");
-        add("gui.adv_rocketry.transport.redstone_signal", "Needs signal");
-        add("gui.adv_rocketry.transport.routing_fill_first", "Routing: fill first");
-        add("gui.adv_rocketry.transport.routing_round_robin", "Routing: round robin");
-        add("gui.adv_rocketry.transport.sections", "%s | %s sections");
-        add("gui.adv_rocketry.transport.side_mode", "%s: %s");
+                "gui.adv_rocketry.transport.status.no_source",
+                "Nothing to take from. Set the side touching your source to Extract");
         add(
-                "gui.adv_rocketry.transport.sneak_use_a_filled_bucket_to",
-                "Sneak-use a filled bucket to lock the loaded network; an empty bucket voids pipe buffers" + " only.");
+                "gui.adv_rocketry.transport.status.no_destination",
+                "Nowhere to send to. Set the side touching the destination to Insert");
+        add("gui.adv_rocketry.transport.status.source_redstone", "Pulling is stopped by a redstone setting");
+        add("gui.adv_rocketry.transport.status.destination_redstone", "Pushing is stopped by a redstone setting");
+        add(
+                "gui.adv_rocketry.transport.status.nothing_to_take",
+                "The source has nothing to take, or the filter blocks it");
+        add("gui.adv_rocketry.transport.status.no_room", "The destination is full or does not accept this");
+        add(
+                "gui.adv_rocketry.transport.tip.storage",
+                "Browse everything in the inventories on Extract sides, and craft with it.");
+        add(
+                "gui.adv_rocketry.transport.tip.mode",
+                "Extract takes from this block. Insert puts into it. Off disconnects the side.");
+        add(
+                "gui.adv_rocketry.transport.tip.pull",
+                "When this side may take. Signal on needs a redstone signal at this conduit.");
+        add(
+                "gui.adv_rocketry.transport.tip.push",
+                "When this side may put things in. Signal on needs a redstone signal at this conduit.");
+        add(
+                "gui.adv_rocketry.transport.tip.send",
+                "Which destination gets things first. Higher priority always goes first.");
+        add("gui.adv_rocketry.transport.tip.max", "The most this side takes at once.");
+        add(
+                "gui.adv_rocketry.transport.tip.retry",
+                "Slower waits longer after each empty try. Use it for sources that are often empty.");
+        add(
+                "gui.adv_rocketry.transport.tip.void",
+                "Destroy deletes anything that passes this side's filter and fits nowhere else.");
+        add("gui.adv_rocketry.transport.tip.priority", "Higher priority destinations are filled first.");
+        add(
+                "gui.adv_rocketry.transport.tip.sensor",
+                "Sends a redstone signal for one second after this side moves something.");
+        add(
+                "gui.adv_rocketry.transport.tip.filter",
+                "Choose what may pass this side. Click the slots below with an item to add it.");
+        add(
+                "gui.adv_rocketry.transport.tip.list",
+                "Only these passes what is in the slots below. All but these passes everything else.");
+        add(
+                "gui.adv_rocketry.transport.tip.exact",
+                "Exact also compares damage, enchantments and other data. By type compares only the item or fluid.");
+        add(
+                "gui.adv_rocketry.transport.tip.tag",
+                "Type a tag to add it to the first empty slot. Use 3=c:ingots/iron to pick slot 3.");
+        add(
+                "gui.adv_rocketry.transport.tip.channel",
+                "Conduits connect only to conduits of the same color. You can also click one with a dye.");
+        add("gui.adv_rocketry.transport.tip.all_pull", "When this conduit may take, on every side.");
+        add(
+                "gui.adv_rocketry.transport.tip.share",
+                "Applies to the whole network. Evenly gives each destination one item in turn.");
+        add(
+                "gui.adv_rocketry.transport.tip.unlock",
+                "Sneak and use a filled bucket on the pipe to lock its network to that fluid. An empty bucket discards the fluid in the pipes.");
     }
 
     private void addSubtitles() {
@@ -1415,6 +1509,12 @@ final class ModLanguage extends LanguageProvider {
 
     private void addJadeText() {
         add("config.jade.plugin_adv_rocketry.machine_status", "Advanced Rocketry machine status");
+        add("jade.adv_rocketry.transport.side", "%s side: %s");
+        add("jade.adv_rocketry.transport.network", "%s connected, color: %s");
+        add("jade.adv_rocketry.transport.moved", "Last moved: %s");
+        add("jade.adv_rocketry.transport.priority", "Priority: %s");
+        add("jade.adv_rocketry.transport.filter", "This side has a filter");
+        add("jade.adv_rocketry.transport.void", "This side destroys extras");
         add("config.jade.plugin_adv_rocketry.transport_status", "Advanced Rocketry pipe status");
         add("jade.adv_rocketry.unformed", "Structure incomplete");
         add("jade.adv_rocketry.running", "Running");
