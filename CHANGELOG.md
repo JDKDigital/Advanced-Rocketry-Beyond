@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.3
 
 - Added seamless space flight for rockets with a crew. It is in development and off by default. Rockets tip over on the way up, fly through space and flip upright to land, without a loading screen. Turn it on with `seamlessCrewedLaunches` in the server config, together with one or more of these:
   - `experimentalSpaceFlight`: fly by hand with an empty Guidance Computer.
