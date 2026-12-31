@@ -61,8 +61,8 @@ public final class PlanetEffects {
         return level == null ? null : GalaxySync.clientPlanet(level.dimension().identifier());
     }
 
-    public static double packCloudHeight(Level level, double height) {
-        Planet planet = planet(level);
+    public static double packCloudHeight(double height) {
+        Planet planet = planet(Minecraft.getInstance().level);
         return planet != null && (space(planet) || planet.atmosphere <= 75) ? SHADER_CLOUDS_BELOW : height;
     }
 
