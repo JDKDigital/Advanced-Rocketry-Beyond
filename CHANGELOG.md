@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.3
+## 1.5.0
 
 - Added seamless space flight for rockets with a crew. It is in development and off by default. Rockets tip over on the way up, fly through space and flip upright to land, without a loading screen. Turn it on with `seamlessCrewedLaunches` in the server config, together with one or more of these:
   - `experimentalSpaceFlight`: fly by hand with an empty Guidance Computer.
@@ -18,10 +18,13 @@
 - Added the Electric Rocket Motor and Energy Cell Tank. They run on FE and charge at a Fueling Station, which now stores 100,000 FE.
 - Added the Electric Jetpack. It runs on FE and recharges on an Oxygen Charger, which stores 400,000 FE and shows it in its menu.
 - Fixed the worn jetpack always being tinted red.
-- Fixed the finished Electric Arc Furnace being drawn backwards when its controller faces east or west.
 - The space suit no longer protects against everything. On its own it covers vacuum and unbreathable air. Heat and pressure need a Thermal Lining or Pressure Frame in the chestpiece, and the worst planets need the reinforced versions. Airtight armor no longer covers heat or pressure either.
 - Datapacks can set what the space suit and its modules protect against. Every piece has to cover vacuum and unbreathable air itself. See the space suits section of `DATAPACKS.md`.
 - Added Armor Plating for the space suit. One plate gives the piece it is in the armor and toughness of the same diamond piece, so a suit with four plates matches full diamond armor. The four plates take 48 diamonds.
+
+## 1.4.3
+
+- Fixed the finished Electric Arc Furnace being drawn backwards when its controller faces east or west.
 
 ## 1.4.2
 
