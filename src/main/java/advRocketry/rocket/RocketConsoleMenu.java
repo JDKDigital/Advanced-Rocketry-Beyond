@@ -151,15 +151,15 @@ public final class RocketConsoleMenu extends ModMenu {
                     rocket.origin().offset(opening.cell().position()).getCenter());
         machineSlots = packed == null ? 0 : packed.getSlots();
         for (int slot = 0; slot < machineSlots; slot++)
-            addSlot(new SlotItemHandler(packed, slot, 16 + slot % 9 * 18, 68 + slot / 9 * 18) {
+            addSlot(new SlotItemHandler(packed, slot, 17 + slot % 9 * 18, 65 + slot / 9 * 18) {
                 @Override
                 public void setChanged() {
                     if (RocketConsoleMenu.this.rocket != null) packed.commit();
                     super.setChanged();
                 }
             });
-        inventoryY = 80 + Math.max(1, (machineSlots + 8) / 9) * 18;
-        addPlayerInventory(inventory, 16, inventoryY);
+        inventoryY = 82 + Math.max(1, (machineSlots + 8) / 9) * 18;
+        addPlayerInventory(inventory, 17, inventoryY);
         data = rocket == null
                 ? SplitIntData.client(4)
                 : SplitIntData.server(4, index -> switch (index) {

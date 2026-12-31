@@ -80,7 +80,7 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
         settings.clear();
         boolean item = menu.kind == TransportRegistry.Kind.ITEM, energy = menu.kind == TransportRegistry.Kind.ENERGY;
         if (item) {
-            var storage = button(40, 340, 5, 74, 14);
+            var storage = button(40, 340, 3, 74, 14);
             storage.setMessage(text("storage"));
             storage.setTooltip(Tooltip.create(text("tip.storage")));
         }
@@ -233,7 +233,7 @@ public final class TransportScreen extends ModContainerScreen<TransportMenu> {
                 graphics,
                 rate,
                 (menu.kind == TransportRegistry.Kind.ITEM ? 334 : 412) - font.width(rate),
-                8,
+                6,
                 UiTheme.MUTED,
                 false);
         var status = Status.values()[Math.clamp(menu.value(27), 0, Status.values().length - 1)];

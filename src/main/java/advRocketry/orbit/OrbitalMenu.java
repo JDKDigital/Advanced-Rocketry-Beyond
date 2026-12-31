@@ -20,13 +20,14 @@ import net.neoforged.neoforge.items.ItemHandlerCopySlot;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class OrbitalMenu extends ModMenu {
-    private static final int COUNT = 41;
+    private static final int COUNT = 42;
     public static final int ARTIFACT_WINDOW = 7;
     public final OrbitalBlockEntity entity;
     private final SplitIntData data;
     private final Level level;
     private final int machineSlots;
     private final boolean artifactStrip;
+    public final int inventoryTop;
     private int artifactOffset;
 
     public OrbitalMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
@@ -126,8 +127,31 @@ public final class OrbitalMenu extends ModMenu {
             case 38 -> entity.observatory() ? ObservatoryLogic.researchData(entity, ResearchType.MASS) : 0;
             case 39 -> Float.floatToIntBits(entity.horizonModules.bonusPercent());
             case 40 -> entity.observatory() ? entity.artifactsInUse() : 0;
+            case 41 -> entity.terraformingEnabled ? 1 : 0;
             default -> 0;
         };
+    }
+
+    private static int inventoryTop(OrbitalBlockEntity entity, boolean artifactStrip) {
+        if (entity.hatch()) return 67;
+        if (entity.solarArray()) return 60;
+        if (entity.microwaveReceiver() || entity.blackHoleGenerator()) return 90;
+        if (entity.stationGravityController()
+                || entity.stationAltitudeController()
+                || entity.beacon()
+                || entity.warpCore()) return 72;
+        if (entity.areaGravityController()) return 79;
+        if (entity.spaceElevator()) return 91;
+        if (entity.dockingPort()) return 101;
+        if (entity.astrobodyProcessor() || entity.atmosphereTerraformer() || entity.terminal()) return 110;
+        if (entity.selectorControls()) return 111;
+        if (entity.railgun()) return 130;
+        if (entity.stationOrientationController()) return 131;
+        if (entity.orbitalLaser()) return 132;
+        if (entity.builder() || entity.warpController()) return 145;
+        if (entity.biomeScanner()) return 146;
+        if (entity.observatory()) return artifactStrip ? 143 : 111;
+        return 105;
     }
 
     private OrbitalMenu(int id, Inventory inventory, OrbitalBlockEntity entity, SplitIntData data) {
@@ -140,46 +164,31 @@ public final class OrbitalMenu extends ModMenu {
                 || entity.blackHoleGenerator()
                 || entity.railgun()
                 || entity.astrobodyProcessor()
-                || entity.atmosphereTerraformer()) addSlot(new SlotItemHandler(entity.inventory, 0, 26, 42));
+                || entity.atmosphereTerraformer()) addSlot(new SlotItemHandler(entity.inventory, 0, 13, 29));
         else if (entity.terminal()) {
-            addSlot(new SlotItemHandler(entity.inventory, 0, 26, 42));
-            addSlot(new SlotItemHandler(entity.inventory, 1, 80, 42));
+            addSlot(new SlotItemHandler(entity.inventory, 0, 13, 29));
+            addSlot(new SlotItemHandler(entity.inventory, 1, 95, 29));
         } else if (entity.observatory()) {
             for (int slot = 0; slot <= 5; slot++)
-                addSlot(new SlotItemHandler(entity.inventory, slot, 8 + slot * 30, 42));
+                addSlot(new SlotItemHandler(entity.inventory, slot, 14 + slot * 27, 36));
             if (AsteroidCatalog.usesArtifacts(level.registryAccess()))
                 for (int window = 0; window < ARTIFACT_WINDOW; window++)
-                    addSlot(new ArtifactSlot(this, window, 8 + window * 18, 154));
+                    addSlot(new ArtifactSlot(this, window, 8 + window * 18, 110));
         } else if (entity.warpController()) {
-            for (int slot = 0; slot < 4; slot++)
-                addSlot(new SlotItemHandler(entity.inventory, slot, 8 + slot * 46, 40));
-            for (int slot = 4; slot <= 8; slot++)
-                addSlot(new SlotItemHandler(entity.inventory, slot, 8 + (slot - 4) * 34, 68));
+            for (int slot = 0; slot <= 8; slot++)
+                addSlot(new SlotItemHandler(entity.inventory, slot, 8 + slot * 18, 91));
         } else if (entity.builder()) {
-            addSlot(new ItemHandlerCopySlot(entity.inventory, 0, 8, 42));
+            addSlot(new ItemHandlerCopySlot(entity.inventory, 0, 36, 36));
             for (int slot = 1; slot <= 6; slot++)
-                addSlot(new ItemHandlerCopySlot(entity.inventory, slot, 34 + (slot - 1) * 18, 42));
-            addSlot(new SlotItemHandler(entity.inventory, 7, 8, 68));
-            addSlot(new SlotItemHandler(entity.inventory, 8, 34, 68));
-            addSlot(new SlotItemHandler(entity.inventory, 9, 154, 54));
+                addSlot(new ItemHandlerCopySlot(entity.inventory, slot, 42 + slot * 18, 36));
+            addSlot(new SlotItemHandler(entity.inventory, 7, 9, 36));
+            addSlot(new SlotItemHandler(entity.inventory, 8, 9, 68));
+            addSlot(new SlotItemHandler(entity.inventory, 9, 150, 68));
             addSlot(new SlotItemHandler(entity.inventory, 11, 60, 68));
         }
         machineSlots = slots.size();
         artifactStrip = entity.observatory() && AsteroidCatalog.usesArtifacts(level.registryAccess());
-        int inventoryTop = entity.warpController()
-                ? 165
-                : artifactStrip
-                        ? 187
-                        : entity.builder() || entity.observatory() || entity.stationOrientationController()
-                                ? 155
-                                : entity.areaGravityController()
-                                                || entity.orbitalLaser()
-                                                || entity.biomeScanner()
-                                                || entity.astrobodyProcessor()
-                                                || entity.atmosphereTerraformer()
-                                                || entity.selectorControls()
-                                        ? 135
-                                        : 105;
+        inventoryTop = inventoryTop(entity, artifactStrip);
         addPlayerInventory(inventory, 8, inventoryTop);
         addDataSlots(data);
     }
@@ -278,6 +287,10 @@ public final class OrbitalMenu extends ModMenu {
 
     public int terraformingDirection() {
         return data.value(20);
+    }
+
+    public boolean terraformingEnabled() {
+        return data.value(41) != 0;
     }
 
     public int stationAltitude() {

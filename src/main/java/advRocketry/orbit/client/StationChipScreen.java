@@ -9,7 +9,7 @@ import advRocketry.client.ui.UiEditBox;
 import advRocketry.client.ui.UiTheme;
 import advRocketry.orbit.StationChipAction;
 import advRocketry.orbit.StationChipMenu;
-import advRocketry.util.Texts;
+import advRocketry.space.GalaxySync;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -35,7 +35,7 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
         for (int i = 0; i < rows.length; i++) {
             final int row = i;
             rows[i] = addRenderableWidget(UiButton.builder(Component.empty(), button -> send(3, offset + row))
-                    .bounds(leftPos + 12, topPos + 43 + i * 22, 276, 20)
+                    .bounds(leftPos + 12, topPos + 41 + i * 21, 270, 19)
                     .build());
         }
         name = addRenderableWidget(new UiEditBox(
@@ -51,17 +51,20 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
                 UiButton.builder(Component.translatable("gui.adv_rocketry.station_chip.add_here"), button -> send(2, 0))
                         .bounds(leftPos + 210, topPos + 178, 78, 20)
                         .build());
+        ((UiButton) add).tone(UiButton.Tone.PRIMARY);
         add.active = menu.canAdd && menu.locations.size() < 128;
         var delete = addRenderableWidget(
                 UiButton.builder(Component.translatable("gui.adv_rocketry.station_chip.delete"), button -> send(1, 0))
                         .bounds(leftPos + 12, topPos + 204, 82, 20)
                         .build());
         delete.active = menu.selected > 0;
+        ((UiButton) delete).tone(UiButton.Tone.DANGER);
         var clear = addRenderableWidget(UiButton.builder(
                         Component.translatable("gui.adv_rocketry.station_chip.clear_saved"), button -> send(0, 0))
                 .bounds(leftPos + 100, topPos + 204, 100, 20)
                 .build());
         clear.active = menu.locations.size() > 1;
+        ((UiButton) clear).tone(UiButton.Tone.DANGER);
         addRenderableWidget(
                 UiButton.builder(Component.translatable("gui.adv_rocketry.station_chip.done"), button -> onClose())
                         .bounds(leftPos + 206, topPos + 204, 82, 20)
@@ -82,7 +85,7 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
                 Component name = index == 0
                         ? Component.translatable("gui.adv_rocketry.station_chip.last")
                         : Component.literal(location.name());
-                rows[i].setMessage(Component.literal(index == menu.selected ? "> " : "")
+                rows[i].setMessage(Component.empty()
                         .append(name)
                         .append(": " + location.pos().getX() + ", "
                                 + location.pos().getZ()));
@@ -93,7 +96,7 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (x >= leftPos + 12 && x < leftPos + 288 && y >= topPos + 43 && y < topPos + 175) {
+        if (x >= leftPos + 12 && x < leftPos + 288 && y >= topPos + 41 && y < topPos + 168) {
             offset = Math.max(
                     0,
                     Math.min(Math.max(0, menu.locations.size() - rows.length), offset - (int) Math.signum(vertical)));
@@ -110,30 +113,32 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
     }
 
     @Override
-    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
-        super.extractBg(graphics, partialTick, mouseX, mouseY);
+    protected void panels(GuiGraphicsExtractor graphics) {
+        if (menu.locations.isEmpty()) UiTheme.card(graphics, 12, 41, 276, 125);
+        if (menu.locations.size() <= rows.length) return;
+        int thumb = Math.max(8, 124 * rows.length / menu.locations.size());
+        int travel = (124 - thumb) * offset / (menu.locations.size() - rows.length);
+        graphics.fill(285, 41, 288, 165, UiTheme.INSET);
+        graphics.fill(285, 41 + travel, 288, 41 + travel + thumb, UiTheme.ACCENT);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
-        drawText(
+        var planet = GalaxySync.clientPlanet(menu.planet);
+        drawPair(
                 graphics,
-                Texts.translate(
-                        "gui.adv_rocketry.station_chip.planet",
-                        menu.planet,
-                        (menu.canAdd ? ": saved return locations" : ": select a ground destination")),
+                Component.translatable(
+                        menu.canAdd
+                                ? "gui.adv_rocketry.station_chip.saved"
+                                : "gui.adv_rocketry.station_chip.choose_ground"),
+                planet == null ? Component.literal("" + menu.planet) : Component.literal(planet.name),
                 12,
                 27,
-                UiTheme.MUTED,
-                false);
-        if (menu.locations.isEmpty())
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.station_chip.no_saved_destinations"),
-                    18,
-                    52,
-                    UiTheme.MUTED,
-                    false);
+                276,
+                UiTheme.ACCENT);
+        if (!menu.locations.isEmpty()) return;
+        Component empty = Component.translatable("gui.adv_rocketry.station_chip.no_saved_destinations");
+        graphics.text(font, empty, 150 - font.width(empty) / 2, 99, UiTheme.MUTED, false);
     }
 }

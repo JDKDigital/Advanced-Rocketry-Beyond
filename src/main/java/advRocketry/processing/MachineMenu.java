@@ -26,6 +26,8 @@ public final class MachineMenu extends ModMenu {
     public final int inventoryY;
     private int page;
 
+    public final boolean standalone;
+
     private record OpeningData(BlockPos controller, List<PortBlockEntity> ports) {}
 
     public MachineMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
@@ -62,6 +64,7 @@ public final class MachineMenu extends ModMenu {
         super(ProcessingRegistry.MENU.get(), id);
         this.controller = opening.controller();
         this.ports = opening.ports();
+        standalone = ports.size() == 1 && ports.get(0).getBlockPos().equals(controller);
         int row = 0;
         for (int portIndex = 0; portIndex < ports.size(); portIndex++) {
             var port = ports.get(portIndex);
@@ -74,8 +77,8 @@ public final class MachineMenu extends ModMenu {
                         new SlotItemHandler(
                                 port.inventory,
                                 slot,
-                                12 + column * 146 + slot * (port.hasFluid() ? 36 : 18),
-                                38 + cardRow * 44) {
+                                15 + column * 144 + slot * (port.hasFluid() ? 34 : 18),
+                                41 + cardRow * 44) {
                             @Override
                             public boolean isActive() {
                                 return !inventory.player.level().isClientSide() || page == portPage;
@@ -91,8 +94,8 @@ public final class MachineMenu extends ModMenu {
         }
         storageRows = row;
         machineSlots = slots.size();
-        inventoryY = 150;
-        addPlayerInventory(inventory, 69, inventoryY);
+        inventoryY = standalone ? 81 : 150;
+        addPlayerInventory(inventory, standalone ? 8 : 69, inventoryY);
         int values = 3 + ports.size() * 2;
         Level level = inventory.player.level();
         data = level.isClientSide()

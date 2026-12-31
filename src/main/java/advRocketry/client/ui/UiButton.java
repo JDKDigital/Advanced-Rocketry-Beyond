@@ -24,6 +24,19 @@ public class UiButton extends Button {
     private boolean automaticTooltip;
     private boolean tooltipSet;
 
+    public enum Tone {
+        NORMAL,
+        PRIMARY,
+        DANGER
+    }
+
+    private Tone tone = Tone.NORMAL;
+
+    public UiButton tone(Tone value) {
+        tone = value;
+        return this;
+    }
+
     protected UiButton(Builder builder) {
         super(builder);
     }
@@ -55,11 +68,33 @@ public class UiButton extends Button {
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         var font = Minecraft.getInstance().font;
         boolean highlighted = isHoveredOrFocused();
-        int background =
-                !active && !selected ? UiTheme.INSET : highlighted || selected ? UiTheme.HEADER : UiTheme.PANEL;
-        graphics.fill(getX(), getY(), getX() + width, getY() + height, background);
-        UiTheme.outline(
-                graphics, getX(), getY(), width, height, isFocused() || selected ? UiTheme.ACCENT : UiTheme.BORDER);
+        int accent = tone == Tone.DANGER ? UiTheme.NEGATIVE : UiTheme.ACCENT;
+        int background = !active && !selected
+                ? UiTheme.WINDOW
+                : selected
+                        ? UiTheme.HEADER
+                        : switch (tone) {
+                            case PRIMARY -> UiTheme.ACCENT_DIM;
+                            case DANGER -> 0xff43262a;
+                            case NORMAL -> 0xff2b333a;
+                        };
+        if (active && highlighted) background = UiTheme.mix(background, accent, .18);
+        int border = !active && !selected
+                ? UiTheme.PANEL
+                : isFocused() || selected || highlighted
+                        ? accent
+                        : tone == Tone.NORMAL ? UiTheme.BORDER : UiTheme.mix(UiTheme.BORDER, accent, .45);
+        UiTheme.round(
+                graphics,
+                getX(),
+                getY(),
+                width,
+                height,
+                2,
+                UiTheme.mix(background, 0xffffffff, .05),
+                UiTheme.mix(background, 0xff000000, .2));
+        UiTheme.roundOutline(graphics, getX(), getY(), width, height, 2, border);
+        if (active) graphics.fill(getX() + 2, getY() + 1, getX() + width - 2, getY() + 2, 0x16ffffff);
         int inset = icon == null ? 0 : 18;
         if (icon != null)
             graphics.blit(

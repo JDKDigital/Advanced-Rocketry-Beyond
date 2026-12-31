@@ -69,8 +69,8 @@ public final class RocketCargoPortMenu extends ModMenu {
                     new SlotItemHandler(
                             entity.kind() == RocketCargoPortBlock.Kind.GUIDANCE ? entity.guidance() : entity.inventory,
                             slot,
-                            32 + slot * (fluid() ? 36 : 18),
-                            30) {
+                            (fluid() ? 15 : guidance() ? 13 : 78) + slot * (fluid() ? 34 : 18),
+                            31) {
                         @Override
                         public boolean mayPlace(ItemStack stack) {
                             return fluid()
@@ -79,7 +79,7 @@ public final class RocketCargoPortMenu extends ModMenu {
                                     : super.mayPlace(stack);
                         }
                     });
-        addPlayerInventory(inventory, 32, 144);
+        addPlayerInventory(inventory, 32, 149);
     }
 
     public boolean fluid() {

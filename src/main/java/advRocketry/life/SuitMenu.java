@@ -31,7 +31,7 @@ public final class SuitMenu extends ModMenu {
                 armor.getItem() instanceof SpaceSuitItem suit ? suit.inventory(armor) : new ItemStackHandler(0);
         moduleCount = modules.getSlots();
         for (int slot = 0; slot < moduleCount; slot++)
-            addSlot(new SlotItemHandler(modules, slot, 8 + slot * 18, 30) {
+            addSlot(new SlotItemHandler(modules, slot, 15 + slot * 18, 41) {
                 @Override
                 public boolean mayPickup(Player player) {
                     return !armor.isEmpty() && super.mayPickup(player);
@@ -42,7 +42,7 @@ public final class SuitMenu extends ModMenu {
                     return !armor.isEmpty() && super.mayPlace(stack);
                 }
             });
-        addPlayerInventory(inventory, 8, 76);
+        addPlayerInventory(inventory, 8, 81);
     }
 
     @Override

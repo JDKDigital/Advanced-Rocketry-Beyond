@@ -77,12 +77,12 @@ public final class RocketMenu extends ModMenu {
         boolean guidance = entity.kind() == RocketPartBlock.Kind.GUIDANCE;
         if (stationBuilder || guidance) {
             if (stationBuilder) {
-                addSlot(new SlotItemHandler(entity.stationInventory, 0, 8, 54));
-                addSlot(new SlotItemHandler(entity.stationInventory, 1, 32, 54));
-                addSlot(new SlotItemHandler(entity.stationInventory, 2, 124, 54));
-                addSlot(new SlotItemHandler(entity.stationInventory, 3, 148, 54));
-            } else addSlot(new SlotItemHandler(entity.guidanceInventory, 0, 8, 54));
-            addPlayerInventory(inventory, 8, stationBuilder ? 140 : 116);
+                addSlot(new SlotItemHandler(entity.stationInventory, 0, 14, 57));
+                addSlot(new SlotItemHandler(entity.stationInventory, 1, 62, 57));
+                addSlot(new SlotItemHandler(entity.stationInventory, 2, 126, 57));
+                addSlot(new SlotItemHandler(entity.stationInventory, 3, 174, 57));
+            } else addSlot(new SlotItemHandler(entity.guidanceInventory, 0, 13, 29));
+            addPlayerInventory(inventory, 37, stationBuilder ? 142 : 90);
         }
         machineSlots = stationBuilder ? 4 : guidance ? 1 : 0;
         addDataSlots(data);

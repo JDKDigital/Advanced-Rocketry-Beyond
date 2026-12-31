@@ -35,8 +35,8 @@ public final class CoalGeneratorMenu extends ModMenu {
         super(MachinePorts.COAL_GENERATOR_MENU.get(), id);
         this.pos = generator.getBlockPos();
         this.generator = remote ? null : generator;
-        addSlot(new SlotItemHandler(generator.fuel, 0, 80, 35));
-        addPlayerInventory(inventory, 8, 84);
+        addSlot(new SlotItemHandler(generator.fuel, 0, 13, 29));
+        addPlayerInventory(inventory, 8, 90);
         data = remote
                 ? SplitIntData.client(2)
                 : SplitIntData.server(2, index -> index == 0 ? generator.energyStored() : generator.burnTime());

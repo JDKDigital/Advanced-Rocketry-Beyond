@@ -30,10 +30,10 @@ public final class SuitWorkstationMenu extends ModMenu {
     public SuitWorkstationMenu(int id, Inventory inventory, SuitWorkstationBlockEntity entity) {
         super(LifeSupportRegistry.SUIT_WORKSTATION_MENU.get(), id);
         this.entity = entity;
-        addSlot(new SlotItemHandler(entity.suit, 0, 8, 30));
+        addSlot(new SlotItemHandler(entity.suit, 0, 15, 41));
         IItemHandlerModifiable modules = new Modules(entity);
-        for (int slot = 0; slot < 6; slot++) addSlot(new SlotItemHandler(modules, slot, 35 + slot * 18, 30));
-        addPlayerInventory(inventory, 8, 76);
+        for (int slot = 0; slot < 6; slot++) addSlot(new SlotItemHandler(modules, slot, 44 + slot * 18, 41));
+        addPlayerInventory(inventory, 8, 81);
     }
 
     @Override

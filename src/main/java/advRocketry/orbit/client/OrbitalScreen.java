@@ -21,9 +21,11 @@ import advRocketry.space.GalaxySync;
 import advRocketry.space.Planet;
 import advRocketry.util.Texts;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -37,14 +39,19 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     private static final int PICKER_ROW = 13;
     private static final int PICKER_ROWS = 9;
+    private static final int SURVEY_ROWS = 4;
     private boolean targetPicker;
     private int targetScroll;
     private int scannerPage;
     private int asteroidPreviewScroll;
+    private UiButton toggle;
+    private UiButton second;
+    private UiButton third;
     private Button artifactsBack;
     private Button artifactsForward;
     private List<Identifier> earthBiomes;
@@ -54,843 +61,554 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     private EditBox dockingTargetBox;
 
     public OrbitalScreen(OrbitalMenu menu, Inventory inventory, Component title) {
-        super(
-                menu,
-                inventory,
-                title,
-                menu.entity.observatory() ? 320 : 176,
-                menu.artifactStrip()
-                        ? 277
-                        : menu.entity.warpController()
-                                        || menu.entity.builder()
-                                        || menu.entity.observatory()
-                                        || menu.entity.stationOrientationController()
-                                ? 245
-                                : menu.entity.areaGravityController()
-                                                || menu.entity.orbitalLaser()
-                                                || menu.entity.biomeScanner()
-                                                || menu.entity.astrobodyProcessor()
-                                                || menu.entity.atmosphereTerraformer()
-                                                || menu.entity.selectorControls()
-                                        ? 220
-                                        : 190);
+        super(menu, inventory, title, menu.entity.observatory() ? 320 : 176, menu.inventoryTop + 83);
+    }
+
+    private UiButton button(String key, OrbitalAction action, int x, int y, int width) {
+        return action("gui.adv_rocketry.orbital." + key, action.id(), x, y, width);
+    }
+
+    private static Component text(String key, Object... args) {
+        return Texts.translate("gui.adv_rocketry.orbital." + key, args);
+    }
+
+    private void stepper(OrbitalAction down, OrbitalAction up, String step, int y) {
+        action(Component.literal("-" + step), down.id(), 100, y, 33, 18);
+        action(Component.literal("+" + step), up.id(), 135, y, 33, 18);
     }
 
     @Override
     protected void init() {
         super.init();
-        if (menu.entity.warpController()) {
-            addRenderableWidget(
-                    UiButton.builder(Component.translatable("gui.adv_rocketry.orbital.select_target"), button -> {
-                                targetPicker = true;
-                                targetScroll = 0;
-                            })
-                            .bounds(leftPos + 8, topPos + 94, 76, 20)
-                            .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.warp"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.WARP.id()))
-                    .bounds(leftPos + 96, topPos + 94, 72, 20)
+        var entity = menu.entity;
+        if (entity.warpController()) initWarpController();
+        else if (entity.selectorControls()) initSelector();
+        else if (entity.observatory()) initObservatory();
+        else if (entity.dockingPort()) initDockingPort();
+        else if (entity.builder()) {
+            button("build", OrbitalAction.BUILD, 8, 91, 78).tone(UiButton.Tone.PRIMARY);
+            button("copy_chip", OrbitalAction.COPY_CHIP, 90, 91, 78);
+            slotHint(0, "gui.adv_rocketry.orbital.hint.controller");
+            for (int slot = 1; slot <= 6; slot++) slotHint(slot, "gui.adv_rocketry.orbital.hint.module");
+            slotHint(7, "gui.adv_rocketry.orbital.hint.chassis");
+            slotHint(8, "gui.adv_rocketry.orbital.hint.build_chip");
+            slotHint(9, "gui.adv_rocketry.orbital.hint.build_output");
+            slotHint(10, "gui.adv_rocketry.orbital.hint.blank_chip");
+        } else if (entity.atmosphereTerraformer()) {
+            second = button("increase", OrbitalAction.TERRAFORM_INCREASE, 8, 76, 52);
+            third = button("decrease", OrbitalAction.TERRAFORM_DECREASE, 62, 76, 52);
+            toggle = button("pause", OrbitalAction.TERRAFORM_TOGGLE, 116, 76, 52);
+        } else if (entity.stationAltitudeController())
+            stepper(OrbitalAction.ALTITUDE_DOWN, OrbitalAction.ALTITUDE_UP, "2k", 38);
+        else if (entity.stationGravityController())
+            stepper(OrbitalAction.GRAVITY_DOWN, OrbitalAction.GRAVITY_UP, "10%", 38);
+        else if (entity.stationOrientationController()) {
+            stepper(OrbitalAction.ROTATION_X_DOWN, OrbitalAction.ROTATION_X_UP, "10", 37);
+            stepper(OrbitalAction.ROTATION_Y_DOWN, OrbitalAction.ROTATION_Y_UP, "10", 57);
+            stepper(OrbitalAction.ROTATION_Z_DOWN, OrbitalAction.ROTATION_Z_UP, "10", 77);
+            button("reset", OrbitalAction.ROTATION_RESET, 100, 97, 68);
+        } else if (entity.spaceElevator())
+            button("travel", OrbitalAction.TRAVEL, 8, 57, 160).tone(UiButton.Tone.PRIMARY);
+        else if (entity.areaGravityController()) {
+            stepper(OrbitalAction.AREA_GRAVITY_DOWN, OrbitalAction.AREA_GRAVITY_UP, "10%", 25);
+            second = button("radius_2", OrbitalAction.AREA_RADIUS, 8, 46, 78);
+            third = button("direction", OrbitalAction.AREA_DIRECTION, 90, 46, 78);
+        } else if (entity.orbitalLaser()) {
+            toggle = button("start", OrbitalAction.LASER_TOGGLE, 8, 57, 78).tone(UiButton.Tone.PRIMARY);
+            second = button("clear_jam", OrbitalAction.LASER_CLEAR_JAM, 90, 57, 78);
+            action(Component.literal("X-"), OrbitalAction.LASER_X_DOWN.id(), 8, 78, 38, 18);
+            action(Component.literal("X+"), OrbitalAction.LASER_X_UP.id(), 48, 78, 38, 18);
+            action(Component.literal("Z-"), OrbitalAction.LASER_Z_DOWN.id(), 90, 78, 38, 18);
+            action(Component.literal("Z+"), OrbitalAction.LASER_Z_UP.id(), 130, 78, 38, 18);
+            third = button("mining_mode", OrbitalAction.LASER_TERRAIN, 8, 99, 160);
+        } else if (entity.biomeScanner()) {
+            second = (UiButton) addRenderableWidget(UiButton.builder(
+                            Component.translatable("gui.adv_rocketry.orbital.previous"), button -> scannerPage--)
+                    .bounds(leftPos + 8, topPos + 113, 56, 18)
                     .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.discover"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.DISCOVER.id()))
-                    .bounds(leftPos + 8, topPos + 118, 76, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.import_chip"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.IMPORT_PLANET.id()))
-                    .bounds(leftPos + 96, topPos + 118, 72, 20)
-                    .build());
-        } else if (menu.entity.selectorControls()) {
-            String[] labels = {
-                "gui.adv_rocketry.orbital.selector.next",
-                "gui.adv_rocketry.orbital.selector.target",
-                "gui.adv_rocketry.orbital.selector.center",
-                "gui.adv_rocketry.orbital.selector.back",
-                "gui.adv_rocketry.orbital.selector.star",
-                "gui.adv_rocketry.orbital.selector.redstone",
-                "gui.adv_rocketry.orbital.selector.size_down",
-                "gui.adv_rocketry.orbital.selector.size_up"
-            };
-            int[] ids = {
-                OrbitalAction.SELECTOR_NEXT.id(),
-                OrbitalAction.SELECTOR_TARGET.id(),
-                OrbitalAction.SELECTOR_CENTER.id(),
-                OrbitalAction.SELECTOR_BACK.id(),
-                OrbitalAction.SELECTOR_STAR.id(),
-                OrbitalAction.SELECTOR_REDSTONE.id(),
-                OrbitalAction.SELECTOR_SIZE_DOWN.id(),
-                OrbitalAction.SELECTOR_SIZE_UP.id()
-            };
-            for (int index = 0; index < labels.length; index++) {
-                int buttonId = ids[index];
-                addRenderableWidget(new SelectorButton(UiButton.builder(
-                                Component.translatable(labels[index]),
-                                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, buttonId))
-                        .bounds(leftPos + 8 + index % 3 * 54, topPos + 36 + index / 3 * 24, 52, 20)));
-            }
-        } else if (menu.entity.atmosphereTerraformer()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.increase"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.TERRAFORM_INCREASE.id()))
-                    .bounds(leftPos + 8, topPos + 75, 76, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.decrease"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.TERRAFORM_DECREASE.id()))
-                    .bounds(leftPos + 96, topPos + 75, 72, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.pause_resume"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.TERRAFORM_TOGGLE.id()))
-                    .bounds(leftPos + 42, topPos + 101, 92, 20)
-                    .build());
-        } else if (menu.entity.stationAltitudeController()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.literal("-10"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.ALTITUDE_DOWN.id()))
-                    .bounds(leftPos + 8, topPos + 72, 48, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.literal("+10"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.ALTITUDE_UP.id()))
-                    .bounds(leftPos + 60, topPos + 72, 48, 20)
-                    .build());
-        } else if (menu.entity.stationOrientationController()) {
-            for (int axis = 0; axis < 3; axis++) {
-                int down = OrbitalAction.ROTATION_X_DOWN.id() + axis * 2, up = down + 1;
-                int y = topPos + 50 + axis * 24;
-                addRenderableWidget(UiButton.builder(
-                                Component.literal("-10"),
-                                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, down))
-                        .bounds(leftPos + 75, y, 42, 20)
-                        .build());
-                addRenderableWidget(UiButton.builder(
-                                Component.literal("+10"),
-                                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, up))
-                        .bounds(leftPos + 123, y, 42, 20)
-                        .build());
-            }
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.reset"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.ROTATION_RESET.id()))
-                    .bounds(leftPos + 70, topPos + 125, 92, 20)
-                    .build());
-        } else if (menu.entity.observatory()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.observe"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.OBSERVE.id()))
-                    .bounds(leftPos + 8, topPos + 80, 76, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.program_chip"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.PROGRAM_ASTEROID.id()))
-                    .bounds(leftPos + 96, topPos + 80, 72, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.next_target"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.NEXT_ASTEROID.id()))
-                    .bounds(leftPos + 8, topPos + 105, 76, 20)
-                    .build());
-            if (menu.artifactStrip()) {
-                artifactsBack =
-                        addRenderableWidget(UiButton.builder(Component.literal("<"), button -> scrollArtifacts(-1))
-                                .bounds(leftPos + 136, topPos + 153, 16, 18)
-                                .build());
-                artifactsForward =
-                        addRenderableWidget(UiButton.builder(Component.literal(">"), button -> scrollArtifacts(1))
-                                .bounds(leftPos + 154, topPos + 153, 16, 18)
-                                .build());
-            }
-        } else if (menu.entity.spaceElevator()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.travel"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.TRAVEL.id()))
-                    .bounds(leftPos + 50, topPos + 70, 76, 20)
-                    .build());
-        } else if (menu.entity.areaGravityController()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.literal("−10%"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.AREA_GRAVITY_DOWN.id()))
-                    .bounds(leftPos + 8, topPos + 72, 48, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.literal("+10%"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.AREA_GRAVITY_UP.id()))
-                    .bounds(leftPos + 60, topPos + 72, 48, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.radius_2"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.AREA_RADIUS.id()))
-                    .bounds(leftPos + 8, topPos + 96, 80, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.direction"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.AREA_DIRECTION.id()))
-                    .bounds(leftPos + 92, topPos + 96, 76, 20)
-                    .build());
-        } else if (menu.entity.orbitalLaser()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.start_stop"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.LASER_TOGGLE.id()))
-                    .bounds(leftPos + 8, topPos + 72, 78, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.clear_jam"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.LASER_CLEAR_JAM.id()))
-                    .bounds(leftPos + 92, topPos + 72, 76, 20)
-                    .build());
-            for (int buttonId = OrbitalAction.LASER_X_DOWN.id();
-                    buttonId <= OrbitalAction.LASER_Z_UP.id();
-                    buttonId++) {
-                int selected = buttonId;
-                String label =
-                        switch (OrbitalAction.fromId(selected)) {
-                            case LASER_X_DOWN -> "X-";
-                            case LASER_X_UP -> "X+";
-                            case LASER_Z_DOWN -> "Z-";
-                            default -> "Z+";
-                        };
-                addRenderableWidget(UiButton.builder(
-                                Component.literal(label),
-                                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, selected))
-                        .bounds(leftPos + 8 + (buttonId - OrbitalAction.LASER_X_DOWN.id()) * 42, topPos + 96, 38, 20)
-                        .build());
-            }
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.void_terrain"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.LASER_TERRAIN.id()))
-                    .bounds(leftPos + 8, topPos + 120, 160, 14)
-                    .build());
-        } else if (menu.entity.biomeScanner()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.previous"),
-                            button -> scannerPage = Math.max(0, scannerPage - 1))
-                    .bounds(leftPos + 8, topPos + 108, 76, 20)
-                    .build());
-            addRenderableWidget(
+            third = (UiButton) addRenderableWidget(
                     UiButton.builder(Component.translatable("gui.adv_rocketry.orbital.next"), button -> scannerPage++)
-                            .bounds(leftPos + 92, topPos + 108, 76, 20)
+                            .bounds(leftPos + 112, topPos + 113, 56, 18)
                             .build());
-        } else if (menu.entity.astrobodyProcessor()) {
-            for (int channel = 0; channel < 3; channel++) {
-                int selected = channel;
-                String label =
-                        switch (channel) {
-                            case 0 -> "gui.adv_rocketry.orbital.channel_composition";
-                            case 1 -> "gui.adv_rocketry.orbital.channel_distance";
-                            default -> "gui.adv_rocketry.orbital.channel_mass";
-                        };
-                addRenderableWidget(UiButton.builder(
-                                Component.translatable(label),
-                                button -> minecraft.gameMode.handleInventoryButtonClick(
-                                        menu.containerId, OrbitalAction.RESEARCH_COMPOSITION.id() + selected))
-                        .bounds(leftPos + 8 + channel * 54, topPos + 82, 52, 20)
-                        .build());
-            }
-        } else if (menu.entity.railgun()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.min"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.RAILGUN_MINIMUM_DOWN.id()))
-                    .bounds(leftPos + 8, topPos + 72, 48, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.min_2"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.RAILGUN_MINIMUM_UP.id()))
-                    .bounds(leftPos + 60, topPos + 72, 48, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.signal"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.RAILGUN_REDSTONE.id()))
-                    .bounds(leftPos + 112, topPos + 72, 56, 20)
-                    .build());
-        } else if (menu.entity.dockingPort()) {
-            dockingIdBox = new UiEditBox(
-                    font, leftPos + 58, topPos + 24, 110, 18, Component.translatable("gui.adv_rocketry.orbital.my_id"));
-            dockingIdBox.setMaxLength(32);
-            dockingIdBox.setValue(menu.entity.dockingId);
-            addRenderableWidget(dockingIdBox);
-            dockingTargetBox = new UiEditBox(
-                    font,
-                    leftPos + 58,
-                    topPos + 47,
-                    110,
-                    18,
-                    Component.translatable("gui.adv_rocketry.orbital.target_id"));
-            dockingTargetBox.setMaxLength(32);
-            dockingTargetBox.setValue(menu.entity.dockingTarget);
-            addRenderableWidget(dockingTargetBox);
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.save_ids"),
-                            button -> ClientPacketDistributor.sendToServer(new DockingPortConfig(
-                                    menu.entity.getBlockPos(), dockingIdBox.getValue(), dockingTargetBox.getValue())))
-                    .bounds(leftPos + 8, topPos + 74, 160, 20)
-                    .build());
-        } else if (menu.entity.beacon()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.toggle_beacon"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.BEACON_TOGGLE.id()))
-                    .bounds(leftPos + 8, topPos + 70, 160, 20)
-                    .build());
-        } else if (menu.entity.stationGravityController()) {
-            addRenderableWidget(UiButton.builder(
-                            Component.literal("−10%"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.GRAVITY_DOWN.id()))
-                    .bounds(leftPos + 8, topPos + 70, 76, 20)
-                    .build());
-            addRenderableWidget(UiButton.builder(
-                            Component.literal("+10%"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.GRAVITY_UP.id()))
-                    .bounds(leftPos + 96, topPos + 70, 72, 20)
-                    .build());
-        } else if (menu.entity.terminal())
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.download"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.TRANSFER_DATA.id()))
-                    .bounds(leftPos + 100, topPos + 70, 68, 20)
-                    .build());
-        else if (menu.entity.builder())
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.build"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.BUILD.id()))
-                    .bounds(leftPos + 104, topPos + 70, 62, 20)
-                    .build());
-        if (menu.entity.builder())
-            addRenderableWidget(UiButton.builder(
-                            Component.translatable("gui.adv_rocketry.orbital.copy_chip"),
-                            button -> minecraft.gameMode.handleInventoryButtonClick(
-                                    menu.containerId, OrbitalAction.COPY_CHIP.id()))
-                    .bounds(leftPos + 8, topPos + 95, 78, 20)
-                    .build());
+        } else if (entity.astrobodyProcessor()) {
+            toggle = button("channel_composition", OrbitalAction.RESEARCH_COMPOSITION, 8, 76, 66);
+            second = button("channel_distance", OrbitalAction.RESEARCH_OPTICAL, 76, 76, 50);
+            third = button("channel_mass", OrbitalAction.RESEARCH_MASS, 128, 76, 40);
+        } else if (entity.railgun()) {
+            stepper(OrbitalAction.RAILGUN_MINIMUM_DOWN, OrbitalAction.RAILGUN_MINIMUM_UP, "1", 76);
+            toggle = button("signal", OrbitalAction.RAILGUN_REDSTONE, 8, 97, 160);
+        } else if (entity.beacon()) toggle = button("toggle_beacon", OrbitalAction.BEACON_TOGGLE, 8, 38, 160);
+        else if (entity.terminal()) {
+            button("download", OrbitalAction.TRANSFER_DATA, 8, 76, 160).tone(UiButton.Tone.PRIMARY);
+            slotHint(0, "gui.adv_rocketry.orbital.hint.satellite_chip");
+            slotHint(1, "gui.adv_rocketry.orbital.hint.data_unit");
+        }
+        updateButtons();
+    }
+
+    private void initWarpController() {
+        toggle = (UiButton) addRenderableWidget(UiButton.builder(Component.empty(), button -> {
+                    targetPicker = true;
+                    targetScroll = 0;
+                })
+                .bounds(leftPos + 8, topPos + 24, 160, 18)
+                .build());
+        button("warp", OrbitalAction.WARP, 8, 112, 48).tone(UiButton.Tone.PRIMARY);
+        button("discover", OrbitalAction.DISCOVER, 58, 112, 58);
+        button("import_chip", OrbitalAction.IMPORT_PLANET, 118, 112, 50);
+        slotHint(0, "gui.adv_rocketry.orbital.hint.planet_chip");
+        slotHint(1, "gui.adv_rocketry.orbital.hint.distance");
+        slotHint(2, "gui.adv_rocketry.orbital.hint.mass");
+        slotHint(3, "gui.adv_rocketry.orbital.hint.composition");
+        for (int slot = 4; slot <= 8; slot++) slotHint(slot, "gui.adv_rocketry.orbital.required_artifacts");
+    }
+
+    private void initSelector() {
+        selector("selector.next", OrbitalAction.SELECTOR_NEXT, 0, 0);
+        selector("selector.target", OrbitalAction.SELECTOR_TARGET, 1, 0);
+        selector("selector.center", OrbitalAction.SELECTOR_CENTER, 2, 0);
+        selector("selector.back", OrbitalAction.SELECTOR_BACK, 0, 1);
+        second = selector("selector.star", OrbitalAction.SELECTOR_STAR, 1, 1);
+        third = selector("selector.redstone", OrbitalAction.SELECTOR_REDSTONE, 2, 1);
+        selector("selector.size_down", OrbitalAction.SELECTOR_SIZE_DOWN, 0, 2);
+        selector("selector.size_up", OrbitalAction.SELECTOR_SIZE_UP, 2, 2);
+    }
+
+    private UiButton selector(String key, OrbitalAction action, int column, int row) {
+        return addRenderableWidget(new SelectorButton(UiButton.builder(text(key), button -> press(action.id()))
+                .bounds(leftPos + 8 + column * 54, topPos + 38 + row * 20, 52, 18)));
+    }
+
+    private void initObservatory() {
+        second = button("next_target", OrbitalAction.NEXT_ASTEROID, 96, 57, 74);
+        button("observe", OrbitalAction.OBSERVE, 8, 78, 79)
+                .tone(UiButton.Tone.PRIMARY)
+                .setTooltip(Tooltip.create(text("observe_cost")));
+        button("program_chip", OrbitalAction.PROGRAM_ASTEROID, 91, 78, 79)
+                .setTooltip(Tooltip.create(text("program_cost")));
+        slotHint(0, "gui.adv_rocketry.orbital.hint.asteroid_chip");
+        slotHint(1, "gui.adv_rocketry.orbital.hint.distance");
+        slotHint(2, "gui.adv_rocketry.orbital.hint.composition");
+        slotHint(3, "gui.adv_rocketry.orbital.hint.mass");
+        slotHint(4, "gui.adv_rocketry.orbital.hint.programmed_chip");
+        slotHint(5, "gui.adv_rocketry.orbital.hint.auto_programmer");
+        if (!menu.artifactStrip()) return;
+        for (int slot = 0; slot < OrbitalMenu.ARTIFACT_WINDOW; slot++)
+            slotHint(6 + slot, "gui.adv_rocketry.orbital.required_artifacts");
+        artifactsBack = addRenderableWidget(UiButton.builder(Component.literal("<"), button -> scrollArtifacts(-1))
+                .bounds(leftPos + 137, topPos + 109, 16, 18)
+                .build());
+        artifactsForward = addRenderableWidget(UiButton.builder(Component.literal(">"), button -> scrollArtifacts(1))
+                .bounds(leftPos + 154, topPos + 109, 16, 18)
+                .build());
+    }
+
+    private void initDockingPort() {
+        String id = dockingIdBox == null ? menu.entity.dockingId : dockingIdBox.getValue();
+        String target = dockingTargetBox == null ? menu.entity.dockingTarget : dockingTargetBox.getValue();
+        dockingIdBox = dockingBox("my_id", id, 25);
+        dockingTargetBox = dockingBox("target_id", target, 46);
+        addRenderableWidget(((UiButton) UiButton.builder(
+                                text("save_ids"),
+                                button -> ClientPacketDistributor.sendToServer(new DockingPortConfig(
+                                        menu.entity.getBlockPos(),
+                                        dockingIdBox.getValue(),
+                                        dockingTargetBox.getValue())))
+                        .bounds(leftPos + 8, topPos + 67, 160, 18)
+                        .build())
+                .tone(UiButton.Tone.PRIMARY));
+    }
+
+    private EditBox dockingBox(String key, String value, int y) {
+        EditBox box = new UiEditBox(font, leftPos + 58, topPos + y, 110, 18, text(key));
+        box.setMaxLength(32);
+        box.setValue(value);
+        return addRenderableWidget(box);
+    }
+
+    private static Component signal(int mode) {
+        return text("signal_mode." + Math.clamp(mode, 0, 2));
+    }
+
+    private void updateButtons() {
+        var entity = menu.entity;
+        if (entity.warpController()) {
+            var planet = GalaxySync.clientPlanet(menu.warpDestination());
+            refresh(toggle, text("target", planet == null ? menu.warpDestination() : planet.name));
+        } else if (entity.selectorControls()) {
+            refresh(second, text("selector.star_value", menu.hologramStar() < 0 ? "-" : menu.hologramStar()));
+            third.selected(menu.hologramRedstone() != 0);
+            third.setTooltip(Tooltip.create(signal(menu.hologramRedstone())));
+        } else if (entity.atmosphereTerraformer()) {
+            second.selected(menu.terraformingEnabled() && menu.terraformingDirection() > 0);
+            third.selected(menu.terraformingEnabled() && menu.terraformingDirection() < 0);
+            refresh(toggle, text(menu.terraformingEnabled() ? "pause" : "resume"));
+        } else if (entity.areaGravityController()) {
+            refresh(second, text("radius", menu.areaRadius()));
+            refresh(third, text("toward", side(menu.areaDirection())));
+        } else if (entity.orbitalLaser()) {
+            refresh(toggle, text(menu.laserRunning() ? "stop" : "start"));
+            second.active = menu.laserJammed();
+            refresh(third, text("mining_mode", text(menu.laserTerrain() ? "laser_terrain" : "laser_void")));
+            third.active = !menu.laserRunning();
+        } else if (entity.biomeScanner()) {
+            int pages = biomePages();
+            scannerPage = Math.clamp(scannerPage, 0, pages - 1);
+            second.visible = third.visible = pages > 1;
+            second.active = scannerPage > 0;
+            third.active = scannerPage + 1 < pages;
+        } else if (entity.astrobodyProcessor()) {
+            toggle.selected((menu.researchChannels() & 1) != 0);
+            second.selected((menu.researchChannels() & 2) != 0);
+            third.selected((menu.researchChannels() & 4) != 0);
+        } else if (entity.railgun()) refresh(toggle, signal(menu.railgunRedstone()));
+        else if (entity.beacon()) {
+            refresh(toggle, text(menu.beaconEnabled() ? "beacon_enabled" : "beacon_disabled"));
+            toggle.selected(menu.beaconEnabled());
+        } else if (entity.observatory()) second.active = menu.asteroidOptions() > 0;
+    }
+
+    private static Component side(int direction) {
+        return Component.translatable(
+                "gui.adv_rocketry.transport.side." + Direction.values()[Math.clamp(direction, 0, 5)].getName());
+    }
+
+    private List<Identifier> biomes() {
+        var planet = GalaxySync.clientPlanet(menu.scannedPlanet());
+        return planet == null ? List.of() : planet.id == GalaxyData.EARTH_ID ? earthBiomes() : planet.biomes;
+    }
+
+    private int biomePages() {
+        return Math.max(1, (biomes().size() + 5) / 6);
+    }
+
+    private boolean singleSlot() {
+        var entity = menu.entity;
+        return entity.hatch()
+                || entity.microwaveReceiver()
+                || entity.blackHoleGenerator()
+                || entity.railgun()
+                || entity.astrobodyProcessor()
+                || entity.atmosphereTerraformer();
     }
 
     @Override
-    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
-        super.extractBg(graphics, partialTick, mouseX, mouseY);
+    protected void panels(GuiGraphicsExtractor graphics) {
+        var entity = menu.entity;
+        if (singleSlot()) UiTheme.card(graphics, 8, 24, 160, 26);
+        else if (entity.terminal()) {
+            UiTheme.card(graphics, 8, 24, 78, 26);
+            UiTheme.card(graphics, 90, 24, 78, 26);
+        } else if (entity.biomeScanner()) UiTheme.card(graphics, 8, 24, 160, 86);
+        else if (entity.observatory()) UiTheme.card(graphics, 178, 24, 134, imageHeight - 31);
+    }
 
-        if (menu.entity.builder())
-            UiTheme.progress(graphics, leftPos + 8, topPos + 125, 88, 7, menu.builderProgress() / 100d);
+    private void drawSlotCard(GuiGraphicsExtractor graphics, Component label, Component content) {
+        Component detail = label.getString().equalsIgnoreCase(content.getString())
+                ? Component.translatable("gui.adv_rocketry.ui.inserted")
+                : content;
+        drawLine(graphics, label, 36, 28, 128, UiTheme.TEXT);
+        drawLine(graphics, detail, 36, 39, 128, UiTheme.MUTED);
+    }
+
+    private Component slotContent(int slot) {
+        ItemStack stack = menu.getSlot(slot).getItem();
+        return stack.isEmpty() ? Component.translatable("gui.adv_rocketry.ui.empty") : stack.getHoverName();
+    }
+
+    private void drawStored(GuiGraphicsExtractor graphics, int y) {
+        drawEnergy(graphics, menu.energy(), menu.entity.energy.getMaxEnergyStored(), 8, y, 160);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        drawTitle(graphics);
-        if (menu.entity.warpController()) {
-            var planet = GalaxySync.clientPlanet(menu.warpDestination());
-            drawText(
+        drawFrame(graphics);
+        var entity = menu.entity;
+        if (entity.warpController()) {
+            drawStored(graphics, 46);
+            drawBar(
                     graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.target", (planet == null ? menu.warpDestination() : planet.name)),
+                    text("discovery"),
+                    text("percent", menu.discoveryTicks() / 10),
+                    menu.discoveryTicks() / 1000d,
                     8,
-                    26,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.required_artifacts"),
-                    8,
-                    58,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.fe_scan_1000", menu.energy(), menu.discoveryTicks()),
-                    8,
-                    141,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 153, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.selectorControls()) {
+                    63,
+                    160,
+                    UiTheme.ACCENT);
+            drawLine(graphics, text("chip_and_data"), 8, 81, 70, UiTheme.MUTED);
+            drawLine(graphics, text("artifacts"), 80, 81, 88, UiTheme.MUTED);
+        } else if (entity.selectorControls()) {
             var planet = GalaxySync.clientPlanet(menu.hologramTarget());
-            drawText(
+            drawPair(
                     graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.selected", (planet == null ? "none" : planet.name)),
+                    text("selected"),
+                    planet == null ? text("none") : Component.literal(planet.name),
                     8,
-                    24,
-                    UiTheme.ACCENT,
-                    false);
-            drawText(
+                    25,
+                    160,
+                    UiTheme.ACCENT);
+            Component size = text("selector.size", menu.hologramSize());
+            graphics.text(font, size, 88 - font.width(size) / 2, 83, UiTheme.TEXT, false);
+        } else if (entity.stationAltitudeController()) {
+            drawPair(graphics, text("current"), kilometers(menu.stationAltitude()), 8, 25, 160, UiTheme.TEXT);
+            drawPair(graphics, text("target_5"), kilometers(menu.stationTargetAltitude()), 8, 43, 86, UiTheme.ACCENT);
+        } else if (entity.stationGravityController()) {
+            drawPair(
+                    graphics, text("current"), text("percent", menu.stationCurrentGravity()), 8, 25, 160, UiTheme.TEXT);
+            drawPair(
                     graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.star_scale_signal",
-                            menu.hologramStar(),
-                            menu.hologramSize(),
-                            menu.hologramRedstone()),
+                    text("target_5"),
+                    text("percent", menu.stationTargetGravity()),
                     8,
-                    109,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 123, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.atmosphereTerraformer()) {
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.biome_changer_remote"),
-                    8,
-                    26,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.cycle", menu.terraformingTicks() / 10d),
-                    8,
-                    58,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 123, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.stationAltitudeController()) {
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.altitude_km", (menu.stationAltitude() * 200 + 100)),
-                    8,
-                    29,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.target_km", (menu.stationTargetAltitude() * 200 + 100)),
-                    8,
-                    49,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 93, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.stationOrientationController()) {
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.rotation_per_hour"),
-                    8,
-                    26,
-                    UiTheme.MUTED,
-                    false);
+                    43,
+                    86,
+                    UiTheme.ACCENT);
+        } else if (entity.stationOrientationController()) {
+            drawLine(graphics, text("rotation_per_hour"), 8, 25, 160, UiTheme.MUTED);
             for (int axis = 0; axis < 3; axis++)
-                drawText(
+                drawPair(
                         graphics,
-                        Component.literal("XYZ".charAt(axis) + ": " + menu.targetRotation(axis)),
+                        Component.literal(String.valueOf("XYZ".charAt(axis))),
+                        Component.literal(String.valueOf(menu.targetRotation(axis))),
                         8,
-                        56 + axis * 24,
-                        UiTheme.TEXT,
-                        false);
-            drawText(graphics, playerInventoryTitle, 8, 153, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.stationGravityController()) {
-            drawText(
+                        42 + axis * 20,
+                        84,
+                        menu.targetRotation(axis) == 0 ? UiTheme.TEXT : UiTheme.ACCENT);
+        } else if (entity.observatory()) drawObservatory(graphics);
+        else if (entity.spaceElevator()) {
+            drawLine(graphics, text("geostationary_tether"), 8, 25, 160, UiTheme.MUTED);
+            drawStored(graphics, 38);
+        } else if (entity.areaGravityController())
+            drawPair(graphics, text("gravity"), text("percent", menu.areaGravity()), 8, 30, 86, UiTheme.ACCENT);
+        else if (entity.orbitalLaser()) {
+            String state = menu.laserJammed() ? "laser_jammed" : menu.laserRunning() ? "laser_running" : "laser_idle";
+            int color = menu.laserJammed() ? UiTheme.NEGATIVE : menu.laserRunning() ? UiTheme.POSITIVE : UiTheme.MUTED;
+            drawLine(graphics, text(state), 8, 25, 60, color);
+            drawPair(
                     graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.current", menu.stationCurrentGravity()),
-                    8,
-                    29,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.target_2", menu.stationTargetGravity()),
-                    8,
-                    49,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 93, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.observatory()) {
-            int candidate = menu.asteroidCandidate();
-            List<AsteroidCatalog.Asteroid> asteroids = AsteroidCatalog.types(minecraft.level.registryAccess());
-            String name = candidate >= 0 && candidate < asteroids.size()
-                    ? asteroids.get(candidate).displayName().getString()
-                    : Component.translatable("gui.adv_rocketry.orbital.none").getString();
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.chip_dist_comp_mass_out"),
-                    8,
-                    27,
-                    UiTheme.MUTED,
-                    false);
-            drawText(graphics, font.plainSubstrByWidth(name, 160), 8, 64, UiTheme.TEXT, false);
-            drawText(
-                    graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.target_3",
-                            (menu.asteroidOptionIndex() + 1),
-                            menu.asteroidOptions()),
-                    90,
-                    111,
-                    UiTheme.TEXT,
-                    false);
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.scan_100_data_chip_500_fe"),
-                    8,
-                    131,
-                    UiTheme.TEXT,
-                    false);
-            if (menu.artifactStrip()) {
-                drawText(
-                        graphics,
-                        Component.translatable("gui.adv_rocketry.orbital.required_artifacts"),
-                        8,
-                        143,
-                        UiTheme.MUTED,
-                        false);
-                drawText(graphics, playerInventoryTitle, 8, 175, UiTheme.TEXT, false);
-            } else drawText(graphics, playerInventoryTitle, 8, 143, UiTheme.TEXT, false);
-            renderAsteroidSurvey(graphics, candidate);
-            return;
-        }
-        if (menu.entity.spaceElevator()) {
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.geostationary_tether"),
-                    8,
-                    26,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.energy_fe", menu.energy()),
-                    8,
-                    48,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 93, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.areaGravityController()) {
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.area_gravity", menu.areaGravity()),
-                    8,
-                    26,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.radius",
-                            menu.areaRadius(),
-                            Direction.values()[menu.areaDirection()]),
-                    8,
-                    48,
-                    UiTheme.TEXT,
-                    false);
-            drawText(graphics, playerInventoryTitle, 8, 123, UiTheme.TEXT, false);
-            return;
-        }
-        if (menu.entity.orbitalLaser()) {
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.target_4", menu.laserX(), menu.laserZ()),
-                    8,
-                    26,
-                    UiTheme.MUTED,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.energy_fe_2",
-                            Component.translatable(
-                                    menu.laserTerrain()
-                                            ? "gui.adv_rocketry.orbital.laser_terrain"
-                                            : "gui.adv_rocketry.orbital.laser_void"),
-                            menu.energy(),
-                            Component.translatable(
-                                    menu.laserJammed()
-                                            ? "gui.adv_rocketry.orbital.laser_jammed"
-                                            : menu.laserRunning()
-                                                    ? "gui.adv_rocketry.orbital.laser_running"
-                                                    : "gui.adv_rocketry.orbital.laser_idle")),
-                    8,
-                    48,
-                    UiTheme.TEXT,
-                    false);
-            return;
-        }
-        if (menu.entity.biomeScanner()) {
-            int planetId = menu.scannedPlanet();
-            var planet = GalaxySync.clientPlanet(planetId);
-            if (planet == null) {
-                drawText(
-                        graphics,
-                        planetId == -1
-                                ? Component.translatable("gui.adv_rocketry.orbital.station_in_warp_transit")
-                                : Component.translatable(
-                                        "gui.adv_rocketry.orbital.scanner_frame_or_station_unavailable"),
-                        8,
-                        27,
-                        UiTheme.TEXT,
-                        false);
-            } else {
-                drawText(
-                        graphics,
-                        Texts.translate("gui.adv_rocketry.orbital.biomes_below", planet.name),
-                        8,
-                        25,
-                        UiTheme.MUTED,
-                        false);
-                List<Identifier> biomes = planet.id == GalaxyData.EARTH_ID ? earthBiomes() : planet.biomes;
-                int first = scannerPage * 6;
-                for (int index = first; index < Math.min(first + 6, biomes.size()); index++)
-                    drawText(graphics, biomes.get(index).toString(), 8, 39 + (index - first) * 11, UiTheme.TEXT, false);
-                if (biomes.isEmpty())
-                    drawText(
-                            graphics,
-                            Component.translatable("gui.adv_rocketry.orbital.no_biome_catalog_entries"),
-                            8,
-                            39,
-                            UiTheme.TEXT,
-                            false);
-            }
-            return;
-        }
-        if (menu.entity.astrobodyProcessor()) {
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.asteroid_chip"),
-                    50,
-                    31,
-                    UiTheme.TEXT,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.energy_fe_3", menu.energy()),
-                    8,
-                    62,
-                    UiTheme.TEXT,
-                    false);
-            drawText(
-                    graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.channels", Integer.toBinaryString(menu.researchChannels())),
-                    8,
-                    110,
-                    UiTheme.MUTED,
-                    false);
-            return;
-        }
-        if (menu.entity.railgun()) {
-            drawText(graphics, Component.translatable("gui.adv_rocketry.orbital.linker"), 50, 27, UiTheme.TEXT, false);
-            drawText(
-                    graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.min_signal_fe",
-                            menu.railgunMinimum(),
-                            menu.railgunRedstone(),
-                            menu.energy()),
-                    50,
-                    49,
-                    UiTheme.TEXT,
-                    false);
-            return;
-        }
-        if (menu.entity.beacon()) {
-            drawText(
-                    graphics,
-                    Texts.translate(
-                            "gui.adv_rocketry.orbital.beacon_state",
-                            Component.translatable(
-                                    menu.beaconEnabled()
-                                            ? "gui.adv_rocketry.orbital.beacon_enabled"
-                                            : "gui.adv_rocketry.orbital.beacon_disabled"),
-                            Component.translatable(
-                                    BeaconLogic.complete(menu.entity)
-                                            ? "gui.adv_rocketry.orbital.frame_ready"
-                                            : "gui.adv_rocketry.orbital.frame_incomplete")),
-                    8,
+                    Component.empty(),
+                    text("target_4", menu.laserX(), menu.laserZ()),
                     40,
-                    UiTheme.TEXT,
-                    false);
-            return;
-        }
-        if (menu.entity.dockingPort()) {
-            drawText(graphics, Component.translatable("gui.adv_rocketry.orbital.my_id"), 8, 29, UiTheme.TEXT, false);
-            drawText(graphics, Component.translatable("gui.adv_rocketry.orbital.target_5"), 8, 52, UiTheme.TEXT, false);
-            return;
-        }
-        drawText(
-                graphics,
-                menu.entity.hatch()
-                        ? Component.translatable("gui.adv_rocketry.orbital.satellite_payload")
-                        : menu.entity.microwaveReceiver()
-                                ? Component.translatable("gui.adv_rocketry.orbital.microwave_satellite_chip")
-                                : menu.entity.solarArray()
-                                        ? Component.translatable("gui.adv_rocketry.orbital.solar_array")
-                                        : menu.entity.blackHoleGenerator()
-                                                ? Component.translatable("gui.adv_rocketry.horizon.chip")
-                                                : menu.entity.warpCore()
-                                                        ? Texts.translate(
-                                                                "gui.adv_rocketry.orbital.station_warp_fuel",
-                                                                menu.stationFuel(),
-                                                                WarpCoreLogic.MAX_FUEL)
-                                                        : menu.entity.terminal()
-                                                                ? Component.translatable(
-                                                                        "gui.adv_rocketry.orbital.id_chip_data_unit")
-                                                                : Component.translatable(
-                                                                        "gui.adv_rocketry.orbital.controller_modules"),
-                8,
-                26,
-                UiTheme.MUTED,
-                false);
-        if (menu.entity.blackHoleGenerator())
-            drawText(
+                    25,
+                    128,
+                    UiTheme.TEXT);
+            drawStored(graphics, 38);
+        } else if (entity.biomeScanner()) drawBiomes(graphics);
+        else if (entity.beacon()) {
+            boolean ready = BeaconLogic.complete(entity);
+            drawPair(
                     graphics,
-                    Component.translatable("gui.adv_rocketry.horizon.bonus", menu.horizonBonus()),
-                    52,
-                    46,
-                    UiTheme.TEXT,
-                    false);
-        if (menu.entity.builder())
-            drawText(
-                    graphics,
-                    menu.builderProgress() > 0
-                            ? Texts.translate("gui.adv_rocketry.orbital.assembly", menu.builderProgress())
-                            : Component.translatable("gui.adv_rocketry.orbital.assembly_ready"),
+                    text("frame"),
+                    text(ready ? "frame_ready" : "frame_incomplete"),
                     8,
-                    116,
-                    UiTheme.TEXT,
-                    false);
-        else if (menu.entity.terminal())
-            drawText(
+                    25,
+                    160,
+                    ready ? UiTheme.POSITIVE : UiTheme.WARNING);
+        } else if (entity.dockingPort()) {
+            drawLine(graphics, text("my_id"), 8, 30, 48, UiTheme.MUTED);
+            drawLine(graphics, text("target_5"), 8, 51, 48, UiTheme.MUTED);
+        } else if (entity.warpCore()) {
+            drawBar(
                     graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.energy_fe", menu.energy()),
+                    text("warp_fuel"),
+                    text("of", menu.stationFuel(), WarpCoreLogic.MAX_FUEL),
+                    menu.stationFuel() / (double) WarpCoreLogic.MAX_FUEL,
                     8,
-                    74,
-                    UiTheme.TEXT,
-                    false);
-        else if (menu.entity.microwaveReceiver() || menu.entity.solarArray() || menu.entity.blackHoleGenerator())
-            drawText(
+                    25,
+                    160,
+                    UiTheme.ACCENT);
+            drawLine(
                     graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.energy_fe", menu.energy()),
+                    text(menu.warpCoreFormed() ? "warp_core_formed" : "build_the_warp_core_frame"),
                     8,
-                    74,
-                    UiTheme.TEXT,
-                    false);
-        else if (menu.entity.warpCore())
-            drawText(
-                    graphics,
-                    menu.warpCoreFormed()
-                            ? Component.translatable("gui.adv_rocketry.orbital.warp_core_formed")
-                            : Component.translatable("gui.adv_rocketry.orbital.build_the_warp_core_frame"),
-                    8,
-                    48,
-                    UiTheme.TEXT,
-                    false);
-        else if (!menu.entity.hatch())
-            drawText(
-                    graphics,
-                    Texts.translate("gui.adv_rocketry.orbital.energy_fe", menu.energy()),
-                    68,
-                    27,
-                    UiTheme.TEXT,
-                    false);
-        drawText(graphics, playerInventoryTitle, 8, menu.entity.builder() ? 143 : 93, UiTheme.TEXT, false);
+                    45,
+                    160,
+                    menu.warpCoreFormed() ? UiTheme.POSITIVE : UiTheme.WARNING);
+        } else if (entity.builder()) drawBuilder(graphics);
+        else if (entity.terminal()) {
+            drawLine(graphics, text("id_chip"), 36, 33, 48, UiTheme.TEXT);
+            drawLine(graphics, text("data_unit"), 118, 33, 48, UiTheme.TEXT);
+            drawStored(graphics, 56);
+        } else if (entity.solarArray()) drawStored(graphics, 26);
+        else if (singleSlot()) drawSingleSlot(graphics);
     }
 
-    private void renderAsteroidSurvey(GuiGraphicsExtractor graphics, int candidate) {
-        drawText(
-                graphics,
-                Component.translatable("gui.adv_rocketry.orbital.estimated_cargo"),
-                184,
-                24,
-                UiTheme.MUTED,
-                false);
-        List<AsteroidCatalog.Asteroid> asteroids = AsteroidCatalog.types(minecraft.level.registryAccess());
-        if (candidate < 0 || candidate >= asteroids.size()) {
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.select_a_target"),
-                    184,
-                    43,
-                    UiTheme.TEXT,
-                    false);
+    private static Component kilometers(int altitude) {
+        return text("kilometers", UiTheme.number(altitude * 200L + 100));
+    }
+
+    private void drawSingleSlot(GuiGraphicsExtractor graphics) {
+        var entity = menu.entity;
+        Component detail = slotContent(0);
+        if (entity.hatch()) {
+            drawSlotCard(graphics, text("satellite_payload"), detail);
             return;
         }
-        AsteroidCatalog.Asteroid asteroid = asteroids.get(candidate);
+        if (entity.microwaveReceiver()) drawSlotCard(graphics, text("microwave_satellite_chip"), detail);
+        else if (entity.blackHoleGenerator())
+            drawSlotCard(
+                    graphics,
+                    Component.translatable("gui.adv_rocketry.horizon.chip"),
+                    Component.translatable("gui.adv_rocketry.horizon.bonus", menu.horizonBonus()));
+        else if (entity.astrobodyProcessor()) drawSlotCard(graphics, text("asteroid_chip"), detail);
+        else if (entity.railgun()) {
+            drawSlotCard(graphics, text("linker"), detail);
+            drawPair(
+                    graphics,
+                    text("minimum_items"),
+                    Component.literal("" + menu.railgunMinimum()),
+                    8,
+                    81,
+                    86,
+                    UiTheme.ACCENT);
+        } else if (entity.atmosphereTerraformer()) {
+            drawSlotCard(graphics, text("biome_changer_remote"), detail);
+            drawBar(
+                    graphics,
+                    text("cycle"),
+                    text("percent", String.format(Locale.ROOT, "%.1f", menu.terraformingTicks() / 10d)),
+                    menu.terraformingTicks() / 1000d,
+                    8,
+                    56,
+                    160,
+                    UiTheme.ACCENT);
+            return;
+        }
+        drawStored(graphics, 56);
+    }
+
+    private void drawBuilder(GuiGraphicsExtractor graphics) {
+        drawLine(graphics, text("satellite"), 8, 25, 50, UiTheme.MUTED);
+        drawLine(graphics, text("modules"), 60, 25, 108, UiTheme.MUTED);
+        drawLine(graphics, text("chip"), 8, 57, 48, UiTheme.MUTED);
+        drawLine(graphics, text("blank_chip"), 59, 57, 60, UiTheme.MUTED);
+        Component output = text("output");
+        graphics.text(font, output, 168 - font.width(output), 57, UiTheme.MUTED, false);
+        drawBar(
+                graphics,
+                text(menu.builderProgress() > 0 ? "assembling" : "assembly_ready"),
+                menu.builderProgress() > 0 ? text("percent", menu.builderProgress()) : Component.empty(),
+                menu.builderProgress() / 100d,
+                8,
+                113,
+                160,
+                UiTheme.ACCENT);
+    }
+
+    private void drawBiomes(GuiGraphicsExtractor graphics) {
+        int planetId = menu.scannedPlanet();
+        var planet = GalaxySync.clientPlanet(planetId);
+        if (planet == null) {
+            graphics.textWithWordWrap(
+                    font,
+                    text(planetId == -1 ? "station_in_warp_transit" : "scanner_frame_or_station_unavailable"),
+                    14,
+                    30,
+                    148,
+                    UiTheme.WARNING);
+            return;
+        }
+        drawLine(graphics, text("biomes_below", planet.name), 14, 28, 148, UiTheme.MUTED);
+        List<Identifier> biomes = biomes();
+        if (biomes.isEmpty()) drawLine(graphics, text("no_biome_catalog_entries"), 14, 41, 148, UiTheme.TEXT);
+        int first = scannerPage * 6;
+        for (int index = first; index < Math.min(first + 6, biomes.size()); index++)
+            drawLine(
+                    graphics,
+                    Component.translatable(biomes.get(index).toLanguageKey("biome")),
+                    14,
+                    41 + (index - first) * 11,
+                    148,
+                    UiTheme.TEXT);
+        if (biomePages() > 1) {
+            Component page = text("of", scannerPage + 1, biomePages());
+            graphics.text(font, page, 88 - font.width(page) / 2, 118, UiTheme.MUTED, false);
+        }
+    }
+
+    private void drawObservatory(GuiGraphicsExtractor graphics) {
+        String[] columns = {"chip", "column.distance", "column.composition", "column.mass", "output", "column.auto"};
+        for (int slot = 0; slot < columns.length; slot++) {
+            Component label = text(columns[slot]);
+            graphics.text(font, label, 22 + slot * 27 - font.width(label) / 2, 25, UiTheme.MUTED, false);
+        }
+        int candidate = menu.asteroidCandidate();
+        List<AsteroidCatalog.Asteroid> asteroids = AsteroidCatalog.types(minecraft.level.registryAccess());
+        boolean chosen = candidate >= 0 && candidate < asteroids.size();
+        drawLine(
+                graphics,
+                chosen
+                        ? asteroids.get(candidate).displayName()
+                        : text(menu.asteroidOptions() > 0 ? "select_a_target" : "no_scan"),
+                8,
+                57,
+                86,
+                chosen ? UiTheme.ACCENT : UiTheme.MUTED);
+        drawLine(
+                graphics,
+                text("target_3", menu.asteroidOptionIndex() + 1, menu.asteroidOptions()),
+                8,
+                67,
+                86,
+                UiTheme.MUTED);
+        if (menu.artifactStrip()) drawLine(graphics, text("required_artifacts"), 8, 99, 160, UiTheme.MUTED);
+        renderAsteroidSurvey(graphics, chosen ? asteroids.get(candidate) : null);
+    }
+
+    private void renderAsteroidSurvey(GuiGraphicsExtractor graphics, AsteroidCatalog.@Nullable Asteroid asteroid) {
+        drawLine(graphics, text("estimated_cargo"), 184, 29, 122, UiTheme.MUTED);
+        int bottom = imageHeight - 12;
+        drawPair(
+                graphics,
+                text("composition"),
+                Component.literal(UiTheme.number(menu.compositionData())),
+                184,
+                bottom - 20,
+                122,
+                UiTheme.TEXT);
+        drawPair(
+                graphics,
+                text("mass"),
+                Component.literal(UiTheme.number(menu.massData())),
+                184,
+                bottom - 9,
+                122,
+                UiTheme.TEXT);
+        if (asteroid == null) {
+            graphics.textWithWordWrap(font, text("survey_help"), 184, 43, 122, UiTheme.DISABLED);
+            return;
+        }
+        drawPair(
+                graphics,
+                text("mission_time"),
+                text("times", asteroid.timeMultiplier()),
+                184,
+                bottom - 31,
+                122,
+                UiTheme.TEXT);
         List<SurveyRow> entries = survey(asteroid);
-        asteroidPreviewScroll = Math.clamp(asteroidPreviewScroll, 0, Math.max(0, entries.size() - 4));
-        for (int row = 0; row < 4 && asteroidPreviewScroll + row < entries.size(); row++) {
+        asteroidPreviewScroll = Math.clamp(asteroidPreviewScroll, 0, Math.max(0, entries.size() - SURVEY_ROWS));
+        for (int row = 0; row < SURVEY_ROWS && asteroidPreviewScroll + row < entries.size(); row++) {
             SurveyRow surveyRow = entries.get(asteroidPreviewScroll + row);
             AsteroidCatalog.SurveyEntry entry = surveyRow.entry();
-            ItemStack stack = surveyRow.stack();
-            int y = 42 + row * 36;
-            graphics.item(stack, 184, y);
-            drawText(
-                    graphics,
-                    font.plainSubstrByWidth(stack.getHoverName().getString(), 108),
-                    204,
-                    y,
-                    UiTheme.TEXT,
-                    false);
-            drawText(
+            int y = 41 + row * 24;
+            graphics.item(surveyRow.stack(), 184, y + 1);
+            drawLine(graphics, surveyRow.stack().getHoverName(), 204, y, 98, UiTheme.TEXT);
+            drawLine(
                     graphics,
                     Component.literal(entry.midpoint() + " +/- " + entry.variability()),
                     204,
-                    y + 13,
-                    UiTheme.MUTED,
-                    false);
+                    y + 10,
+                    98,
+                    UiTheme.MUTED);
         }
-        if (entries.size() > 4)
-            drawText(
-                    graphics,
-                    Component.translatable("gui.adv_rocketry.orbital.scroll_for_more_cargo"),
-                    184,
-                    188,
-                    UiTheme.TEXT,
-                    false);
-        drawText(
-                graphics,
-                Texts.translate("gui.adv_rocketry.orbital.mission_time_x", asteroid.timeMultiplier()),
-                184,
-                202,
-                UiTheme.TEXT,
-                false);
-        drawText(
-                graphics,
-                Texts.translate("gui.adv_rocketry.orbital.composition", menu.compositionData()),
-                184,
-                216,
-                UiTheme.TEXT,
-                false);
-        drawText(
-                graphics,
-                Texts.translate("gui.adv_rocketry.orbital.mass", menu.massData()),
-                184,
-                226,
-                UiTheme.TEXT,
-                false);
+        if (entries.size() > SURVEY_ROWS) {
+            int track = SURVEY_ROWS * 24 - 4;
+            int thumb = Math.max(8, track * SURVEY_ROWS / entries.size());
+            int offset = (track - thumb) * asteroidPreviewScroll / (entries.size() - SURVEY_ROWS);
+            graphics.fill(306, 41, 308, 41 + track, UiTheme.INSET);
+            graphics.fill(306, 41 + offset, 308, 41 + offset + thumb, UiTheme.ACCENT);
+        }
     }
 
     private List<Identifier> earthBiomes() {
@@ -932,6 +650,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
     @Override
     public void containerTick() {
         super.containerTick();
+        updateButtons();
         if (artifactsBack != null) {
             boolean scroll = menu.artifactsScroll();
             artifactsBack.visible = scroll;
@@ -1012,7 +731,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
             int track = pickerRows(targets) * PICKER_ROW;
             int thumb = Math.max(6, track * PICKER_ROWS / targets.size());
             int offset = (track - thumb) * targetScroll / (targets.size() - PICKER_ROWS);
-            graphics.fill(x + width - 4, y + 15 + offset, x + width - 2, y + 15 + offset + thumb, UiTheme.BORDER);
+            graphics.fill(x + width - 4, y + 15 + offset, x + width - 2, y + 15 + offset + thumb, UiTheme.ACCENT);
         }
     }
 
@@ -1057,8 +776,8 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
                 && menu.artifactsScroll()
                 && mouseX >= leftPos + 8
                 && mouseX < leftPos + 176
-                && mouseY >= topPos + 150
-                && mouseY < topPos + 174) {
+                && mouseY >= topPos + 107
+                && mouseY < topPos + 129) {
             scrollArtifacts(scrollY > 0 ? -1 : 1);
             return true;
         }

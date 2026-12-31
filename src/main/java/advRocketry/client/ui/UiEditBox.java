@@ -10,6 +10,8 @@ import net.minecraft.network.chat.Component;
 
 /** Native editable text with shared text and focus colors. */
 public final class UiEditBox extends EditBox {
+    private boolean painting;
+
     public UiEditBox(Font font, int x, int y, int width, int height, Component label) {
         super(font, x, y, width, height, label);
         setTextColor(UiTheme.TEXT);
@@ -18,10 +20,36 @@ public final class UiEditBox extends EditBox {
     }
 
     @Override
+    public void setHint(Component hint) {
+        super.setHint(hint.copy().withColor(UiTheme.DISABLED));
+    }
+
+    @Override
+    public boolean isBordered() {
+        return !painting && super.isBordered();
+    }
+
+    @Override
+    public int getInnerWidth() {
+        return painting ? getWidth() - 8 : super.getInnerWidth();
+    }
+
+    @Override
     public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
-        if (isVisible() && isBordered())
-            UiTheme.outline(
-                    graphics, getX(), getY(), getWidth(), getHeight(), isFocused() ? UiTheme.ACCENT : UiTheme.BORDER);
+        boolean framed = isVisible() && isBordered();
+        if (framed)
+            UiTheme.inset(
+                    graphics,
+                    getX(),
+                    getY(),
+                    getWidth(),
+                    getHeight(),
+                    isFocused() ? UiTheme.ACCENT : isHovered() ? UiTheme.MUTED : UiTheme.BORDER);
+        painting = framed;
+        try {
+            super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+        } finally {
+            painting = false;
+        }
     }
 }

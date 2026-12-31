@@ -51,13 +51,13 @@ public final class FuelingStationMenu extends ModMenu {
                 };
         addDataSlots(data);
         for (int slot = 0; slot < 2; slot++)
-            addSlot(new SlotItemHandler(entity.inventory, slot, 120 + slot * 28, 26) {
+            addSlot(new SlotItemHandler(entity.inventory, slot, 117 + slot * 28, 35) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return getSlotIndex() == 0 && entity.acceptsContainer(stack);
                 }
             });
-        addPlayerInventory(inventory, 8, 92);
+        addPlayerInventory(inventory, 8, 101);
     }
 
     public int fluidAmount() {

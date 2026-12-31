@@ -26,7 +26,7 @@ public final class FuelGeneratorMenu extends ModMenu {
         super(MachinePorts.FUEL_GENERATOR_MENU.get(), id);
         this.pos = pos;
         this.generator = generator;
-        addPlayerInventory(inventory, 8, 112);
+        addPlayerInventory(inventory, 8, 98);
         data = generator == null
                 ? SplitIntData.client(6)
                 : SplitIntData.server(6, index -> switch (index) {

@@ -116,7 +116,7 @@ public final class ProcessingJeiPlugin implements IModPlugin {
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGhostIngredientHandler(TransportScreen.class, new TransportGhostHandler());
-        registration.addRecipeClickArea(FuelGeneratorScreen.class, 8, 78, 160, 18, LiquidFuelCategory.TYPE);
+        registration.addRecipeClickArea(FuelGeneratorScreen.class, 8, 64, 160, 14, LiquidFuelCategory.TYPE);
         registration.addGuiContainerHandler(MachineScreen.class, new IGuiContainerHandler<MachineScreen>() {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(

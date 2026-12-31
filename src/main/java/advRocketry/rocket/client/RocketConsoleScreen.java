@@ -23,31 +23,33 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
         super(menu, inventory, title, 390, Math.max(216, menu.inventoryY + 92));
     }
 
-    private Button button(Component label, int action, int x, int y, int width) {
-        return addRenderableWidget(UiButton.builder(
+    private UiButton button(Component label, int action, int x, int y, int width) {
+        return (UiButton) addRenderableWidget(UiButton.builder(
                         label, clicked -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action))
-                .bounds(leftPos + x, topPos + y, width, 20)
+                .bounds(leftPos + x, topPos + y, width, 18)
                 .build());
     }
 
     @Override
     protected void init() {
         super.init();
-        button(Component.literal("<"), 0, 14, 40, 22).active = menu.pages > 1;
-        button(Component.literal(">"), 1, 164, 40, 22).active = menu.pages > 1;
-        destinationButton = button(Component.translatable("gui.adv_rocketry.rocket.next_destination"), 4, 204, 40, 172);
-        button(Component.translatable("gui.adv_rocketry.rocket.automatic_pad"), 5, 204, 68, 172);
+        button(Component.literal("<"), 0, 13, 43, 18).active = menu.pages > 1;
+        button(Component.literal(">"), 1, 163, 43, 18).active = menu.pages > 1;
+        destinationButton = button(Component.translatable("gui.adv_rocketry.rocket.next_destination"), 4, 200, 40, 176);
+        button(Component.translatable("gui.adv_rocketry.rocket.automatic_pad"), 5, 200, 61, 176);
         for (int row = 0; row < padRows.length; row++) {
             final int index = row;
             padRows[row] = addRenderableWidget(UiButton.builder(
                             Component.empty(),
                             clicked -> minecraft.gameMode.handleInventoryButtonClick(
                                     menu.containerId, 10 + padOffset + index))
-                    .bounds(leftPos + 204, topPos + 92 + row * 22, 172, 20)
+                    .bounds(leftPos + 200, topPos + 95 + row * 20, 170, 18)
                     .build());
         }
-        button(Component.translatable("gui.adv_rocketry.rocket.disassemble"), 2, 204, imageHeight - 30, 84);
-        button(Component.translatable("gui.adv_rocketry.rocket.launch"), 3, 294, imageHeight - 30, 82);
+        button(Component.translatable("gui.adv_rocketry.rocket.disassemble"), 2, 200, imageHeight - 28, 86)
+                .tone(UiButton.Tone.DANGER);
+        button(Component.translatable("gui.adv_rocketry.rocket.launch"), 3, 290, imageHeight - 28, 86)
+                .tone(UiButton.Tone.PRIMARY);
         refreshPads();
     }
 
@@ -67,12 +69,12 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
             padRows[row].visible = index < menu.pads.size();
             if (!padRows[row].visible) continue;
             var pad = menu.pads.get(index);
-            String label = (pad.position().equals(menu.selectedPad) ? "> " : "")
-                    + (pad.name().isBlank()
+            Component name = Component.literal(
+                    pad.name().isBlank()
                             ? pad.position().getX() + ", " + pad.position().getZ()
-                            : pad.name())
-                    + (pad.occupied() ? " (occupied)" : "");
-            padRows[row].setMessage(Component.literal(label));
+                            : pad.name());
+            padRows[row].setMessage(
+                    pad.occupied() ? Texts.translate("gui.adv_rocketry.rocket_console.occupied", name) : name);
             ((UiButton) padRows[row]).selected(pad.position().equals(menu.selectedPad));
             padRows[row].active = !pad.occupied();
         }
@@ -80,7 +82,7 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (x >= leftPos + 204 && x < leftPos + 376 && y >= topPos + 92 && y < topPos + 180) {
+        if (x >= leftPos + 200 && x < leftPos + 376 && y >= topPos + 95 && y < topPos + 175) {
             padOffset = Math.max(
                     0,
                     Math.min(Math.max(0, menu.pads.size() - padRows.length), padOffset - (int) Math.signum(vertical)));
@@ -91,30 +93,48 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
     }
 
     @Override
-    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
-        super.extractBg(graphics, partialTick, mouseX, mouseY);
+    protected void panels(GuiGraphicsExtractor graphics) {
+        UiTheme.card(graphics, 8, 39, 178, menu.inventoryY - 54);
+        if (menu.pads.size() > padRows.length) {
+            int thumb = Math.max(8, 78 * padRows.length / menu.pads.size());
+            int offset = (78 - thumb) * padOffset / (menu.pads.size() - padRows.length);
+            graphics.fill(373, 95, 376, 173, UiTheme.INSET);
+            graphics.fill(373, 95 + offset, 376, 95 + offset + thumb, UiTheme.ACCENT);
+        }
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        drawTitle(graphics);
-        drawText(
+        drawFrame(graphics);
+        double fuel = menu.value(0) / (double) Math.max(1, menu.value(1));
+        drawBar(
                 graphics,
-                Texts.translate("gui.adv_rocketry.rocket_console.fuel", menu.value(0), menu.value(1)),
-                14,
-                25,
-                UiTheme.MUTED,
-                false);
-        drawText(graphics, font.plainSubstrByWidth(menu.inventoryName.getString(), 120), 40, 46, UiTheme.TEXT, false);
+                Component.translatable("gui.adv_rocketry.ui.fuel"),
+                Texts.translate("gui.adv_rocketry.ui.mb", UiTheme.number(menu.value(0)), UiTheme.number(menu.value(1))),
+                fuel,
+                8,
+                23,
+                178,
+                UiTheme.level(fuel));
+        String name = UiTheme.fit(font, menu.inventoryName, 126);
+        graphics.text(font, name, 97 - font.width(name) / 2, 48, UiTheme.TEXT, false);
         var planet = GalaxySync.clientPlanet(menu.value(2));
-        drawText(
+        drawPair(
                 graphics,
-                Texts.translate(
-                        "gui.adv_rocketry.rocket.destination_short", planet == null ? menu.value(2) : planet.name),
-                204,
-                25,
-                UiTheme.MUTED,
-                false);
-        drawText(graphics, playerInventoryTitle, 16, menu.inventoryY - 11, UiTheme.TEXT, false);
+                Component.translatable("gui.adv_rocketry.rocket.destination_label"),
+                Component.literal(planet == null ? Integer.toString(menu.value(2)) : planet.name),
+                200,
+                27,
+                176,
+                UiTheme.ACCENT);
+        drawLine(graphics, Component.translatable("gui.adv_rocketry.rocket_console.pads"), 200, 83, 176, UiTheme.MUTED);
+        if (menu.pads.isEmpty())
+            drawLine(
+                    graphics,
+                    Component.translatable("gui.adv_rocketry.rocket_console.no_pads"),
+                    200,
+                    97,
+                    176,
+                    UiTheme.DISABLED);
     }
 }

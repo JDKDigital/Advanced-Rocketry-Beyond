@@ -8,68 +8,54 @@ import advRocketry.client.ui.UiTheme;
 import advRocketry.life.OxygenBlockEntity;
 import advRocketry.life.OxygenMenu;
 import advRocketry.util.Texts;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class OxygenScreen extends ModContainerScreen<OxygenMenu> {
     public OxygenScreen(OxygenMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 220, 104);
-    }
-
-    private static String format(int value) {
-        return String.format(Locale.ROOT, "%,d", value);
+        super(menu, inventory, title, 200, menu.charger() ? 66 : 92);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         drawTitle(graphics);
-        Component fluid = Component.translatable(
-                menu.charger() && menu.value(4) == 1
-                        ? "fluid_type.adv_rocketry.hydrogen"
-                        : "fluid_type.adv_rocketry.oxygen");
-        drawText(
+        boolean hydrogen = menu.charger() && menu.value(4) == 1;
+        drawBar(
                 graphics,
+                Component.translatable(
+                        hydrogen ? "fluid_type.adv_rocketry.hydrogen" : "fluid_type.adv_rocketry.oxygen"),
                 Texts.translate(
-                        "gui.adv_rocketry.oxygen.mb", fluid, menu.value(1), format(OxygenBlockEntity.TANK_CAPACITY)),
+                        "gui.adv_rocketry.ui.mb",
+                        UiTheme.number(menu.value(1)),
+                        UiTheme.number(OxygenBlockEntity.TANK_CAPACITY)),
+                menu.value(1) / (double) OxygenBlockEntity.TANK_CAPACITY,
                 8,
-                30,
-                UiTheme.MUTED,
-                false);
+                26,
+                184,
+                hydrogen ? UiTheme.NEGATIVE : UiTheme.FUEL);
         if (menu.charger()) {
-            drawText(
+            drawLine(
                     graphics,
                     Component.translatable("gui.adv_rocketry.oxygen.stand_here_to_refill_your_suit"),
                     8,
-                    62,
-                    UiTheme.TEXT,
-                    false);
+                    49,
+                    184,
+                    UiTheme.MUTED);
             return;
         }
-        drawText(
+        drawEnergy(graphics, menu.value(0), OxygenBlockEntity.ENERGY_CAPACITY, 8, 46, 184);
+        boolean active = menu.value(3) == 1;
+        drawPair(
                 graphics,
-                Texts.translate(
-                        "gui.adv_rocketry.oxygen.energy_fe", menu.value(0), format(OxygenBlockEntity.ENERGY_CAPACITY)),
+                Texts.translate("gui.adv_rocketry.oxygen.room_volume", UiTheme.number(menu.value(2))),
+                Component.translatable(
+                        active
+                                ? "gui.adv_rocketry.oxygen.supplying_breathable_air"
+                                : "gui.adv_rocketry.oxygen.inactive"),
                 8,
-                46,
-                UiTheme.TEXT,
-                false);
-        drawText(
-                graphics,
-                Texts.translate("gui.adv_rocketry.oxygen.room_volume", menu.value(2)),
-                8,
-                62,
-                UiTheme.TEXT,
-                false);
-        drawText(
-                graphics,
-                menu.value(3) == 1
-                        ? Component.translatable("gui.adv_rocketry.oxygen.supplying_breathable_air")
-                        : Component.translatable("gui.adv_rocketry.oxygen.inactive"),
-                8,
-                80,
-                menu.value(3) == 1 ? UiTheme.POSITIVE : UiTheme.MUTED,
-                false);
+                70,
+                184,
+                active ? UiTheme.POSITIVE : UiTheme.WARNING);
     }
 }

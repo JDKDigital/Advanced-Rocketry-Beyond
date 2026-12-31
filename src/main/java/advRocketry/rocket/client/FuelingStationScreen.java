@@ -4,10 +4,8 @@
 package advRocketry.rocket.client;
 
 import advRocketry.client.ui.ModContainerScreen;
-import advRocketry.client.ui.UiButton;
 import advRocketry.client.ui.UiTheme;
 import advRocketry.rocket.FuelingStationMenu;
-import advRocketry.rocket.InfrastructureRedstone;
 import advRocketry.util.Texts;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -18,55 +16,54 @@ public final class FuelingStationScreen extends ModContainerScreen<FuelingStatio
     private Button output;
 
     public FuelingStationScreen(FuelingStationMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 174);
-        inventoryLabelY = 80;
+        super(menu, inventory, title, DEFAULT_IMAGE_WIDTH, 184);
     }
 
     private Component outputLabel() {
         return Texts.translate(
-                "gui.adv_rocketry.fueling_station.output",
-                InfrastructureRedstone.Mode.values()[Math.clamp(menu.outputMode(), 0, 2)].name());
+                "gui.adv_rocketry.fueling_station.output", RocketCargoPortScreen.mode(menu.outputMode()));
     }
 
     @Override
     protected void init() {
         super.init();
-        output = addRenderableWidget(UiButton.builder(outputLabel(), button -> {
-                    if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
-                })
-                .bounds(leftPos + 8, topPos + 54, 160, 20)
-                .build());
+        output = action(outputLabel(), 0, 8, 67, 160, 18);
+        slotHint(0, "gui.adv_rocketry.fueling_station.hint.full");
+        slotHint(1, "gui.adv_rocketry.fueling_station.hint.empty");
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
-        output.setMessage(outputLabel());
+        refresh(output, outputLabel());
     }
 
     @Override
-    protected void extractBg(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY) {
-        super.extractBg(graphics, partialTick, mouseX, mouseY);
+    protected void panels(GuiGraphicsExtractor graphics) {
+        UiTheme.card(graphics, 110, 24, 58, 38);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        drawTitle(graphics);
-        drawText(
+        drawFrame(graphics);
+        drawBar(
                 graphics,
-                Texts.translate("gui.adv_rocketry.fueling_station.5000_mb", menu.fluidAmount()),
+                Component.translatable("gui.adv_rocketry.ui.fuel"),
+                Texts.translate("gui.adv_rocketry.machine.millibuckets", UiTheme.number(menu.fluidAmount())),
+                menu.fluidAmount() / 5000d,
                 8,
-                24,
-                UiTheme.TEXT,
-                false);
-        drawText(
+                25,
+                96,
+                UiTheme.FUEL);
+        drawBar(
                 graphics,
-                Texts.translate("gui.adv_rocketry.fueling_station.1000_fe", menu.energy()),
+                Component.translatable("gui.adv_rocketry.ui.energy"),
+                Texts.translate("gui.adv_rocketry.machine.energy", UiTheme.number(menu.energy())),
+                menu.energy() / 1000d,
                 8,
-                38,
-                UiTheme.TEXT,
-                false);
-        drawText(graphics, Component.literal(">"), 138, 30, UiTheme.TEXT, false);
-        drawText(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, UiTheme.TEXT, false);
+                45,
+                96,
+                UiTheme.ENERGY);
+        graphics.text(font, ">", 137, 40, UiTheme.MUTED, false);
     }
 }

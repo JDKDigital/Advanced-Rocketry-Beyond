@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Redesigned every menu. Energy, fuel and fluids have bars, empty slots say what goes in them, buttons show the current setting, and all menus fit on screen at large GUI scales.
+
 ## 1.4.2
 
 - Rebuilt the cable, pipe and conduit menu. Each side names the block it touches, the settings shown fit what that side does, and a line at the top says why nothing is moving. Jade shows the same line.

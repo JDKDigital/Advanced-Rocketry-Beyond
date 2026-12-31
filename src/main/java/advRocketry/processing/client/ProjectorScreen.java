@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Original projector machine picker and required-material list in a native screen. */
@@ -113,7 +114,7 @@ public final class ProjectorScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        UiTheme.title(graphics, font, title, left + 8, top + 8, panelWidth - 16);
+        UiTheme.title(graphics, font, title, left + 8, top + 6, panelWidth - 16);
         int column = panelWidth / 2;
         graphics.text(
                 font,
@@ -137,9 +138,16 @@ public final class ProjectorScreen extends Screen {
                             : "gui.adv_rocketry.projector.material",
                     material.count(),
                     names);
-            int x = left + column + 8;
-            int y = top + 38 + row * 22;
-            graphics.text(font, UiTheme.fit(font, line, column - 16), x, y, UiTheme.TEXT, false);
+            int x = left + column + 12;
+            int y = top + 42 + row * 22;
+            graphics.item(new ItemStack(material.alternatives().getFirst()), x, y - 4);
+            graphics.text(
+                    font,
+                    UiTheme.fit(font, line, column - 42),
+                    x + 20,
+                    y,
+                    material.optional() ? UiTheme.MUTED : UiTheme.TEXT,
+                    false);
             if (mouseX >= x && mouseX < left + panelWidth - 8 && mouseY >= y - 4 && mouseY < y + 16) hovered = line;
         }
         if (hovered != null)
@@ -150,6 +158,16 @@ public final class ProjectorScreen extends Screen {
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         UiTheme.window(graphics, left, top, panelWidth, panelHeight);
+        int column = panelWidth / 2;
+        int size = materials().size();
+        UiTheme.card(graphics, left + column + 4, top + 34, column - 12, rows * 22 + 2);
+        if (size <= rows) return;
+        int track = rows * 22 - 6;
+        int thumb = Math.max(8, track * rows / size);
+        int offset = (track - thumb) * materialFirst / (size - rows);
+        int x = left + panelWidth - 13;
+        graphics.fill(x, top + 38, x + 2, top + 38 + track, UiTheme.INSET);
+        graphics.fill(x, top + 38 + offset, x + 2, top + 38 + offset + thumb, UiTheme.ACCENT);
     }
 
     @Override
