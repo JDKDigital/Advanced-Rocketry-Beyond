@@ -6,6 +6,7 @@ import advRocketry.testing.GameTestHolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,7 +32,7 @@ public final class ProjectorTests {
                         BlueprintPlacer.place(level, cells, Direction.NORTH);
                         light.add(settled(level, cells));
                     })
-                    .thenWaitUntil(() -> helper.assertTrue(light.getLast().isDone(), "Light pending"))
+                    .thenWaitUntil(() -> awaitLight(helper, light.getLast()))
                     .thenExecute(() -> {
                         var controller = level.getBlockEntity(origin);
                         if (BlueprintPlacer.checked(controller))
@@ -43,12 +44,17 @@ public final class ProjectorTests {
                             level.setBlock(cell.position(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                         light.add(settled(level, cells));
                     })
-                    .thenWaitUntil(() -> helper.assertTrue(light.getLast().isDone(), "Light pending"));
+                    .thenWaitUntil(() -> awaitLight(helper, light.getLast()));
         }
         sequence.thenExecute(() -> helper.assertTrue(
                         unchecked.equals(List.of("satellite_builder")),
                         "Unexpected structures without a formation check: " + unchecked))
                 .thenSucceed();
+    }
+
+    private static void awaitLight(GameTestHelper helper, CompletableFuture<?> light) {
+        if (!light.isDone()) LockSupport.parkNanos(5_000_000);
+        helper.assertTrue(light.isDone(), "Light pending");
     }
 
     private static CompletableFuture<?> settled(ServerLevel level, List<ProjectorBlueprint.Cell> cells) {
