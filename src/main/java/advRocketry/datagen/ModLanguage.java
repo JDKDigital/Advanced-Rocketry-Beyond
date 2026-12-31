@@ -1465,7 +1465,7 @@ final class ModLanguage extends LanguageProvider {
         add("gui.adv_rocketry.ore_scan.density", "Density");
         add("gui.adv_rocketry.ore_scan.low", "Low");
         add("gui.adv_rocketry.ore_scan.high", "High");
-        add("gui.adv_rocketry.ore_scan.cell", "%s east, %s south: %s%%");
+        add("gui.adv_rocketry.ore_scan.cell", "%s east, %s south: %s ore blocks");
         add("gui.adv_rocketry.fueling_station.hint.full", "Full container");
         add("gui.adv_rocketry.fueling_station.hint.empty", "Emptied container");
         add("gui.adv_rocketry.cargo_port.guidance_chip", "Guidance chip");

@@ -464,7 +464,7 @@ public final class FlightOwnership {
                 record.ship(),
                 FlightRecord.of(ship, FlightRecord.State.COMMITTED, record.snapshot(), record.deployment()));
         settling.put(record.ship(), new Settlement(level, ship.chunkPosition()));
-        for (Entity passenger : ship.getPassengers()) level.addFreshEntity(passenger);
+        for (Entity passenger : ship.getPassengers()) level.addFreshEntityWithPassengers(passenger);
         TransferSaves.request(level, ship.chunkPosition(), ship);
         LOGGER.warn(
                 "Restored rocket {} in {} after an interrupted {} transfer",
@@ -586,7 +586,8 @@ public final class FlightOwnership {
                 .filter(ship -> ship.flight() != 0
                         && ship.seamless.epoch() > 0
                         && ship.awaitingCrew.contains(player.getUUID())
-                        && !ship.gaveUp(player))
+                        && !ship.gaveUp(player)
+                        && ship.getPassengers().size() < ship.structure().seats)
                 .findFirst()
                 .ifPresent(ship -> {
                     player.teleportTo(

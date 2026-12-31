@@ -156,7 +156,8 @@ public final class DistantTerrain {
                             pos = pos.below();
                             top = chunk.getBlockState(pos);
                         }
-                        if (!top.isAir()) {
+                        if (top.isAir()) heights[point] = DistantTerrainRing.EMPTY;
+                        else {
                             heights[point] = (short) (pos.getY() + 1);
                             block = top;
                             biome = level.getBiome(pos);
@@ -260,7 +261,10 @@ public final class DistantTerrain {
                 if (flooded) top = generator.getSeaLevel();
                 Holder<Biome> biome =
                         generator.getBiomeSource().getNoiseBiome(x >> 2, top >> 2, z >> 2, random.sampler());
-                heights[point] = (short) Math.clamp(top, Short.MIN_VALUE, Short.MAX_VALUE);
+                boolean empty = !flooded && generator instanceof PlanetTerrain && top <= level.getMinY() + 1;
+                heights[point] = empty
+                        ? DistantTerrainRing.EMPTY
+                        : (short) Math.clamp(top, Short.MIN_VALUE + 1, Short.MAX_VALUE);
                 BlockPos pos = new BlockPos(x, top, z);
                 if (snowy(biome) && biome.value().coldEnoughToSnow(pos, generator.getSeaLevel()))
                     blocks[point] = flooded ? Blocks.ICE.defaultBlockState() : Blocks.SNOW_BLOCK.defaultBlockState();
@@ -358,9 +362,16 @@ public final class DistantTerrain {
         area = new Area(level, key.x, key.z);
         AREAS.put(key, area);
         if (AREAS.size() > KEPT_AREAS) {
-            var oldest = AREAS.values().iterator();
-            oldest.next().cancelled = true;
-            oldest.remove();
+            var oldest = AREAS.entrySet().iterator();
+            while (oldest.hasNext()) {
+                var kept = oldest.next();
+                if (kept.getValue() == area
+                        || VIEWS.values().stream()
+                                .anyMatch(view -> kept.getKey().equals(view.area))) continue;
+                kept.getValue().cancelled = true;
+                oldest.remove();
+                break;
+            }
         }
         return area;
     }

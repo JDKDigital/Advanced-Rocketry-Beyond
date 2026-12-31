@@ -352,7 +352,7 @@ final class RocketTransfer {
             }
         } else if (transferred instanceof RocketEntity arriving) {
             showToRiders(arriving);
-            if (destination != level) arriving.arrivalWait.begin(arriving);
+            if (destination != level && FlightApproach.seamless(arriving)) arriving.arrivalWait.begin(arriving);
             arriving.transit.update();
             if (GalaxyData.LUNA.equals(target.location)) {
                 boolean first = !galaxy.reachedMoon;

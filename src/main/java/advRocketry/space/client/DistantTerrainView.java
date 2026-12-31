@@ -142,7 +142,11 @@ public final class DistantTerrainView {
         }
 
         double ground() {
-            return rings[0].heights()[DistantTerrainRing.COUNT / 2];
+            short[] heights = rings[0].heights();
+            if (heights[DistantTerrainRing.COUNT / 2] != DistantTerrainRing.EMPTY)
+                return heights[DistantTerrainRing.COUNT / 2];
+            for (short height : heights) if (height != DistantTerrainRing.EMPTY) return height;
+            return 0;
         }
 
         double height(double blockX, double blockZ) {
@@ -184,7 +188,6 @@ public final class DistantTerrainView {
     private DistantTerrainView() {}
 
     public static void receive(DistantTerrainRing ring) {
-        if (AdvancedRocketryConfig.distantTerrain() == TerrainDetail.OFF) return;
         Area shown = SHOWN.get(ring.level());
         boolean current = shown != null && shown.x == ring.x() && shown.z == ring.z();
         Area next = INCOMING.get(ring.level());
@@ -218,6 +221,12 @@ public final class DistantTerrainView {
         Area next = INCOMING.get(level);
         if (next != null && next.received() && next.build(client)) show(level, next);
         return SHOWN.get(level);
+    }
+
+    public static void recolor() {
+        for (Area area : SHOWN.values()) Arrays.fill(area.changed, true);
+        for (Area area : INCOMING.values())
+            for (int ring = 0; ring < area.rings.length; ring++) area.changed[ring] |= area.rings[ring] != null;
     }
 
     static void clear() {
@@ -491,7 +500,10 @@ public final class DistantTerrainView {
             palette[entry] = color(client, ring.palette().get(entry), ring.x(), ring.z());
         float[] heights = new float[DistantTerrainRing.COUNT];
         int[] colors = new int[DistantTerrainRing.COUNT];
-        for (int point = 0; point < heights.length; point++) heights[point] = ring.heights()[point];
+        for (int point = 0; point < heights.length; point++) {
+            short height = ring.heights()[point];
+            heights[point] = height == DistantTerrainRing.EMPTY ? Float.NaN : height;
+        }
         if (ring.ring() < DistantTerrainRing.RINGS - 1) joinEdges(heights, 4 * step);
         for (int row = 0; row < DistantTerrainRing.POINTS; row++)
             for (int column = 0; column < DistantTerrainRing.POINTS; column++) {
@@ -501,19 +513,28 @@ public final class DistantTerrainView {
                 float slopeX = (heights[index(east, row)] - heights[index(west, row)]) / ((east - west) * spacing);
                 float slopeZ =
                         (heights[index(column, south)] - heights[index(column, north)]) / ((south - north) * spacing);
-                float shade = .55f + .45f / Mth.sqrt(1 + slopeX * slopeX + slopeZ * slopeZ);
+                float slope = slopeX * slopeX + slopeZ * slopeZ;
+                float shade = .55f + .45f / Mth.sqrt(1 + (Float.isNaN(slope) ? 0 : slope));
                 colors[point] = shaded(palette[Byte.toUnsignedInt(ring.surfaces()[point])], shade);
             }
         int inner = ring.ring() == 0 ? 0 : half / 4;
+        boolean drawn = false;
         for (int row = 0; row < DistantTerrainRing.CELLS; row += step)
             for (int column = 0; column < DistantTerrainRing.CELLS; column += step) {
                 if (column >= half - inner && column < half + inner && row >= half - inner && row < half + inner)
                     continue;
+                if (Float.isNaN(heights[index(column, row)]
+                        + heights[index(column, row + step)]
+                        + heights[index(column + step, row + step)]
+                        + heights[index(column + step, row)])) continue;
+                drawn = true;
                 vertex(buffer, heights, colors, column, row, spacing);
                 vertex(buffer, heights, colors, column, row + step, spacing);
                 vertex(buffer, heights, colors, column + step, row + step, spacing);
                 vertex(buffer, heights, colors, column + step, row, spacing);
             }
+        if (!drawn)
+            for (int corner = 0; corner < 4; corner++) buffer.addVertex(0, 0, 0).setColor(0);
     }
 
     private static void joinEdges(float[] heights, int group) {

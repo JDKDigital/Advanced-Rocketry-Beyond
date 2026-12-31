@@ -17,6 +17,8 @@ public record DistantTerrainRing(
     public static final int POINTS = CELLS + 1;
     public static final int COUNT = POINTS * POINTS;
     static final int PALETTE_LIMIT = 255;
+    public static final short EMPTY = Short.MIN_VALUE;
+    private static final int VOID_FLOOR = -63;
 
     public record Surface(int block, int biome) {}
 
@@ -37,10 +39,14 @@ public record DistantTerrainRing(
         return Mth.lerp2(
                 column - west,
                 row - north,
-                heights[corner],
-                heights[corner + 1],
-                heights[corner + POINTS],
-                heights[corner + POINTS + 1]);
+                solid(corner),
+                solid(corner + 1),
+                solid(corner + POINTS),
+                solid(corner + POINTS + 1));
+    }
+
+    private int solid(int point) {
+        return heights[point] == EMPTY ? VOID_FLOOR : heights[point];
     }
 
     @Override

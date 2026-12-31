@@ -356,9 +356,9 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
         int light = state.arcLight;
         float angle =
                 switch (facing) {
-                    case EAST -> 90;
+                    case EAST -> 270;
                     case SOUTH -> 180;
-                    case WEST -> 270;
+                    case WEST -> 90;
                     default -> 0;
                 };
         pose.pushPose();

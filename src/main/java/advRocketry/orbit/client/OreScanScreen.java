@@ -47,9 +47,10 @@ public final class OreScanScreen extends ModContainerScreen<OreScanMenu> {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int x = Math.floorDiv(mouseX - leftPos - 14, 10), z = Math.floorDiv(mouseY - topPos - 26, 10);
         if (x < 0 || x > 15 || z < 0 || z > 15) return;
+        int ores = (menu.pixel(x, z) + 1) / 64;
         graphics.setTooltipForNextFrame(
                 font,
-                Texts.translate("gui.adv_rocketry.ore_scan.cell", x * 2 - 16, z * 2 - 16, menu.pixel(x, z) * 100 / 255),
+                Texts.translate("gui.adv_rocketry.ore_scan.cell", x * 2 - 16, z * 2 - 16, ores > 3 ? "4+" : ores),
                 mouseX,
                 mouseY);
     }

@@ -543,7 +543,7 @@
   "gui.adv_rocketry.orbital.warp": "Warp",
   "gui.adv_rocketry.orbital.warp_core_formed": "Warp core formed",
   "gui.adv_rocketry.orbital.warp_fuel": "Station warp fuel",
-  "gui.adv_rocketry.ore_scan.cell": "%s east, %s south: %s%%",
+  "gui.adv_rocketry.ore_scan.cell": "%s east, %s south: %s ore blocks",
   "gui.adv_rocketry.ore_scan.density": "Density",
   "gui.adv_rocketry.ore_scan.high": "High",
   "gui.adv_rocketry.ore_scan.low": "Low",

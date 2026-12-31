@@ -44,7 +44,10 @@ public final class SuitAbilities {
 
     static boolean covered(LivingEntity living, Hazard hazard) {
         var chest = living.getItemBySlot(EquipmentSlot.CHEST);
-        boolean lined = chest.getItem() instanceof SpaceSuitItem && covers(living.level(), chest, hazard);
+        boolean lined = hazard != Hazard.VACUUM
+                && hazard != Hazard.LOW_OXYGEN
+                && chest.getItem() instanceof SpaceSuitItem
+                && covers(living.level(), chest, hazard);
         for (EquipmentSlot slot : hazard == Hazard.LOW_OXYGEN ? BREATHING : FULL) {
             var armor = living.getItemBySlot(slot);
             if (!covers(living.level(), armor, hazard) && !(armor.getItem() instanceof SpaceSuitItem && lined))

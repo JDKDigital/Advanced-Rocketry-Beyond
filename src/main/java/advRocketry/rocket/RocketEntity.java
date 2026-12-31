@@ -1196,9 +1196,12 @@ public final class RocketEntity extends ServerDrivenEntity {
 
     private boolean beginLaunch(@Nullable Player pilot) {
         if (refuseSuspended(pilot) || !RocketLaunch.begin(this, pilot)) return false;
-        awaitingCrew.clear();
-        leftBehind.clear();
-        if (freeLaunch && FlightOwnership.protects(this)) claimSeats();
+        boolean guarded = freeLaunch && FlightOwnership.protects(this);
+        if (pilot == null || guarded) {
+            awaitingCrew.clear();
+            leftBehind.clear();
+        }
+        if (guarded) claimSeats();
         return true;
     }
 

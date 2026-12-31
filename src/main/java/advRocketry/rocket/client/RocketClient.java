@@ -159,6 +159,8 @@ public final class RocketClient {
     }
 
     public static void riderName(RenderNameTagEvent.DoRender event) {
+        Component score = event.getEntityRenderState().scoreText;
+        if (score != null && event.getContent() != score) return;
         Quaternionf rotation = seated(event.getEntityRenderState());
         if (rotation != null)
             turn(event.getPoseStack(), event.getEntityRenderState(), new Quaternionf(rotation).conjugate());

@@ -4,6 +4,7 @@
 package advRocketry.life;
 
 import advRocketry.Main;
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -33,7 +34,9 @@ public final class DevThrusters {
 
     private static final Set<UUID> SWITCHED_OFF = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Integer> LAST_SENT = new ConcurrentHashMap<>();
-    private static final Map<UUID, Integer> LAST_SEEN = new ConcurrentHashMap<>();
+    private static final Map<UUID, Seen> LAST_SEEN = new ConcurrentHashMap<>();
+
+    private record Seen(WeakReference<Player> player, int tick) {}
 
     private DevThrusters() {}
 
@@ -64,7 +67,7 @@ public final class DevThrusters {
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(Burn.TYPE, Burn.CODEC, (payload, context) -> {
             if (context.player().level().getEntity(payload.player()) instanceof Player player)
-                LAST_SEEN.put(player.getUUID(), player.tickCount);
+                LAST_SEEN.put(player.getUUID(), new Seen(new WeakReference<>(player), player.tickCount));
         });
         event.registrar("1").playToServer(Choice.TYPE, Choice.CODEC, (payload, context) -> {
             UUID id = context.player().getUUID();
@@ -93,8 +96,8 @@ public final class DevThrusters {
     }
 
     public static float strength(Player player, float partialTick) {
-        Integer seen = LAST_SEEN.get(player.getUUID());
-        if (seen == null || player.tickCount < seen) return 0;
-        return Mth.clamp((BURN_TICKS - (player.tickCount - seen + partialTick)) / FADE_TICKS, 0, 1);
+        Seen seen = LAST_SEEN.get(player.getUUID());
+        if (seen == null || seen.player.get() != player) return 0;
+        return Mth.clamp((BURN_TICKS - (player.tickCount - seen.tick + partialTick)) / FADE_TICKS, 0, 1);
     }
 }

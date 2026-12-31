@@ -554,8 +554,9 @@ it.
 
 Any armor can work as a space suit by declaring its abilities in three item data maps. ARB's own suit
 uses the same maps. Each piece covers `vacuum`, and modules in the chestplate add what their own
-`hazard_protection` entry lists, for the whole suit. To make the suit cover everything, give
-`adv_rocketry:space_chestplate` all the hazards. Airtight armor covers `vacuum` and `low_oxygen`.
+`hazard_protection` entry lists, for the whole suit. `vacuum` and `low_oxygen` are the exception: every
+piece must cover them itself. To make the suit cover everything, give `adv_rocketry:space_chestplate`
+all the hazards. Airtight armor covers `vacuum` and `low_oxygen`.
 
 Items in the tag `adv_rocketry:suit_modules/protection` fit in the chestplate, and items in
 `adv_rocketry:suit_modules/display` fit in the helmet and add their `helmet_display` entry.
