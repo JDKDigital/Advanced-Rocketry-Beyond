@@ -25,9 +25,12 @@ public final class ShaderReuse {
             Field folderNames,
             Method destroy) {}
 
+    private static final int KEPT_TICKS = 100;
     private static @Nullable Hooks hooks;
     private static boolean unavailable;
     private static @Nullable Object kept;
+    private static @Nullable Object keptPack;
+    private static int keptTicks;
 
     private ShaderReuse() {}
 
@@ -50,20 +53,37 @@ public final class ShaderReuse {
             Object to = from.getClass()
                     .getConstructor(String.class, String.class)
                     .newInstance(target.getNamespace(), target.getPath());
-            if (Objects.equals(folder(pack, from), folder(pack, to))) kept = hooks.pipelines.remove(from);
+            if (Objects.equals(folder(pack, from), folder(pack, to))) {
+                kept = hooks.pipelines.remove(from);
+                keptPack = pack;
+                keptTicks = KEPT_TICKS;
+            }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             fail(error);
         }
     }
 
     public static void tick(ClientTickEvent.Post event) {
-        if (kept == null) return;
+        if (kept == null || --keptTicks > 0 && Minecraft.getInstance().level != null) return;
+        discard();
+    }
+
+    private static void discard() {
         Object unused = kept;
         kept = null;
         try {
             hooks.destroy.invoke(unused);
         } catch (ReflectiveOperationException | RuntimeException error) {
             fail(error);
+        }
+    }
+
+    private static boolean samePack() {
+        try {
+            return ((Optional<?>) hooks.currentPack.invoke(null)).orElse(null) == keptPack;
+        } catch (ReflectiveOperationException error) {
+            fail(error);
+            return false;
         }
     }
 
@@ -92,6 +112,7 @@ public final class ShaderReuse {
         Field factory = open(manager.getClass(), "pipelineFactory");
         Function<Object, Object> create = (Function<Object, Object>) factory.get(manager);
         factory.set(manager, (Function<Object, Object>) dimension -> {
+            if (kept != null && !samePack()) discard();
             Object pipeline = kept;
             kept = null;
             return pipeline != null ? pipeline : create.apply(dimension);
