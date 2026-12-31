@@ -108,7 +108,7 @@ public final class StationChipScreen extends ModContainerScreen<StationChipMenu>
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (name.isFocused() && event.key() != 256) return name.keyPressed(event) || name.canConsumeInput();
+        if (name.isFocused() && !event.isEscape()) return name.keyPressed(event) || name.canConsumeInput();
         return super.keyPressed(event);
     }
 

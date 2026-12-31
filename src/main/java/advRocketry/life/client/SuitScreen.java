@@ -179,7 +179,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (hex != null && hex.isFocused() && event.key() != 256) return hex.keyPressed(event) || hex.canConsumeInput();
+        if (hex != null && hex.isFocused() && !event.isEscape()) return hex.keyPressed(event) || hex.canConsumeInput();
         return super.keyPressed(event);
     }
 

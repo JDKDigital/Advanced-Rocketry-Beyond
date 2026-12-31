@@ -759,7 +759,7 @@ public final class OrbitalScreen extends ModContainerScreen<OrbitalMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (targetPicker && event.key() == 256) {
+        if (targetPicker && event.isEscape()) {
             targetPicker = false;
             return true;
         }
