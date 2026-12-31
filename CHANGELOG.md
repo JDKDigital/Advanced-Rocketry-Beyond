@@ -24,11 +24,8 @@
 - The space suit has a new model and look: a dark miner's suit with a harness, an air pack, a breathing hose and headlamps. The visor is a violet force field that shows the player's face, and the headlamps, chest lights and air pack light glow in the dark. The textures are the `spacesuit` files in `textures/models/armor`. Resource packs that change the suit need updating.
 - The Suit Workstation can color the space suit. Press Colors to pick a primary color for the suit body and a secondary color for the visor and the chest lights, or type hex values. You can color the piece in the workstation or everything you are wearing. The inventory icons match the new suit and show its colors.
 - Added Armor Plating for the space suit. One plate gives the piece it is in the armor and toughness of the same diamond piece, so a suit with four plates matches full diamond armor. The four plates take 48 diamonds.
-- Fixed planets, stars, engine flames, rocket smoke and machine glow not being drawn with Iris shader packs.
-
-## 1.4.3
-
 - Fixed the finished Electric Arc Furnace being drawn backwards when its controller faces east or west.
+- Fixed planets, stars, engine flames, rocket smoke and machine glow not being drawn with Iris shader packs.
 
 ## 1.4.2
 
