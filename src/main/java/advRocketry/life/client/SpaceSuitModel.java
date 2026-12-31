@@ -70,58 +70,84 @@ public final class SpaceSuitModel implements IClientItemExtensions {
         return LayerDefinition.create(mesh, 128, 128);
     }
 
+    static void cube(
+            CubeListBuilder cubes,
+            int u,
+            int v,
+            float x,
+            float y,
+            float z,
+            float width,
+            float height,
+            float depth,
+            float grow) {
+        int w = (int) (width + 0.001F);
+        int h = (int) (height + 0.001F);
+        int d = (int) (depth + 0.001F);
+        float growX = (width - w) / 2.0F;
+        float growY = (height - h) / 2.0F;
+        float growZ = (depth - d) / 2.0F;
+        cubes.texOffs(u, v)
+                .addBox(
+                        x + growX,
+                        y + growY,
+                        z + growZ,
+                        w,
+                        h,
+                        d,
+                        new CubeDeformation(growX + grow, growY + grow, growZ + grow));
+    }
+
     private static LayerDefinition chestplate() {
         MeshDefinition mesh = empty();
         PartDefinition root = mesh.getRoot();
-        CubeDeformation shell = new CubeDeformation(1.0F);
-        root.addOrReplaceChild(
-                "body",
-                CubeListBuilder.create().texOffs(64, 0).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, shell),
-                PartPose.ZERO);
-        root.addOrReplaceChild(
-                "right_arm",
-                CubeListBuilder.create().texOffs(88, 0).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, shell),
-                PartPose.offset(-5.0F, 2.0F, 0.0F));
-        root.addOrReplaceChild(
-                "left_arm",
-                CubeListBuilder.create().texOffs(104, 0).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, shell),
-                PartPose.offset(5.0F, 2.0F, 0.0F));
+        CubeListBuilder body = CubeListBuilder.create();
+        cube(body, 36, 32, -4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, 0.4F);
+        cube(body, 38, 0, -4.75F, 8.5F, -2.85F, 9.5F, 2.0F, 5.0F, 0.0F);
+        cube(body, 72, 13, -4.5F, 9.5F, -4.75F, 4.0F, 3.5F, 2.0F, 0.0F);
+        cube(body, 64, 48, -3.0F, 0.5F, 2.3F, 6.0F, 7.5F, 3.0F, 0.0F);
+        cube(body, 38, 13, -5.5F, 1.0F, -5.75F, 4.25F, 1.5F, 1.5F, 0.0F);
+        cube(body, 16, 72, -7.0F, -2.0F, -5.75F, 1.5F, 4.5F, 3.0F, 0.0F);
+        cube(body, 72, 6, -7.0F, -1.9F, -2.75F, 1.5F, 1.5F, 6.5F, 0.0F);
+        cube(body, 64, 71, -7.0F, -2.0F, 3.5F, 1.5F, 6.0F, 1.5F, 0.0F);
+        cube(body, 48, 13, -5.5F, 2.5F, 3.25F, 3.0F, 1.5F, 1.5F, 0.0F);
+        root.addOrReplaceChild("body", body, PartPose.offset(0.0F, 0.0F, 0.0F));
+        CubeListBuilder rightArm = CubeListBuilder.create();
+        cube(rightArm, 56, 7, -3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, 0.3F);
+        cube(rightArm, 70, 68, -3.0F, 6.5F, -2.0F, 4.0F, 2.0F, 4.0F, 0.55F);
+        root.addOrReplaceChild("right_arm", rightArm, PartPose.offset(-5.0F, 2.0F, 0.0F));
+        CubeListBuilder leftArm = CubeListBuilder.create();
+        cube(leftArm, 0, 59, -1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, 0.3F);
+        cube(leftArm, 48, 71, -1.0F, 6.5F, -2.0F, 4.0F, 2.0F, 4.0F, 0.55F);
+        root.addOrReplaceChild("left_arm", leftArm, PartPose.offset(5.0F, 2.0F, 0.0F));
         return bake(mesh);
     }
 
     private static LayerDefinition leggings() {
         MeshDefinition mesh = empty();
         PartDefinition root = mesh.getRoot();
-        CubeDeformation shell = new CubeDeformation(0.4F);
-        root.addOrReplaceChild(
-                "body",
-                CubeListBuilder.create()
-                        .texOffs(64, 16)
-                        .addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.5F)),
-                PartPose.ZERO);
-        root.addOrReplaceChild(
-                "right_leg",
-                CubeListBuilder.create().texOffs(88, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, shell),
-                PartPose.offset(-1.9F, 12.0F, 0.0F));
-        root.addOrReplaceChild(
-                "left_leg",
-                CubeListBuilder.create().texOffs(104, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, shell),
-                PartPose.offset(1.9F, 12.0F, 0.0F));
+        CubeListBuilder rightLeg = CubeListBuilder.create();
+        cube(rightLeg, 32, 64, -2.55F, -0.5F, -2.3F, 4.85F, 9.0F, 4.6F, 0.0F);
+        cube(rightLeg, 66, 0, -2.75F, 2.0F, -2.55F, 4.5F, 1.5F, 5.0F, 0.0F);
+        root.addOrReplaceChild("right_leg", rightLeg, PartPose.offset(-2.0F, 12.0F, 0.0F));
+        CubeListBuilder leftLeg = CubeListBuilder.create();
+        cube(leftLeg, 16, 59, -2.3F, -0.5F, -2.3F, 4.6F, 9.0F, 4.6F, 0.02F);
+        cube(leftLeg, 64, 58, -1.95F, 2.0F, -2.55F, 4.5F, 1.5F, 5.0F, 0.02F);
+        root.addOrReplaceChild("left_leg", leftLeg, PartPose.offset(2.0F, 12.0F, 0.0F));
         return bake(mesh);
     }
 
     private static LayerDefinition boots() {
         MeshDefinition mesh = empty();
         PartDefinition root = mesh.getRoot();
-        CubeDeformation shell = new CubeDeformation(0.9F);
-        root.addOrReplaceChild(
-                "right_leg",
-                CubeListBuilder.create().texOffs(64, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, shell),
-                PartPose.offset(-1.9F, 12.0F, 0.0F));
-        root.addOrReplaceChild(
-                "left_leg",
-                CubeListBuilder.create().texOffs(80, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, shell),
-                PartPose.offset(1.9F, 12.0F, 0.0F));
+        CubeListBuilder rightBoot = CubeListBuilder.create();
+        cube(rightBoot, 60, 32, -3.1F, 9.2F, -3.1F, 5.4F, 3.1F, 6.0F, 0.0F);
+        cube(rightBoot, 48, 64, -3.15F, 8.25F, -3.25F, 5.0F, 1.5F, 6.0F, 0.0F);
+        root.addOrReplaceChild("right_leg", rightBoot, PartPose.offset(-2.0F, 12.0F, 0.0F));
+        CubeListBuilder leftBoot = CubeListBuilder.create();
+        cube(leftBoot, 56, 23, -2.3F, 9.2F, -3.1F, 5.05F, 3.1F, 6.0F, 0.02F);
+        cube(leftBoot, 60, 41, -2.1F, 8.25F, -3.25F, 5.0F, 1.5F, 6.0F, 0.02F);
+        root.addOrReplaceChild("left_leg", leftBoot, PartPose.offset(2.0F, 12.0F, 0.0F));
         return bake(mesh);
     }
 

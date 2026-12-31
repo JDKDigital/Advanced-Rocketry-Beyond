@@ -69,6 +69,7 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = Main.MODID, dist = Dist.CLIENT)
@@ -90,6 +91,7 @@ public final class MainClient {
         bus.addListener(RootedLoamModel::wrapModel);
         bus.<EntityRenderersEvent.RegisterLayerDefinitions>addListener(SpaceHelmetLayer::definitions);
         bus.<EntityRenderersEvent.AddLayers>addListener(SpaceHelmetLayer::register);
+        bus.<RegisterRenderStateModifiersEvent>addListener(SpaceHelmetLayer::hideHat);
         bus.addListener(SpaceSuitModel::definitions);
         bus.addListener(SpaceSuitModel::forget);
         bus.addListener(SpaceSuitModel::register);
