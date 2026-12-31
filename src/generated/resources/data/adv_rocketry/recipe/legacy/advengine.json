@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "s": "#c:ingots/titanium_aluminide",
-    "t": "#c:plates/titanium_iridium"
+    "t": "#c:plates/titanium"
   },
   "pattern": [
     "sss",

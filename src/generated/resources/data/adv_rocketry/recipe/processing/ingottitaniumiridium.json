@@ -1,6 +1,12 @@
 {
   "type": "adv_rocketry:processing",
   "energy": 20,
+  "fluid_inputs": [
+    {
+      "amount": 250,
+      "ingredient": "adv_rocketry:helium"
+    }
+  ],
   "inputs": [
     {
       "count": 1,

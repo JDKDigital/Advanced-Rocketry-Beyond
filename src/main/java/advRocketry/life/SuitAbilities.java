@@ -7,6 +7,7 @@ import advRocketry.api.HazardProtection;
 import advRocketry.api.HelmetDisplay;
 import advRocketry.api.SuitCapabilities;
 import advRocketry.processing.ProcessingFluids;
+import java.util.Set;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -23,6 +24,8 @@ public final class SuitAbilities {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
 
+    private static final HazardProtection AIRTIGHT = new HazardProtection(Set.of(Hazard.VACUUM));
+
     private SuitAbilities() {}
 
     private static <T> T declared(
@@ -34,14 +37,19 @@ public final class SuitAbilities {
     }
 
     private static boolean covers(Level level, ItemStack armor, Hazard hazard) {
-        if (armor.getItem() instanceof SpaceSuitItem || SpaceBreathing.sealed(level, armor)) return true;
+        if (SpaceBreathing.sealed(level, armor) && AIRTIGHT.covers(hazard)) return true;
         return declared(armor, SuitCapabilities.HAZARD_PROTECTION, DataMaps.HAZARD_PROTECTION, HazardProtection.NONE)
                 .covers(hazard);
     }
 
     static boolean covered(LivingEntity living, Hazard hazard) {
-        for (EquipmentSlot slot : hazard == Hazard.LOW_OXYGEN ? BREATHING : FULL)
-            if (!covers(living.level(), living.getItemBySlot(slot), hazard)) return false;
+        var chest = living.getItemBySlot(EquipmentSlot.CHEST);
+        boolean lined = chest.getItem() instanceof SpaceSuitItem && covers(living.level(), chest, hazard);
+        for (EquipmentSlot slot : hazard == Hazard.LOW_OXYGEN ? BREATHING : FULL) {
+            var armor = living.getItemBySlot(slot);
+            if (!covers(living.level(), armor, hazard) && !(armor.getItem() instanceof SpaceSuitItem && lined))
+                return false;
+        }
         return true;
     }
 
@@ -66,12 +74,10 @@ public final class SuitAbilities {
     }
 
     public static boolean showsAtmosphere(ItemStack helmet) {
-        var analyzer = SpaceSuitItem.findModule(helmet, module -> module.getItem() instanceof AtmosphereAnalyzerItem);
-        return !analyzer.isEmpty() || display(helmet).shows(HelmetDisplay.Readout.ATMOSPHERE);
+        return display(helmet).shows(HelmetDisplay.Readout.ATMOSPHERE);
     }
 
     public static boolean showsBeacons(ItemStack helmet) {
-        return helmet.getItem() instanceof SpaceSuitItem suit && suit.countModule(helmet, "beacon_finder") > 0
-                || display(helmet).shows(HelmetDisplay.Readout.BEACONS);
+        return display(helmet).shows(HelmetDisplay.Readout.BEACONS);
     }
 }

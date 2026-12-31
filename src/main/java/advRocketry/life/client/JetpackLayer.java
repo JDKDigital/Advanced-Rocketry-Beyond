@@ -4,18 +4,20 @@
 package advRocketry.life.client;
 
 import advRocketry.Main;
+import advRocketry.life.ElectricJetpackItem;
+import advRocketry.life.JetpackControl;
 import advRocketry.life.SpaceSuitItem;
 import advRocketry.processing.client.ObjModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -25,6 +27,8 @@ public final class JetpackLayer extends RenderLayer<AvatarRenderState, PlayerMod
     private static final Identifier MODEL = Identifier.fromNamespaceAndPath(Main.MODID, "multiblock/jetpack.obj");
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(Main.MODID, "textures/machine/jetpack.png");
+    private static final Identifier ELECTRIC_TEXTURE =
+            Identifier.fromNamespaceAndPath(Main.MODID, "textures/machine/electric_jetpack.png");
     private static ObjModel model;
 
     public JetpackLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -45,17 +49,17 @@ public final class JetpackLayer extends RenderLayer<AvatarRenderState, PlayerMod
     @Override
     public void submit(
             PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-        ItemStack chest = state.chestEquipment;
-        if (!(chest.getItem() instanceof SpaceSuitItem suit) || suit.countModule(chest, "jetpack") == 0) return;
+        ItemStack jetpack = SpaceSuitItem.findModule(state.chestEquipment, JetpackControl::jetpack);
+        if (jetpack.isEmpty()) return;
         if (model == null) model = new ObjModel(MODEL);
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
         model.submitAll(
                 collector,
-                RenderTypes.entityCutout(TEXTURE),
+                RenderTypes.entityCutout(jetpack.getItem() instanceof ElectricJetpackItem ? ELECTRIC_TEXTURE : TEXTURE),
                 pose,
                 light,
-                LivingEntityRenderer.getOverlayCoords(state, 0.0F),
+                OverlayTexture.NO_OVERLAY,
                 -1);
         pose.popPose();
     }

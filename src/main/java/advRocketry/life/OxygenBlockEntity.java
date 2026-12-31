@@ -264,6 +264,8 @@ public final class OxygenBlockEntity extends TagBlockEntity implements MenuProvi
                 if (armor.getItem() instanceof SpaceSuitItem suit) {
                     int moved = suit.transferOxygen(armor, tank.getFluid().copy(), true);
                     tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
+                    if (!level.isClientSide())
+                        energy.consume(new JetpackEnergy(armor).receiveEnergy(energy.getEnergyStored(), false), false);
                 } else if (!level.isClientSide() && !storesAir && fillsFromTank(armor)) {
                     var handler = FluidUtil.getFluidHandler(armor).orElse(null);
                     int moved = handler.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);

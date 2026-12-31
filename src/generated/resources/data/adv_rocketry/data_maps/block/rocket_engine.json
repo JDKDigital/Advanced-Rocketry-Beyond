@@ -4,6 +4,11 @@
       "consumption": 3,
       "thrust": 50
     },
+    "adv_rocketry:electric_rocket_motor": {
+      "consumption": 3,
+      "fuel": "electric",
+      "thrust": 80
+    },
     "adv_rocketry:nuclear_rocket_motor": {
       "consumption": 1,
       "fuel": "nuclear"

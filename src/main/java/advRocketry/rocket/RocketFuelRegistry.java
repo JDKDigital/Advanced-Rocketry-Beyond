@@ -5,8 +5,11 @@ package advRocketry.rocket;
 
 import advRocketry.DataMaps;
 import advRocketry.Main;
+import advRocketry.util.Texts;
+import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.material.Fluids;
@@ -14,13 +17,25 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 /** Parses the original per-engine fuel fluid lists and fuel-point multipliers. */
 public final class RocketFuelRegistry {
+    public static final int FE_PER_FUEL_POINT = 100;
+    private static final Identifier NO_FLUID = BuiltInRegistries.FLUID.getKey(Fluids.EMPTY);
+
     private RocketFuelRegistry() {}
+
+    public static Component amount(RocketPartBlock.Fuel type, long amount) {
+        return Texts.translate(
+                type == RocketPartBlock.Fuel.ELECTRIC
+                        ? "gui.adv_rocketry.machine.energy"
+                        : "gui.adv_rocketry.machine.millibuckets",
+                String.format(Locale.ROOT, "%,d", amount));
+    }
 
     public static Identifier fluidId(FluidStack stack) {
         return BuiltInRegistries.FLUID.getKey(stack.getFluid());
     }
 
     public static double multiplier(RocketPartBlock.Fuel type, Identifier fluid) {
+        if (type == RocketPartBlock.Fuel.ELECTRIC) return 1d / FE_PER_FUEL_POINT;
         return BuiltInRegistries.FLUID
                 .get(fluid)
                 .map(holder -> multiplier(type, holder.getData(DataMaps.ROCKET_PROPELLANT)))
@@ -33,11 +48,13 @@ public final class RocketFuelRegistry {
                 switch (type) {
                     case MONOPROPELLANT -> propellant.monopropellant();
                     case NUCLEAR -> propellant.nuclear();
+                    case ELECTRIC -> Optional.empty();
                 };
         return value.orElse(0f);
     }
 
     public static Identifier defaultFluid(RocketPartBlock.Fuel type) {
+        if (type == RocketPartBlock.Fuel.ELECTRIC) return NO_FLUID;
         var preferred = Identifier.fromNamespaceAndPath(
                 Main.MODID, type == RocketPartBlock.Fuel.NUCLEAR ? "hydrogen" : "rocket_fuel");
         if (multiplier(type, preferred) > 0) return preferred;
@@ -74,6 +91,6 @@ public final class RocketFuelRegistry {
     }
 
     public static boolean allowed(RocketPartBlock.Fuel type, FluidStack stack) {
-        return !stack.isEmpty() && multiplier(type, fluidId(stack)) > 0;
+        return type != RocketPartBlock.Fuel.ELECTRIC && !stack.isEmpty() && multiplier(type, fluidId(stack)) > 0;
     }
 }

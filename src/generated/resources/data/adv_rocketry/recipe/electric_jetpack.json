@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": "adv_rocketry:advanced_battery",
+    "c": "adv_rocketry:advanced_circuit",
+    "j": "adv_rocketry:jetpack",
+    "p": "#c:plates/titanium_iridium"
+  },
+  "pattern": [
+    "pcp",
+    "bjb",
+    "p p"
+  ],
+  "result": {
+    "id": "adv_rocketry:electric_jetpack"
+  }
+}

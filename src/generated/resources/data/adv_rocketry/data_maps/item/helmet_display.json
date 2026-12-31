@@ -1,0 +1,14 @@
+{
+  "values": {
+    "adv_rocketry:atm_analyzer": {
+      "displays": [
+        "atmosphere"
+      ]
+    },
+    "adv_rocketry:beacon_finder": {
+      "displays": [
+        "beacons"
+      ]
+    }
+  }
+}

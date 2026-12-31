@@ -30,6 +30,8 @@ public final class ModTags {
     public static final TagKey<Item> SILICON_WAFERS = tag(Registries.ITEM, "silicon_wafers");
     public static final TagKey<Item> STEEL_PLATES = common(Registries.ITEM, "plates/steel");
     public static final TagKey<Item> TITANIUM_RODS = common(Registries.ITEM, "rods/titanium");
+    public static final TagKey<Item> SUIT_PROTECTION = tag(Registries.ITEM, "suit_modules/protection");
+    public static final TagKey<Item> SUIT_DISPLAYS = tag(Registries.ITEM, "suit_modules/display");
     public static final TagKey<Block> MOTORS = tag(Registries.BLOCK, "motors");
     public static final TagKey<Block> COILS = tag(Registries.BLOCK, "coils");
     public static final TagKey<Block> MACHINE_PORTS = tag(Registries.BLOCK, "machine_ports");

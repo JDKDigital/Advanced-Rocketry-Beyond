@@ -1,12 +1,16 @@
 package advRocketry.datagen;
 
 import advRocketry.DataMaps;
+import advRocketry.api.Hazard;
+import advRocketry.api.HazardProtection;
+import advRocketry.api.HelmetDisplay;
 import advRocketry.orbit.HorizonModules;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.rocket.RocketPartBlock;
 import advRocketry.rocket.RocketPartStats;
 import advRocketry.space.BiomeMaterials;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -87,6 +91,10 @@ final class ModDataMaps extends DataMapProvider {
                 .add(
                         id("adv_rocketry:nuclear_rocket_motor"),
                         new RocketPartStats.Engine(RocketPartBlock.Fuel.NUCLEAR, 0, 1),
+                        false)
+                .add(
+                        id("adv_rocketry:electric_rocket_motor"),
+                        new RocketPartStats.Engine(RocketPartBlock.Fuel.ELECTRIC, 80, 3),
                         false);
         builder(DataMaps.ROCKET_TANK)
                 .add(
@@ -96,7 +104,33 @@ final class ModDataMaps extends DataMapProvider {
                 .add(
                         id("adv_rocketry:nuclear_fuel_tank"),
                         new RocketPartStats.Tank(RocketPartBlock.Fuel.NUCLEAR, RocketPartStats.DEFAULT_CAPACITY),
+                        false)
+                .add(
+                        id("adv_rocketry:energy_cell_tank"),
+                        new RocketPartStats.Tank(RocketPartBlock.Fuel.ELECTRIC, 200000),
                         false);
+        var airless = new HazardProtection(Set.of(Hazard.VACUUM));
+        builder(DataMaps.HAZARD_PROTECTION)
+                .add(id("adv_rocketry:space_helmet"), airless, false)
+                .add(id("adv_rocketry:space_chestplate"), airless, false)
+                .add(id("adv_rocketry:space_leggings"), airless, false)
+                .add(id("adv_rocketry:space_boots"), airless, false)
+                .add(id("adv_rocketry:thermal_lining"), new HazardProtection(Set.of(Hazard.HOT)), false)
+                .add(
+                        id("adv_rocketry:reinforced_thermal_lining"),
+                        new HazardProtection(Set.of(Hazard.SUPERHEATED)),
+                        false)
+                .add(id("adv_rocketry:pressure_frame"), new HazardProtection(Set.of(Hazard.HIGH_PRESSURE)), false)
+                .add(
+                        id("adv_rocketry:reinforced_pressure_frame"),
+                        new HazardProtection(Set.of(Hazard.SUPER_HIGH_PRESSURE)),
+                        false);
+        builder(DataMaps.HELMET_DISPLAY)
+                .add(
+                        id("adv_rocketry:atm_analyzer"),
+                        new HelmetDisplay(Set.of(HelmetDisplay.Readout.ATMOSPHERE)),
+                        false)
+                .add(id("adv_rocketry:beacon_finder"), new HelmetDisplay(Set.of(HelmetDisplay.Readout.BEACONS)), false);
         builder(DataMaps.ROCKET_GUIDANCE)
                 .add(id("adv_rocketry:guidance_computer"), RocketPartStats.Guidance.DEFAULT, false);
     }

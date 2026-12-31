@@ -157,7 +157,11 @@ public final class RocketScreen extends ModContainerScreen<RocketMenu> {
             drawPair(
                     graphics,
                     Component.translatable("gui.adv_rocketry.rocket.tank_capacity"),
-                    Texts.translate("gui.adv_rocketry.machine.millibuckets", UiTheme.number(menu.value(3))),
+                    Texts.translate(
+                            menu.value(8) == 1
+                                    ? "gui.adv_rocketry.machine.energy"
+                                    : "gui.adv_rocketry.machine.millibuckets",
+                            UiTheme.number(menu.value(3))),
                     14,
                     55,
                     208,
@@ -184,7 +188,9 @@ public final class RocketScreen extends ModContainerScreen<RocketMenu> {
                 font,
                 Component.translatable(
                         kind == RocketPartBlock.Kind.TANK
-                                ? "gui.adv_rocketry.rocket.fill_with_the_matching_propellant_bucket"
+                                ? menu.entity.energyCell()
+                                        ? "gui.adv_rocketry.rocket.charge_the_cell"
+                                        : "gui.adv_rocketry.rocket.fill_with_the_matching_propellant_bucket"
                                 : "gui.adv_rocketry.rocket.board_the_rocket_and_press_jump"),
                 8,
                 41,

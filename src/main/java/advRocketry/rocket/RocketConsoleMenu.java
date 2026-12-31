@@ -161,11 +161,12 @@ public final class RocketConsoleMenu extends ModMenu {
         inventoryY = 82 + Math.max(1, (machineSlots + 8) / 9) * 18;
         addPlayerInventory(inventory, 17, inventoryY);
         data = rocket == null
-                ? SplitIntData.client(4)
-                : SplitIntData.server(4, index -> switch (index) {
+                ? SplitIntData.client(5)
+                : SplitIntData.server(5, index -> switch (index) {
                     case 0 -> rocket.monitorFuel();
                     case 1 -> rocket.monitorCapacity();
                     case 2 -> rocket.structure().destination;
+                    case 4 -> rocket.structure().fuel == RocketPartBlock.Fuel.ELECTRIC ? 1 : 0;
                     default -> rocket.guidanceChip().isEmpty() ? 1 : 0;
                 });
         addDataSlots(data);

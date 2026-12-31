@@ -109,8 +109,11 @@ public final class RocketConsoleScreen extends ModContainerScreen<RocketConsoleM
         double fuel = menu.value(0) / (double) Math.max(1, menu.value(1));
         drawBar(
                 graphics,
-                Component.translatable("gui.adv_rocketry.ui.fuel"),
-                Texts.translate("gui.adv_rocketry.ui.mb", UiTheme.number(menu.value(0)), UiTheme.number(menu.value(1))),
+                Component.translatable(menu.value(4) == 1 ? "gui.adv_rocketry.ui.energy" : "gui.adv_rocketry.ui.fuel"),
+                Texts.translate(
+                        menu.value(4) == 1 ? "gui.adv_rocketry.ui.fe" : "gui.adv_rocketry.ui.mb",
+                        UiTheme.number(menu.value(0)),
+                        UiTheme.number(menu.value(1))),
                 fuel,
                 8,
                 23,

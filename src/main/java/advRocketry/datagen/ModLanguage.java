@@ -145,13 +145,13 @@ final class ModLanguage extends LanguageProvider {
         add("item.adv_rocketry.titanium_aluminide_plate", "Titanium Aluminide Plate");
         add("item.adv_rocketry.titanium_aluminide_sheet", "Titanium Aluminide Sheet");
         add("item.adv_rocketry.titanium_aluminide_rod", "Titanium Aluminide Rod");
-        add("item.adv_rocketry.titanium_iridium_dust", "Titanium Iridium Dust");
-        add("item.adv_rocketry.titanium_iridium_gear", "Titanium Iridium Gear");
-        add("item.adv_rocketry.titanium_iridium_ingot", "Titanium Iridium Ingot");
-        add("item.adv_rocketry.titanium_iridium_nugget", "Titanium Iridium Nugget");
-        add("item.adv_rocketry.titanium_iridium_plate", "Titanium Iridium Plate");
-        add("item.adv_rocketry.titanium_iridium_sheet", "Titanium Iridium Sheet");
-        add("item.adv_rocketry.titanium_iridium_rod", "Titanium Iridium Rod");
+        add("item.adv_rocketry.titanium_iridium_dust", "Titanium-Iridium Alloy Dust");
+        add("item.adv_rocketry.titanium_iridium_gear", "Titanium-Iridium Alloy Gear");
+        add("item.adv_rocketry.titanium_iridium_ingot", "Titanium-Iridium Alloy Ingot");
+        add("item.adv_rocketry.titanium_iridium_nugget", "Titanium-Iridium Alloy Nugget");
+        add("item.adv_rocketry.titanium_iridium_plate", "Titanium-Iridium Alloy Plate");
+        add("item.adv_rocketry.titanium_iridium_sheet", "Titanium-Iridium Alloy Sheet");
+        add("item.adv_rocketry.titanium_iridium_rod", "Titanium-Iridium Alloy Rod");
         add("item.adv_rocketry.basic_circuit", "Basic Circuit");
         add("item.adv_rocketry.tracking_circuit", "Tracking Circuit");
         add("item.adv_rocketry.advanced_circuit", "Advanced Circuit");
@@ -189,6 +189,27 @@ final class ModLanguage extends LanguageProvider {
         add("item.adv_rocketry.legs_upgrade", "Bionic Leg Upgrade");
         add("item.adv_rocketry.night_vision_upgrade", "Earthbright Visor");
         add("item.adv_rocketry.jetpack", "Jetpack");
+        add("item.adv_rocketry.electric_jetpack", "Electric Jetpack");
+        add("item.adv_rocketry.thermal_lining", "Thermal Lining");
+        add("item.adv_rocketry.reinforced_thermal_lining", "Reinforced Thermal Lining");
+        add("item.adv_rocketry.pressure_frame", "Pressure Frame");
+        add("item.adv_rocketry.reinforced_pressure_frame", "Reinforced Pressure Frame");
+        add("block.adv_rocketry.electric_rocket_motor", "Electric Rocket Motor");
+        add("block.adv_rocketry.energy_cell_tank", "Energy Cell Tank");
+        add(
+                "gui.adv_rocketry.rocket.charge_the_cell",
+                "Connect a cable to charge this cell, or charge the finished rocket at a Fueling Station.");
+        add("hazard.adv_rocketry.vacuum", "vacuum");
+        add("hazard.adv_rocketry.low_oxygen", "low oxygen");
+        add("hazard.adv_rocketry.superheated", "extreme heat");
+        add("hazard.adv_rocketry.hot", "heat");
+        add("hazard.adv_rocketry.super_high_pressure", "extreme pressure");
+        add("hazard.adv_rocketry.high_pressure", "high pressure");
+        add("message.adv_rocketry.space_suit.protects", "Protects against: %s");
+        add(
+                "message.adv_rocketry.space_suit.install_in_chestpiece",
+                "Install in a Space Chestplate to protect the whole suit");
+        add("message.adv_rocketry.space_suit.jetpack_charge", "Jetpack: %s");
         add("item.adv_rocketry.portable_pressure_tank_aluminum", "Portable Pressure Tank Aluminum");
         add("item.adv_rocketry.portable_pressure_tank_steel", "Portable Pressure Tank Steel");
         add("item.adv_rocketry.dilithium_crystal", "Dilithium Crystal");
@@ -270,7 +291,7 @@ final class ModLanguage extends LanguageProvider {
         add("block.adv_rocketry.iridium_coil", "Iridium Coil");
         add("block.adv_rocketry.iridium_ore", "Iridium Ore");
         add("block.adv_rocketry.titanium_aluminide_block", "Titanium Aluminide Block");
-        add("block.adv_rocketry.titanium_iridium_block", "Titanium Iridium Block");
+        add("block.adv_rocketry.titanium_iridium_block", "Titanium-Iridium Alloy Block");
         add("block.adv_rocketry.dilithium_ore", "Dilithium Ore");
         add("block.adv_rocketry.geode", "Geode");
         add("block.adv_rocketry.blast_brick", "Blast Brick");
@@ -631,7 +652,7 @@ final class ModLanguage extends LanguageProvider {
                 "Requires a station orbiting a black hole");
         add(
                 "status.adv_rocketry.deployable_assembly.ready_mb_propellant_and_mb_gas",
-                "Ready: %s mB propellant and %s mB gas storage");
+                "Ready: %s propellant and %s mB gas storage");
         add("status.adv_rocketry.holographic_selector.choose_a_planet", "Choose a planet");
         add("status.adv_rocketry.holographic_selector.selected", "Selected %s");
         add(
@@ -749,7 +770,7 @@ final class ModLanguage extends LanguageProvider {
                 "No ready rocket linked to this builder");
         add(
                 "status.adv_rocketry.rocket_assembly.ready_at_least_mb_required_for",
-                "Ready: at least %s mB required for orbit");
+                "Ready: at least %s required for orbit");
         add("status.adv_rocketry.rocket_assembly.rocket_launched", "Rocket launched");
         add("status.adv_rocketry.space_elevator.a_capsule_is_already_at_this", "A capsule is already at this anchor");
         add("status.adv_rocketry.space_elevator.capsule_launched", "Capsule launched");
@@ -905,7 +926,7 @@ final class ModLanguage extends LanguageProvider {
         add("message.adv_rocketry.rocket.guidance_target_is_not_available", "Guidance target is not available");
         add(
                 "message.adv_rocketry.rocket.insufficient_propellant_for_orbit_requires_mb",
-                "Insufficient propellant for this flight: requires %s mB");
+                "Insufficient propellant for this flight: requires %s");
         add(
                 "message.adv_rocketry.rocket.interstellar_travel_requires_a_warp_capable",
                 "Interstellar travel requires a warp-capable station");
@@ -963,7 +984,7 @@ final class ModLanguage extends LanguageProvider {
         add("message.adv_rocketry.rocket_assembly.engines_face_down", "Rocket engines must face down");
         add(
                 "message.adv_rocketry.rocket_assembly.insufficient_tank_capacity",
-                "Insufficient tank capacity for orbit: requires %s mB");
+                "Insufficient tank capacity for orbit: requires %s");
         add("message.adv_rocketry.rocket.no_configured_propellant", "No propellant is configured for this motor");
         add("message.adv_rocketry.rocket_assembly.launch_pad_exceeds_16_by_16", "Launch pad exceeds %s by %s blocks");
         add(

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": "adv_rocketry:advanced_battery",
+    "p": "#c:plates/titanium_iridium",
+    "r": "#c:rods/titanium_iridium"
+  },
+  "pattern": [
+    "pbp",
+    "rbr",
+    "pbp"
+  ],
+  "result": {
+    "id": "adv_rocketry:energy_cell_tank"
+  }
+}

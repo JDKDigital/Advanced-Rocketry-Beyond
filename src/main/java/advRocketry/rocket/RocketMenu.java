@@ -23,7 +23,7 @@ public final class RocketMenu extends ModMenu {
     private final int[] selectedStation;
 
     public RocketMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(id, inventory, readOpening(buffer), SplitIntData.client(8), new int[1]);
+        this(id, inventory, readOpening(buffer), SplitIntData.client(9), new int[1]);
     }
 
     private static RocketBlockEntity readOpening(RegistryFriendlyByteBuf buffer) {
@@ -44,7 +44,7 @@ public final class RocketMenu extends ModMenu {
                 id,
                 inventory,
                 entity,
-                SplitIntData.server(8, index -> switch (index) {
+                SplitIntData.server(9, index -> switch (index) {
                     case 0 -> entity.destination;
                     case 1 -> entity.mass;
                     case 2 -> entity.thrust;
@@ -52,6 +52,7 @@ public final class RocketMenu extends ModMenu {
                     case 4 -> entity.energy.getEnergyStored() / 100;
                     case 5 -> entity.buildRemaining;
                     case 6 -> entity.buildTotal;
+                    case 8 -> entity.electric ? 1 : 0;
                     default -> selectedStation[0];
                 }),
                 selectedStation);

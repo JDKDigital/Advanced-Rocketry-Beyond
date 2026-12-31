@@ -104,7 +104,7 @@ public final class DeployableAssembly {
         builder.ready = true;
         builder.status = Texts.translate(
                 "status.adv_rocketry.deployable_assembly.ready_mb_propellant_and_mb_gas",
-                ship.capacity,
+                RocketFuelRegistry.amount(ship.fuel, ship.capacity),
                 GasMission.capacity(ship));
         if (assemble)
             RocketAssembly.commit(

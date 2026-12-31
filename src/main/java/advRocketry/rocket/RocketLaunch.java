@@ -168,12 +168,14 @@ final class RocketLaunch {
                         : AdvancedRocketryConfig.stationClearanceHeight())
                 + (gasMission || free ? 0 : RocketTrajectory.injectionBurn(effectiveCurrent, destinationBody, mining));
         int needed = gasMission
-                ? rocket.structure.capacity
+                ? rocket.structure.capacityPoints()
                 : rocket.structure.requiredFuel((int) rocket.getY(), current.gravity, transferHeight);
         if (error == null && AdvancedRocketryConfig.rocketsRequireFuel() && !rocket.enoughFuel(needed))
             error = Texts.translate(
                     "message.adv_rocketry.rocket.insufficient_propellant_for_orbit_requires_mb",
-                    RocketFuelRegistry.cost(needed, rocket.structure.fuel, rocket.primaryFluid));
+                    RocketFuelRegistry.amount(
+                            rocket.structure.fuel,
+                            RocketFuelRegistry.cost(needed, rocket.structure.fuel, rocket.primaryFluid)));
         if (error != null) {
             if (pilot != null) pilot.sendOverlayMessage(error);
             return false;

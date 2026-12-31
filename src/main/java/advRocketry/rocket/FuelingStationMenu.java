@@ -4,17 +4,16 @@
 package advRocketry.rocket;
 
 import advRocketry.util.ModMenu;
+import advRocketry.util.SplitIntData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 public final class FuelingStationMenu extends ModMenu {
     private final FuelingStationBlockEntity entity;
-    private final ContainerData data;
+    private final SplitIntData data;
 
     public FuelingStationMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(
@@ -30,25 +29,12 @@ public final class FuelingStationMenu extends ModMenu {
         this.entity = entity;
         if (entity.getLevel() == null) entity.setLevel(inventory.player.level());
         data = entity.getLevel().isClientSide()
-                ? new SimpleContainerData(3)
-                : new ContainerData() {
-                    @Override
-                    public int get(int index) {
-                        return switch (index) {
-                            case 0 -> entity.tank.getFluidAmount();
-                            case 1 -> entity.energy.getEnergyStored();
-                            default -> entity.outputMode();
-                        };
-                    }
-
-                    @Override
-                    public void set(int index, int value) {}
-
-                    @Override
-                    public int getCount() {
-                        return 3;
-                    }
-                };
+                ? SplitIntData.client(3)
+                : SplitIntData.server(3, index -> switch (index) {
+                    case 0 -> entity.tank.getFluidAmount();
+                    case 1 -> entity.energy.getEnergyStored();
+                    default -> entity.outputMode();
+                });
         addDataSlots(data);
         for (int slot = 0; slot < 2; slot++)
             addSlot(new SlotItemHandler(entity.inventory, slot, 117 + slot * 28, 35) {
@@ -61,15 +47,15 @@ public final class FuelingStationMenu extends ModMenu {
     }
 
     public int fluidAmount() {
-        return data.get(0);
+        return data.value(0);
     }
 
     public int energy() {
-        return data.get(1);
+        return data.value(1);
     }
 
     public int outputMode() {
-        return data.get(2);
+        return data.value(2);
     }
 
     @Override

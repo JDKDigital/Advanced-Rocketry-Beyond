@@ -281,6 +281,13 @@ final class ModTagContent {
                 "adv_rocketry:portable_pressure_tank_steel",
                 "adv_rocketry:portable_pressure_tank_titanium");
         tags.values("c:batteries", "adv_rocketry:battery");
+        tags.values(
+                "adv_rocketry:suit_modules/protection",
+                "adv_rocketry:thermal_lining",
+                "adv_rocketry:reinforced_thermal_lining",
+                "adv_rocketry:pressure_frame",
+                "adv_rocketry:reinforced_pressure_frame");
+        tags.values("adv_rocketry:suit_modules/display", "adv_rocketry:atm_analyzer", "adv_rocketry:beacon_finder");
         tags.values("c:glass_panes", "minecraft:glass_pane");
         tags.values("c:lenses/precision_laser_etcher", "adv_rocketry:basic_lens");
         tags.values("c:gems/dilithium", "adv_rocketry:dilithium_crystal");

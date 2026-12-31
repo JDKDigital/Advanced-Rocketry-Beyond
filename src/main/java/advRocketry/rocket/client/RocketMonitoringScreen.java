@@ -82,8 +82,11 @@ public final class RocketMonitoringScreen extends ModContainerScreen<RocketMonit
                 UiTheme.TEXT);
         drawBar(
                 graphics,
-                Component.translatable("gui.adv_rocketry.ui.fuel"),
-                Texts.translate("gui.adv_rocketry.ui.mb", UiTheme.number(menu.value(2)), UiTheme.number(menu.value(3))),
+                Component.translatable(menu.value(10) == 1 ? "gui.adv_rocketry.ui.energy" : "gui.adv_rocketry.ui.fuel"),
+                Texts.translate(
+                        menu.value(10) == 1 ? "gui.adv_rocketry.ui.fe" : "gui.adv_rocketry.ui.mb",
+                        UiTheme.number(menu.value(2)),
+                        UiTheme.number(menu.value(3))),
                 menu.value(2) / (double) Math.max(1, menu.value(3)),
                 14,
                 69,

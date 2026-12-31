@@ -33,6 +33,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** Original powered fueling station with explicit ground infrastructure association. */
 public final class FuelingStationBlockEntity extends TagBlockEntity implements MenuProvider, RocketInfrastructure {
+    public static final int ENERGY_CAPACITY = 100000;
+    private static final int CHARGE_RATE = 10000;
     private final RocketInfrastructureLink link = new RocketInfrastructureLink(this, 10);
     private InfrastructureRedstone.Mode outputMode = InfrastructureRedstone.Mode.ON;
     private Identifier lastFuel;
@@ -110,7 +112,7 @@ public final class FuelingStationBlockEntity extends TagBlockEntity implements M
         setChanged();
     }
 
-    public final MachineEnergy energy = MachineEnergy.consumer(1000, this::setChanged);
+    public final MachineEnergy energy = MachineEnergy.consumer(ENERGY_CAPACITY, this::setChanged);
     private final ClientSync clientSync = new ClientSync();
     public final FluidTank tank = new FluidTank(5000, FuelingStationBlockEntity::validFuel) {
         @Override
@@ -143,7 +145,11 @@ public final class FuelingStationBlockEntity extends TagBlockEntity implements M
         }
         RocketEntity rocket = link.rocket();
         boolean full = false;
-        if (rocket != null && lastFuel != null) {
+        if (rocket != null && rocket.structure().fuel == RocketPartBlock.Fuel.ELECTRIC) {
+            int moved = rocket.cells.receiveEnergy(Math.min(CHARGE_RATE, energy.getEnergyStored()), false);
+            energy.consume(moved, false);
+            full = rocket.cells.getEnergyStored() >= rocket.cells.getMaxEnergyStored();
+        } else if (rocket != null && lastFuel != null) {
             FluidStack available = tank.isEmpty()
                     ? new FluidStack(BuiltInRegistries.FLUID.getValue(lastFuel), 1)
                     : tank.getFluid().copyWithAmount(Math.min(10, tank.getFluidAmount()));

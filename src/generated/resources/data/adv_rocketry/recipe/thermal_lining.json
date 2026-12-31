@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "m": "minecraft:magma_cream",
+    "p": "#c:plates/titanium_aluminide",
+    "w": "#minecraft:wool"
+  },
+  "pattern": [
+    "pwp",
+    "wmw",
+    "pwp"
+  ],
+  "result": {
+    "id": "adv_rocketry:thermal_lining"
+  }
+}

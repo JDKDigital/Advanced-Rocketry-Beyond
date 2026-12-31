@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "automatic_culling": false,
+  "flip_v": true,
+  "loader": "neoforge:obj",
+  "model": "adv_rocketry:models/rocket/toptank.obj",
+  "textures": {
+    "particle": "adv_rocketry:block/rocket/energy_cell_top",
+    "texture": "adv_rocketry:block/rocket/energy_cell_top"
+  }
+}

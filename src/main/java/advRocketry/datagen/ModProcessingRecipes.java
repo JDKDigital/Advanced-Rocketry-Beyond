@@ -325,7 +325,10 @@ final class ModProcessingRecipes extends ModRecipeHelpers {
                 "electric_arc_furnace",
                 3000,
                 20,
-                List.of(stack("#c:ingots/iridium", 1), stack("#c:ingots/titanium", 1)),
+                List.of(
+                        stack("#c:ingots/iridium", 1),
+                        stack("#c:ingots/titanium", 1),
+                        fluid("adv_rocketry:helium", 250)),
                 List.of(stack("adv_rocketry:titanium_iridium_ingot", 2)));
         processing(
                 output,

@@ -1,5 +1,6 @@
 package advRocketry;
 
+import advRocketry.life.ElectricJetpackItem;
 import advRocketry.life.JetpackSettings;
 import advRocketry.orbit.AsteroidResearch;
 import advRocketry.orbit.AsteroidTarget;
@@ -59,6 +60,9 @@ public final class ModComponents {
             register("projector_choice", ProjectorChoice.CODEC, ProjectorChoice.STREAM_CODEC);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<JetpackSettings>> JETPACK =
             register("jetpack", JetpackSettings.CODEC, JetpackSettings.STREAM_CODEC);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> JETPACK_ENERGY =
+            register("jetpack_energy", Codec.intRange(0, ElectricJetpackItem.CAPACITY), ByteBufCodecs.VAR_INT);
 
     private ModComponents() {}
 

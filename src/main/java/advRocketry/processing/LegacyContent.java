@@ -55,6 +55,11 @@ final class LegacyContent {
         ProcessingRegistry.registerPartItem("item_io_circuit_board", -1);
         ProcessingRegistry.registerPartItem("jackhammer", -1);
         ProcessingRegistry.registerPartItem("jetpack", -1);
+        ProcessingRegistry.registerPartItem("electric_jetpack", -1);
+        ProcessingRegistry.registerPartItem("thermal_lining", -1);
+        ProcessingRegistry.registerPartItem("reinforced_thermal_lining", -1);
+        ProcessingRegistry.registerPartItem("pressure_frame", -1);
+        ProcessingRegistry.registerPartItem("reinforced_pressure_frame", -1);
         ProcessingRegistry.registerPartItem("legs_upgrade", -1);
         ProcessingRegistry.registerPartItem("linker", -1);
         ProcessingRegistry.registerPartItem("night_vision_upgrade", -1);

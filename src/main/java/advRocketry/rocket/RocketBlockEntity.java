@@ -46,6 +46,7 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
     public int mass;
     public int thrust;
     public int fuel;
+    boolean electric;
     public int scannedVolume;
     public int buildRemaining;
     public int buildTotal;
@@ -155,7 +156,24 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
             };
         }
     };
-    public final MachineEnergy energy = MachineEnergy.consumer(500000, this::setChanged);
+    public final MachineEnergy energy = new MachineEnergy(500000, Integer.MAX_VALUE, 0, this::setChanged) {
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            fitCells();
+            return super.receiveEnergy(amount, simulate);
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            fitCells();
+            return super.getMaxEnergyStored();
+        }
+    };
+
+    private void fitCells() {
+        if (energyCell()) energy.setCapacity(tankStats().scaledCapacity());
+    }
+
     private final ClientSync clientSync = new ClientSync();
     // Capacity follows the part's data map entry, which can change on a datapack reload.
     public final FluidTank tank = new FluidTank(tankStats().scaledCapacity(), this::validFuel) {
@@ -186,6 +204,10 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
 
     public RocketPartStats.Tank tankStats() {
         return getBlockState().getBlock() instanceof RocketPartBlock part ? part.tank() : RocketPartStats.Tank.DEFAULT;
+    }
+
+    public boolean energyCell() {
+        return kind() == RocketPartBlock.Kind.TANK && tankStats().fuel() == RocketPartBlock.Fuel.ELECTRIC;
     }
 
     public RocketPartStats.Guidance guidanceStats() {
@@ -246,6 +268,7 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
         tag.putInt("mass", mass);
         tag.putInt("thrust", thrust);
         tag.putInt("fuel", fuel);
+        tag.putBoolean("electric", electric);
         tag.putInt("scanned_volume", scannedVolume);
         tag.putInt("build_remaining", buildRemaining);
         tag.putInt("build_total", buildTotal);
@@ -267,10 +290,12 @@ public final class RocketBlockEntity extends TagBlockEntity implements MenuProvi
         mass = tag.getIntOr("mass", 0);
         thrust = tag.getIntOr("thrust", 0);
         fuel = tag.getIntOr("fuel", 0);
+        electric = tag.getBooleanOr("electric", false);
         scannedVolume = tag.getIntOr("scanned_volume", 0);
         buildRemaining = Math.max(0, tag.getIntOr("build_remaining", 0));
         buildTotal = Math.max(buildRemaining, tag.getIntOr("build_total", 0));
         assemblyOwner = TagIo.hasUuid(tag, "assembly_owner") ? TagIo.uuid(tag, "assembly_owner") : null;
+        fitCells();
         energy.setEnergy(tag.getIntOr("energy", 0));
         TagIo.load(tank, registries, tag.getCompoundOrEmpty("tank"));
         if (tag.contains("station_inventory"))

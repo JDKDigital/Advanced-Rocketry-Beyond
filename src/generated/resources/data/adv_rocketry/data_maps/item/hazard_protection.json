@@ -1,0 +1,44 @@
+{
+  "values": {
+    "adv_rocketry:pressure_frame": {
+      "hazards": [
+        "high_pressure"
+      ]
+    },
+    "adv_rocketry:reinforced_pressure_frame": {
+      "hazards": [
+        "super_high_pressure"
+      ]
+    },
+    "adv_rocketry:reinforced_thermal_lining": {
+      "hazards": [
+        "superheated"
+      ]
+    },
+    "adv_rocketry:space_boots": {
+      "hazards": [
+        "vacuum"
+      ]
+    },
+    "adv_rocketry:space_chestplate": {
+      "hazards": [
+        "vacuum"
+      ]
+    },
+    "adv_rocketry:space_helmet": {
+      "hazards": [
+        "vacuum"
+      ]
+    },
+    "adv_rocketry:space_leggings": {
+      "hazards": [
+        "vacuum"
+      ]
+    },
+    "adv_rocketry:thermal_lining": {
+      "hazards": [
+        "hot"
+      ]
+    }
+  }
+}

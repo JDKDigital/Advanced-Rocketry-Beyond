@@ -55,6 +55,11 @@ public class MachineEnergy extends EnergyStorage {
         return added;
     }
 
+    public void setCapacity(int value) {
+        capacity = value;
+        energy = Math.min(energy, value);
+    }
+
     public void setEnergy(int value) {
         int clamped = Mth.clamp(value, 0, capacity);
         if (clamped == energy) return;

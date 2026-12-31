@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": "minecraft:blaze_rod",
+    "l": "adv_rocketry:thermal_lining",
+    "p": "#c:plates/titanium_iridium"
+  },
+  "pattern": [
+    "pbp",
+    "blb",
+    "pbp"
+  ],
+  "result": {
+    "id": "adv_rocketry:reinforced_thermal_lining"
+  }
+}

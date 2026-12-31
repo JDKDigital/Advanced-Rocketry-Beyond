@@ -81,8 +81,9 @@ public final class RocketAssembly {
                     structure,
                     gravity,
                     ship -> ship.requiredFuel(origin.getY(), gravity, targetHeight));
-            builder.status =
-                    Texts.translate("status.adv_rocketry.rocket_assembly.ready_at_least_mb_required_for", minimumFuel);
+            builder.status = Texts.translate(
+                    "status.adv_rocketry.rocket_assembly.ready_at_least_mb_required_for",
+                    RocketFuelRegistry.amount(structure.fuel, minimumFuel));
             builder.ready = true;
             if (assemble)
                 commit(
@@ -107,7 +108,7 @@ public final class RocketAssembly {
             float gravity,
             ToIntFunction<RocketStructure> requiredPoints) {
         var stored = ship.storedFuel(level.registryAccess());
-        var fluids = stored.primaryAmount() > 0
+        var fluids = stored.primaryAmount() > 0 || ship.fuel == RocketPartBlock.Fuel.ELECTRIC
                 ? List.of(stored.primaryFluid())
                 : BuiltInRegistries.FLUID.getDataMap(DataMaps.ROCKET_PROPELLANT).keySet().stream()
                         .map(ResourceKey::identifier)
@@ -135,8 +136,9 @@ public final class RocketAssembly {
             throw new AssemblyFailure(Component.translatable(
                     "message.adv_rocketry.rocket_assembly.thrust_must_exceed_rocket_mass_under"));
         if (AdvancedRocketryConfig.rocketsRequireFuel() && ship.capacity < minimum)
-            throw new AssemblyFailure(
-                    Texts.translate("message.adv_rocketry.rocket_assembly.insufficient_tank_capacity", (long) minimum));
+            throw new AssemblyFailure(Texts.translate(
+                    "message.adv_rocketry.rocket_assembly.insufficient_tank_capacity",
+                    RocketFuelRegistry.amount(ship.fuel, (long) minimum)));
         return (int) minimum;
     }
 
@@ -251,6 +253,7 @@ public final class RocketAssembly {
         structure.capacity = (int) Math.min(capacity, Integer.MAX_VALUE);
         builder.thrust = structure.thrust;
         builder.fuel = structure.capacity;
+        builder.electric = structure.fuel == RocketPartBlock.Fuel.ELECTRIC;
         builder.scannedVolume = structure.width * structure.depth * structure.height;
     }
 

@@ -111,6 +111,92 @@ final class ModCraftingRecipes extends ModRecipeHelpers {
                 tag("c:plates/copper"));
         shaped(
                 output,
+                "electric_rocket_motor",
+                "adv_rocketry:electric_rocket_motor",
+                1,
+                List.of("pcp", "bmb", "p p"),
+                'p',
+                tag("c:plates/titanium_iridium"),
+                'c',
+                item("adv_rocketry:advanced_circuit"),
+                'b',
+                item("adv_rocketry:advanced_battery"),
+                'm',
+                item("adv_rocketry:advanced_rocket_motor"));
+        shaped(
+                output,
+                "energy_cell_tank",
+                "adv_rocketry:energy_cell_tank",
+                1,
+                List.of("pbp", "rbr", "pbp"),
+                'p',
+                tag("c:plates/titanium_iridium"),
+                'b',
+                item("adv_rocketry:advanced_battery"),
+                'r',
+                tag("c:rods/titanium_iridium"));
+        shaped(
+                output,
+                "electric_jetpack",
+                "adv_rocketry:electric_jetpack",
+                1,
+                List.of("pcp", "bjb", "p p"),
+                'p',
+                tag("c:plates/titanium_iridium"),
+                'c',
+                item("adv_rocketry:advanced_circuit"),
+                'b',
+                item("adv_rocketry:advanced_battery"),
+                'j',
+                item("adv_rocketry:jetpack"));
+        shaped(
+                output,
+                "thermal_lining",
+                "adv_rocketry:thermal_lining",
+                1,
+                List.of("pwp", "wmw", "pwp"),
+                'p',
+                tag("c:plates/titanium_aluminide"),
+                'w',
+                tag("minecraft:wool"),
+                'm',
+                item("minecraft:magma_cream"));
+        shaped(
+                output,
+                "reinforced_thermal_lining",
+                "adv_rocketry:reinforced_thermal_lining",
+                1,
+                List.of("pbp", "blb", "pbp"),
+                'p',
+                tag("c:plates/titanium_iridium"),
+                'b',
+                item("minecraft:blaze_rod"),
+                'l',
+                item("adv_rocketry:thermal_lining"));
+        shaped(
+                output,
+                "pressure_frame",
+                "adv_rocketry:pressure_frame",
+                1,
+                List.of("rpr", "p p", "rpr"),
+                'r',
+                tag("c:rods/titanium"),
+                'p',
+                tag("c:plates/steel"));
+        shaped(
+                output,
+                "reinforced_pressure_frame",
+                "adv_rocketry:reinforced_pressure_frame",
+                1,
+                List.of("rpr", "pfp", "rpr"),
+                'r',
+                tag("c:rods/titanium_iridium"),
+                'p',
+                tag("c:plates/titanium_iridium"),
+                'f',
+                item("adv_rocketry:pressure_frame"));
+        shaped(
+                output,
                 "legacy/advengine",
                 "adv_rocketry:advanced_rocket_motor",
                 1,
@@ -118,7 +204,7 @@ final class ModCraftingRecipes extends ModRecipeHelpers {
                 's',
                 tag("c:ingots/titanium_aluminide"),
                 't',
-                tag("c:plates/titanium_iridium"));
+                tag("c:plates/titanium"));
         shaped(
                 output,
                 "legacy/advstructuremachine",
@@ -1009,7 +1095,7 @@ final class ModCraftingRecipes extends ModRecipeHelpers {
                 1,
                 List.of("tgt", "tgt", "tgt"),
                 't',
-                item("adv_rocketry:portable_pressure_tank_iridium"),
+                item("adv_rocketry:portable_pressure_tank_titanium"),
                 'g',
                 tag("c:glass_panes"));
         shaped(

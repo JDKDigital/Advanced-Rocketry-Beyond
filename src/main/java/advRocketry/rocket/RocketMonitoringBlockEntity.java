@@ -126,6 +126,7 @@ public final class RocketMonitoringBlockEntity extends TagBlockEntity implements
             case 0 -> activeRocket == null ? 0 : (int) activeRocket.getY();
             case 1 -> activeRocket == null ? 0 : activeRocket.monitorVelocity();
             case 2 -> activeRocket == null ? 0 : activeRocket.monitorFuel();
+            case 10 -> activeRocket != null && activeRocket.structure().fuel == RocketPartBlock.Fuel.ELECTRIC ? 1 : 0;
             case 3 -> activeRocket == null ? 0 : activeRocket.monitorCapacity();
             case 4 -> activeRocket == null ? -1 : activeRocket.flight();
             case 5 ->

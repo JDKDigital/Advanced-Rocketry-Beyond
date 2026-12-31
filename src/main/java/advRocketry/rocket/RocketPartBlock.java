@@ -55,7 +55,8 @@ public final class RocketPartBlock extends Block implements EntityBlock {
 
     public enum Fuel implements StringRepresentable {
         MONOPROPELLANT("monopropellant"),
-        NUCLEAR("nuclear");
+        NUCLEAR("nuclear"),
+        ELECTRIC("electric");
 
         public static final Codec<Fuel> CODEC = StringRepresentable.fromEnum(Fuel::values);
         private final String name;

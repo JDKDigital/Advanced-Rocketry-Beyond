@@ -6,6 +6,7 @@ package advRocketry.life;
 import advRocketry.Main;
 import advRocketry.ModComponents;
 import advRocketry.ModTags;
+import advRocketry.api.SuitCapabilities;
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProcessingRegistry;
 import advRocketry.util.HandlerBridge;
@@ -159,6 +160,20 @@ public final class LifeSupportRegistry {
                 Capabilities.Energy.BLOCK,
                 OXYGEN_ENTITY.get(),
                 (entity, direction) -> HandlerBridge.energy(entity.energy));
+        event.registerItem(
+                SuitCapabilities.HAZARD_PROTECTION,
+                (stack, context) -> SpaceSuitItem.protection(stack),
+                HELMET.get(),
+                CHEST.get(),
+                LEGS.get(),
+                BOOTS.get());
+        event.registerItem(
+                SuitCapabilities.HELMET_DISPLAY, (stack, context) -> SpaceSuitItem.displays(stack), HELMET.get());
+        event.registerItem(
+                Capabilities.Energy.ITEM,
+                (stack, access) -> new JetpackCharger(access),
+                CHEST.get(),
+                ProcessingRegistry.item("electric_jetpack"));
         ProcessingRegistry.PART_ITEMS.values().stream()
                 .map(Supplier::get)
                 .filter(item -> item instanceof PressureTankItem)

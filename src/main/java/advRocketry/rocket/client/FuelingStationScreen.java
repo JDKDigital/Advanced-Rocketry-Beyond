@@ -5,6 +5,7 @@ package advRocketry.rocket.client;
 
 import advRocketry.client.ui.ModContainerScreen;
 import advRocketry.client.ui.UiTheme;
+import advRocketry.rocket.FuelingStationBlockEntity;
 import advRocketry.rocket.FuelingStationMenu;
 import advRocketry.util.Texts;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -59,7 +60,7 @@ public final class FuelingStationScreen extends ModContainerScreen<FuelingStatio
                 graphics,
                 Component.translatable("gui.adv_rocketry.ui.energy"),
                 Texts.translate("gui.adv_rocketry.machine.energy", UiTheme.number(menu.energy())),
-                menu.energy() / 1000d,
+                menu.energy() / (double) FuelingStationBlockEntity.ENERGY_CAPACITY,
                 8,
                 45,
                 96,

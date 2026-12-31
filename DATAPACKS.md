@@ -7,7 +7,7 @@ profiles and multiblocks load when the world starts.
 ## Survival acquisition
 
 Centrifuge casings, the Basic Laser Gun, and the Earthbright Visor use crafting
-recipes. Silicon, steel, titanium, titanium aluminide, and titanium iridium dusts
+recipes. Silicon, steel, titanium, titanium aluminide, and titanium-iridium alloy dusts
 each take one ingot in the press. These recipes don't require FE to be processed.
 
 Ores, terrain, alien vegetation, and colored crystals come from world generation.
@@ -407,7 +407,7 @@ merge. An entry replaces the part's whole set of stats, so repeat any field you 
 |---|---|---|---|
 | `consumption` | yes | | Fuel points the engine burns per tick of ascent. |
 | `thrust` | no | `0` | Thrust per engine, before the `thrustMultiplier` server config. Nuclear engines take their thrust from the propellant and ignore this. |
-| `fuel` | no | `monopropellant` | `monopropellant` or `nuclear`. A rocket's engines must share one fuel. |
+| `fuel` | no | `monopropellant` | `monopropellant`, `nuclear` or `electric`. A rocket's engines must share one fuel. |
 
 An engine without an entry produces no thrust.
 
@@ -416,7 +416,7 @@ An engine without an entry produces no thrust.
 | Field | Required | Default | Meaning |
 |---|---|---|---|
 | `capacity` | yes | | Millibuckets per tank, before the `fuelCapacityMultiplier` server config. |
-| `fuel` | no | `monopropellant` | `monopropellant` or `nuclear`. A rocket's tanks must match its engines' fuel. |
+| `fuel` | no | `monopropellant` | `monopropellant`, `nuclear` or `electric`. For `electric` the capacity is in FE, and 100 FE is one fuel point. A rocket's tanks must match its engines' fuel. |
 
 A tank without an entry holds 1000 mB of monopropellant.
 
@@ -455,8 +455,10 @@ ARB ships these entries:
 | Rocket Motor | `rocket_engine` | thrust 10, consumption 1 |
 | Advanced Rocket Motor | `rocket_engine` | thrust 50, consumption 3 |
 | Nuclear Rocket Motor | `rocket_engine` | `nuclear`, consumption 1 |
+| Electric Rocket Motor | `rocket_engine` | `electric`, thrust 80, consumption 3 |
 | Fuel Tank | `rocket_tank` | 1000 mB |
 | Nuclear Fuel Tank | `rocket_tank` | `nuclear`, 1000 mB |
+| Energy Cell Tank | `rocket_tank` | `electric`, 200000 FE |
 | Guidance Computer | `rocket_guidance` | no window |
 
 This example retunes two of ARB's parts and adds an engine, a tank and two guidance parts from
@@ -551,7 +553,12 @@ it.
 ## Space suits
 
 Any armor can work as a space suit by declaring its abilities in three item data maps. ARB's own suit
-and airtight armor cover every hazard without them.
+uses the same maps. Each piece covers `vacuum`, and modules in the chestplate add what their own
+`hazard_protection` entry lists, for the whole suit. To make the suit cover everything, give
+`adv_rocketry:space_chestplate` all the hazards. Airtight armor covers `vacuum` and `low_oxygen`.
+
+Items in the tag `adv_rocketry:suit_modules/protection` fit in the chestplate, and items in
+`adv_rocketry:suit_modules/display` fit in the helmet and add their `helmet_display` entry.
 
 - **`adv_rocketry:hazard_protection`** lists the `hazards` a piece covers: `low_oxygen`, `vacuum`,
   `hot` (above 450 K), `superheated` (900 K and up), `high_pressure` (above 200) and

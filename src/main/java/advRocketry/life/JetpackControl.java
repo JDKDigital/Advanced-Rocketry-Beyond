@@ -91,13 +91,16 @@ public record JetpackControl() implements CustomPacketPayload {
 
     private static boolean useFuel(Player player) {
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (SpaceSuitItem.findModule(chest, JetpackControl::jetpack).getItem() instanceof ElectricJetpackItem)
+            return new JetpackEnergy(chest).thrust();
         return chest.getItem() instanceof SpaceSuitItem suit
                 && suit.countModule(chest, "jetpack") > 0
                 && suit.consumeGas(chest, ProcessingFluids.HYDROGEN, 1) == 1;
     }
 
-    static boolean jetpack(ItemStack module) {
-        return module.is(ProcessingRegistry.PART_ITEMS.get("jetpack").get());
+    public static boolean jetpack(ItemStack module) {
+        return module.getItem() instanceof ElectricJetpackItem
+                || module.is(ProcessingRegistry.PART_ITEMS.get("jetpack").get());
     }
 
     private static JetpackSettings settings(ItemStack chest) {

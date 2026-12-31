@@ -80,6 +80,11 @@ public final class RocketStructure {
         for (Cell cell : cells) {
             if (!(cell.state().getBlock() instanceof RocketPartBlock part) || part.kind != RocketPartBlock.Kind.TANK)
                 continue;
+            if (fuel == RocketPartBlock.Fuel.ELECTRIC) {
+                primaryAmount = (int) Math.min(
+                        Integer.MAX_VALUE, (long) primaryAmount + cell.data().getIntOr("energy", 0));
+                continue;
+            }
             FluidTank tank = new FluidTank(1000);
             TagIo.load(tank, registries, cell.data().getCompoundOrEmpty("tank"));
             if (tank.isEmpty()) continue;
@@ -230,6 +235,10 @@ public final class RocketStructure {
         }
         structure.countNuclearParts();
         return structure;
+    }
+
+    public int capacityPoints() {
+        return fuel == RocketPartBlock.Fuel.ELECTRIC ? capacity / RocketFuelRegistry.FE_PER_FUEL_POINT : capacity;
     }
 
     public double acceleration(float gravity) {

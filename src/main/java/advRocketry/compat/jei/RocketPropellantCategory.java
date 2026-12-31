@@ -98,7 +98,7 @@ public final class RocketPropellantCategory implements IRecipeCategory<RocketPro
 
     @Override
     public int getHeight() {
-        return 28 + RocketPartBlock.Fuel.values().length * ROW;
+        return 28 + 2 * ROW;
     }
 
     @Override
