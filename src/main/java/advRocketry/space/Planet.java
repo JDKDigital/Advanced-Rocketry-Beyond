@@ -83,6 +83,7 @@ public final class Planet {
     public Identifier surfaceRules;
     public final List<IdOrTag> excludedFeatures = new ArrayList<>();
     public final List<IdOrTag> excludedSpawns = new ArrayList<>();
+    public final List<IdOrTag> atmosphereImmune = new ArrayList<>();
     public final Map<Identifier, Integer> biomeWeights = new LinkedHashMap<>();
     public final Map<Identifier, Integer> craterBiomeWeights = new LinkedHashMap<>();
     public final List<Identifier> terraformedBiomes = new ArrayList<>();
@@ -229,6 +230,7 @@ public final class Planet {
         if (surfaceRules != null) tag.putString("surface_rules", surfaceRules.toString());
         tag.put("excluded_features", IdOrTag.save(excludedFeatures));
         tag.put("excluded_spawns", IdOrTag.save(excludedSpawns));
+        tag.put("atmosphere_immune", IdOrTag.save(atmosphereImmune));
         CompoundTag weights = new CompoundTag();
         biomeWeights.forEach((biome, weight) -> weights.putInt(biome.toString(), weight));
         tag.put("biome_weights", weights);
@@ -312,6 +314,7 @@ public final class Planet {
         planet.surfaceRules = identifier(tag, "surface_rules");
         planet.excludedFeatures.addAll(IdOrTag.load(tag.getListOrEmpty("excluded_features")));
         planet.excludedSpawns.addAll(IdOrTag.load(tag.getListOrEmpty("excluded_spawns")));
+        planet.atmosphereImmune.addAll(IdOrTag.load(tag.getListOrEmpty("atmosphere_immune")));
         CompoundTag weights = tag.getCompoundOrEmpty("biome_weights");
         for (String biome : weights.keySet())
             planet.biomeWeights.put(Identifier.parse(biome), weights.getIntOr(biome, 0));

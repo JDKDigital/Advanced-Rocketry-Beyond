@@ -2,15 +2,27 @@ package advRocketry.life;
 
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
+import advRocketry.space.GalaxyData;
+import advRocketry.space.Planet;
+import advRocketry.space.PlanetDefinition;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
 import advRocketry.transport.TransportRegistry;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -118,5 +130,57 @@ public final class LifeSupportTests {
                 !vent.active && !vent.getUpdateTag(level.registryAccess()).getBooleanOr("active", false),
                 "An unpowered vent continued supplying oxygen or its client effect");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void atmosphereImmunityStaysOnItsPlanet(GameTestHelper helper) {
+        var json = """
+                {"name": "Hot", "star": "test:star", "temperature": 500,
+                 "atmosphere_immune": ["minecraft:blaze", "#minecraft:skeletons", "minecraft:player", "test:missing"]}
+                """;
+        var definition = PlanetDefinition.CODEC
+                .parse(JsonOps.INSTANCE, JsonParser.parseString(json))
+                .getOrThrow();
+        var hot = Planet.load(
+                definition.create(9990, Identifier.parse("test:hot"), 0, -1).save());
+        helper.assertTrue(
+                PlanetEnvironment.atmosphereBypass(hot, EntityType.BLAZE)
+                        && PlanetEnvironment.atmosphereBypass(hot, EntityType.SKELETON),
+                "The planet lost its immune mobs");
+        helper.assertTrue(
+                !PlanetEnvironment.atmosphereBypass(hot, EntityType.PLAYER)
+                        && !PlanetEnvironment.atmosphereBypass(hot, EntityType.PIG)
+                        && !PlanetEnvironment.atmosphereBypass(new Planet(9991, "Other"), EntityType.BLAZE),
+                "Immunity reached a player, an unlisted mob or another planet");
+        var level = helper.getLevel();
+        var planet = GalaxyData.get(level.getServer()).planet(level);
+        int temperature = planet.temperature;
+        long time = level.getGameTime();
+        var data = (ServerLevelData) level.getServer().overworld().getLevelData();
+        try {
+            planet.temperature = 500;
+            planet.atmosphereImmune.addAll(hot.atmosphereImmune);
+            data.setGameTime(time + Math.floorMod(-time, 20));
+            helper.assertTrue(survives(helper, EntityType.BLAZE), "An immune mob could not spawn or was hurt");
+            helper.assertTrue(!survives(helper, EntityType.PIG), "An unlisted mob could spawn unharmed");
+        } finally {
+            planet.temperature = temperature;
+            planet.atmosphereImmune.clear();
+            data.setGameTime(time);
+        }
+        helper.succeed();
+    }
+
+    private static boolean survives(GameTestHelper helper, EntityType<? extends Mob> type) {
+        var level = helper.getLevel();
+        var mob = type.create(level, EntitySpawnReason.NATURAL);
+        mob.setPos(helper.absolutePos(new BlockPos(3, 3, 3)).atY(240).getCenter());
+        var spawn = new MobSpawnEvent.PositionCheck(mob, level, EntitySpawnReason.NATURAL, null);
+        PlanetEnvironment.checkSpawn(spawn);
+        PlanetEnvironment.tickLiving(new EntityTickEvent.Post(mob));
+        boolean refused = spawn.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL;
+        boolean hurt = mob.getHealth() < mob.getMaxHealth();
+        helper.assertTrue(refused == hurt, "Spawning and damage disagree about " + type);
+        return !hurt;
     }
 }
