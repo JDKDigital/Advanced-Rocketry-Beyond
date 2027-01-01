@@ -4,6 +4,7 @@
 package advRocketry.processing.client;
 
 import advRocketry.client.Submit;
+import advRocketry.life.client.Unshaded;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.io.BufferedReader;
@@ -16,9 +17,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 
 /** OBJ face data from the original MIT models, rendered through Minecraft's quad buffers. */
 public final class ObjModel {
@@ -91,7 +95,7 @@ public final class ObjModel {
     }
 
     public void submitPart(
-            SubmitNodeCollector collector,
+            OrderedSubmitNodeCollector collector,
             RenderType type,
             PoseStack pose,
             String name,
@@ -101,6 +105,22 @@ public final class ObjModel {
         List<Corner[]> faces = groups.getOrDefault(name, List.of());
         if (faces.isEmpty()) return;
         Submit.draw(collector, pose, type, (local, vertices) -> render(faces, local, vertices, light, overlay, color));
+    }
+
+    public void submitLights(SubmitNodeCollector collector, RenderType type, PoseStack pose, String name, int color) {
+        List<Corner[]> faces = groups.getOrDefault(name, List.of());
+        if (faces.isEmpty()) return;
+        Submit.draw(
+                collector,
+                pose,
+                type,
+                (local, vertices) -> render(
+                        faces,
+                        local,
+                        new Unshaded(vertices, Unshaded.up(local.last())),
+                        LightCoordsUtil.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY,
+                        color));
     }
 
     public void submitAll(

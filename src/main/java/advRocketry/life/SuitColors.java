@@ -30,9 +30,18 @@ public record SuitColors(int primary, int secondary) {
     }
 
     public boolean apply(ItemStack stack) {
-        if (!(stack.getItem() instanceof SpaceSuitItem)) return false;
+        if (!(stack.getItem() instanceof SpaceSuitItem suit)) return false;
+        store(stack);
+        var modules = suit.inventory(stack);
+        for (int slot = 0; slot < modules.getSlots(); slot++) {
+            ItemStack module = modules.getStackInSlot(slot);
+            if (JetpackControl.jetpack(module)) modules.setStackInSlot(slot, module.copy());
+        }
+        return true;
+    }
+
+    void store(ItemStack stack) {
         if (equals(ORIGINAL)) stack.remove(ModComponents.SUIT_COLORS);
         else stack.set(ModComponents.SUIT_COLORS, this);
-        return true;
     }
 }

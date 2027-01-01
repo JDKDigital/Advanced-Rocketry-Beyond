@@ -44,6 +44,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
     private UiButton apply;
     private UiButton worn;
     private List<ItemStack> preview = List.of();
+    private ItemStack chest = ItemStack.EMPTY;
 
     public SuitScreen(T menu, Inventory inventory, Component title) {
         super(menu, inventory, title, DEFAULT_IMAGE_WIDTH, 164);
@@ -128,6 +129,9 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
     private void load() {
         ItemStack stack = ((SuitWorkstationMenu) menu).suit();
         if (stack.isEmpty()) stack = minecraft.player.getItemBySlot(EquipmentSlot.CHEST);
+        chest = stack.is(LifeSupportRegistry.CHEST.get())
+                ? stack.copy()
+                : minecraft.player.getItemBySlot(EquipmentSlot.CHEST).copy();
         SuitColors colors = SuitColors.of(stack);
         chosen[0] = colors.primary();
         chosen[1] = colors.secondary();
@@ -157,7 +161,7 @@ public final class SuitScreen<T extends AbstractContainerMenu> extends ModContai
                         LifeSupportRegistry.CHEST,
                         LifeSupportRegistry.HELMET)
                 .map(item -> {
-                    ItemStack stack = new ItemStack(item.get());
+                    ItemStack stack = chest.is(item.get()) ? chest.copy() : new ItemStack(item.get());
                     colors.apply(stack);
                     return stack;
                 })

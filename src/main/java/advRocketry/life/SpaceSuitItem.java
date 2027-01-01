@@ -61,7 +61,10 @@ public final class SpaceSuitItem extends Item {
         return new ItemStackHandler(contents) {
             @Override
             protected void onContentsChanged(int slot) {
-                if (!armor.isEmpty()) armor.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(stacks));
+                if (armor.isEmpty()) return;
+                ItemStack module = stacks.get(slot);
+                if (JetpackControl.jetpack(module)) SuitColors.of(armor).store(module);
+                armor.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(stacks));
             }
 
             @Override

@@ -20,7 +20,6 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 
@@ -71,10 +70,11 @@ abstract class ModItemModelHelpers {
     }
 
     private static ItemModel.Unbaked plain(String itemPath, Identifier model) {
-        if (BuiltInRegistries.ITEM.getValue(location(itemPath)) instanceof SpaceSuitItem suit) {
+        boolean jetpack = itemPath.equals("jetpack") || itemPath.equals("electric_jetpack");
+        if (jetpack || BuiltInRegistries.ITEM.getValue(location(itemPath)) instanceof SpaceSuitItem) {
             var base = ItemModelUtils.plainModel(model);
             var primary = suitColor(model.withSuffix("_primary"), false);
-            return suit.getType() == ArmorType.HELMET || suit.getType() == ArmorType.CHESTPLATE
+            return jetpack || itemPath.equals("space_helmet") || itemPath.equals("space_chestplate")
                     ? ItemModelUtils.composite(base, primary, suitColor(model.withSuffix("_secondary"), true))
                     : ItemModelUtils.composite(base, primary);
         }

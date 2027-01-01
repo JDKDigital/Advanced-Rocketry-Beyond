@@ -3,14 +3,14 @@ package advRocketry.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.function.BiConsumer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 public final class Submit {
     private Submit() {}
 
     public static void draw(
-            SubmitNodeCollector collector,
+            OrderedSubmitNodeCollector collector,
             PoseStack pose,
             RenderType type,
             BiConsumer<PoseStack, VertexConsumer> body) {

@@ -3,8 +3,8 @@ package advRocketry.life.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-record Unshaded(VertexConsumer target, float up) implements VertexConsumer {
-    static float up(PoseStack.Pose pose) {
+public record Unshaded(VertexConsumer target, float up) implements VertexConsumer {
+    public static float up(PoseStack.Pose pose) {
         return pose.pose().determinant3x3() < 0 ? -1.0F : 1.0F;
     }
 

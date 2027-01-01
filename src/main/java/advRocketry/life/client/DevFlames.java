@@ -7,13 +7,11 @@ import advRocketry.AdvancedRocketryConfig;
 import advRocketry.Main;
 import advRocketry.client.Submit;
 import advRocketry.client.effects.ShaderCompatibility;
-import advRocketry.life.DevThrusters;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -28,9 +26,6 @@ final class DevFlames {
             Identifier.fromNamespaceAndPath(Main.MODID, "textures/machine/dev_thruster.png");
     private static final Identifier GLOW =
             Identifier.fromNamespaceAndPath(Main.MODID, "textures/machine/dev_thruster_glow.png");
-    private static final float NOZZLE_X = .21875f;
-    private static final float NOZZLE_Y = .76f;
-    private static final float NOZZLE_Z = .390625f;
     private static final int PUFFS = 40;
     private static final int SPARKS = 26;
     private static final float LIFE = 9;
@@ -68,17 +63,10 @@ final class DevFlames {
         side = new Vector3f(flow).cross(look).normalize();
     }
 
-    static void render(PoseStack pose, SubmitNodeCollector collector, AvatarRenderState state) {
-        var level = Minecraft.getInstance().level;
-        if (!AdvancedRocketryConfig.devThrusters() || state.isInvisible || level == null) return;
-        if (!(level.getEntity(state.id) instanceof AbstractClientPlayer player)) return;
-        float strength = DevThrusters.strength(player, state.partialTick);
-        if (strength <= 0) return;
+    static void render(
+            PoseStack pose, SubmitNodeCollector collector, AbstractClientPlayer player, float strength, float age) {
         DevFlames flames = new DevFlames(
-                new Matrix4f(pose.last().pose()),
-                player,
-                strength,
-                AdvancedRocketryConfig.reducedMotion() ? 0 : state.ageInTicks);
+                new Matrix4f(pose.last().pose()), player, strength, AdvancedRocketryConfig.reducedMotion() ? 0 : age);
         if (ShaderCompatibility.shaderPackActive()) {
             Submit.draw(
                     collector, pose, RenderTypes.entityCutout(STARS), (last, vertices) -> flames.stars(vertices, 0));
@@ -156,10 +144,11 @@ final class DevFlames {
         float angle = random(seed, 0) * Mth.TWO_PI;
         float reach = random(seed, 1) * spread * (.25f + phase);
         float sway = Mth.sin(time * .55f + side - phase * 5) * .05f * phase;
+        float along = phase * strength * (.75f + .3f * random(seed, 2));
         Vector3f point = pose.transformPosition(new Vector3f(
-                side * NOZZLE_X + Mth.cos(angle) * reach + sway,
-                NOZZLE_Y + phase * strength * (.75f + .3f * random(seed, 2)),
-                NOZZLE_Z + Mth.sin(angle) * reach));
+                side * (JetExhaust.NOZZLE_X + JetExhaust.TILT * along) + Mth.cos(angle) * reach + sway,
+                JetExhaust.NOZZLE_Y + along,
+                JetExhaust.NOZZLE_Z + Mth.sin(angle) * reach));
         return point.add(drag.x * phase * strength, drag.y * phase * strength, drag.z * phase * strength);
     }
 

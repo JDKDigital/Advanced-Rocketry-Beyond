@@ -341,6 +341,11 @@ final class ModItemModels extends ModItemModelHelpers {
             String icon = "item/space_" + piece + "_primary";
             model(icon, "minecraft:item/generated", null, true, "layer0", icon);
         }
+        for (String pack : List.of("jetpack", "electric_jetpack"))
+            for (String layer : List.of("_primary", "_secondary")) {
+                String icon = "item/" + pack + layer;
+                model(icon, "minecraft:item/generated", null, true, "layer0", icon);
+            }
         for (String piece : List.of("chestplate", "helmet")) {
             String icon = "item/space_" + piece + "_secondary";
             model(icon, "minecraft:item/generated", null, true, "layer0", icon);

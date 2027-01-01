@@ -1,6 +1,47 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "adv_rocketry:item/electric_jetpack"
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "adv_rocketry:item/electric_jetpack"
+      },
+      {
+        "type": "minecraft:condition",
+        "on_false": {
+          "type": "minecraft:empty"
+        },
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/electric_jetpack_primary",
+          "tints": [
+            {
+              "type": "adv_rocketry:suit_color",
+              "secondary": false
+            }
+          ]
+        },
+        "property": "adv_rocketry:suit_color",
+        "secondary": false
+      },
+      {
+        "type": "minecraft:condition",
+        "on_false": {
+          "type": "minecraft:empty"
+        },
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "adv_rocketry:item/electric_jetpack_secondary",
+          "tints": [
+            {
+              "type": "adv_rocketry:suit_color",
+              "secondary": true
+            }
+          ]
+        },
+        "property": "adv_rocketry:suit_color",
+        "secondary": true
+      }
+    ]
   }
 }

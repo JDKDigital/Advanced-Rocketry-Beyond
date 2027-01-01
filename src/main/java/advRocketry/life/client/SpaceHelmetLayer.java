@@ -53,7 +53,7 @@ public final class SpaceHelmetLayer<S extends HumanoidRenderState, M extends Hum
     private static final Identifier GLOW_DYE = texture("spacesuit_glow_dye");
     private static final Identifier VISOR_DYE = texture("spacesuit_visor_dye");
     private static final int VISOR_FRAMES = 24;
-    private static final float CORE_WHITENESS = 0.65F;
+    static final float CORE_WHITENESS = 0.65F;
     private static final ContextKey<Boolean> HAT =
             new ContextKey<>(Identifier.fromNamespaceAndPath(Main.MODID, "space_helmet_hat"));
     private final ModelPart shell;
