@@ -46,19 +46,27 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
     private final Component title;
     private final IDrawable icon;
     private final int height;
+    private final boolean wide;
 
     public ProcessingCategory(
             IRecipeType<ProcessingDisplay> type, ItemStack machine, IGuiHelper gui, List<ProcessingDisplay> recipes) {
         this.type = type;
         title = machine.getHoverName();
         icon = gui.createDrawableItemStack(machine);
-        int slots = recipes.stream()
-                .mapToInt(display -> Math.max(
-                        display.inputs().size(),
-                        display.outputs().size() + (display.weightedOutputs().isEmpty() ? 0 : 1)))
-                .max()
-                .orElse(3);
-        height = 58 + ((slots + 2) / 3) * 20;
+        int rows = rows(recipes, 3, 3);
+        int wideRows = rows(recipes, 6, 2);
+        wide = rows > 3 && wideRows < rows;
+        height = wide ? 46 + wideRows * 20 : 58 + rows * 20;
+    }
+
+    private static int rows(List<ProcessingDisplay> recipes, int inputColumns, int outputColumns) {
+        int rows = 1;
+        for (var display : recipes) {
+            int outputs = display.outputs().size() + (display.weightedOutputs().isEmpty() ? 0 : 1);
+            rows = Math.max(rows, Math.ceilDiv(display.inputs().size(), inputColumns));
+            rows = Math.max(rows, Math.ceilDiv(outputs, outputColumns));
+        }
+        return rows;
     }
 
     @Override
@@ -117,9 +125,11 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
         }
     }
 
-    private static IRecipeSlotBuilder slot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int index) {
-        return builder.addSlot(
-                        role, (role == RecipeIngredientRole.INPUT ? 5 : 119) + index % 3 * 20, 18 + index / 3 * 20)
+    private IRecipeSlotBuilder slot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int index) {
+        boolean input = role == RecipeIngredientRole.INPUT;
+        int left = input ? 5 : wide ? 144 : 119;
+        int columns = !wide ? 3 : input ? 6 : 2;
+        return builder.addSlot(role, left + index % columns * 20, 18 + index / columns * 20)
                 .setBackground(SLOT, -1, -1);
     }
 
@@ -141,26 +151,32 @@ public final class ProcessingCategory implements IRecipeCategory<ProcessingDispl
         UiTheme.panel(graphics, 0, 0, getWidth(), getHeight());
         var font = Minecraft.getInstance().font;
         graphics.text(font, Component.translatable("gui.adv_rocketry.processing.inputs"), 4, 4, UiTheme.TEXT, false);
-        graphics.text(font, Component.translatable("gui.adv_rocketry.processing.outputs"), 118, 4, UiTheme.TEXT, false);
-        graphics.text(font, "->", 84, 24, UiTheme.ACCENT, false);
+        graphics.text(
+                font,
+                Component.translatable("gui.adv_rocketry.processing.outputs"),
+                wide ? 143 : 118,
+                4,
+                UiTheme.TEXT,
+                false);
+        graphics.text(font, "->", wide ? 127 : 84, 24, UiTheme.ACCENT, false);
         var recipe = display.recipe();
         graphics.text(
                 font,
                 Texts.translate("gui.adv_rocketry.processing.ticks", recipe.ticks()),
                 4,
-                getHeight() - 38,
+                getHeight() - (wide ? 26 : 38),
                 UiTheme.TEXT,
                 false);
         graphics.text(
                 font,
                 Texts.translate("gui.adv_rocketry.processing.energy", recipe.energy()),
-                4,
+                wide ? 92 : 4,
                 getHeight() - 26,
                 UiTheme.TEXT,
                 false);
-        Component note = recipe.machine() == MachineType.PLATE_PRESS
+        Component note = MachineType.PLATE_PRESS.is(recipe.machine())
                 ? Component.translatable("gui.adv_rocketry.processing.redstone_press")
-                : recipe.machine() == MachineType.CRYSTALLIZER
+                : MachineType.CRYSTALLIZER.is(recipe.machine())
                                 && AdvancedRocketryConfig.crystallizerMaximumGravity() > 0
                         ? Texts.translate(
                                 "gui.adv_rocketry.processing.gravity_limit",

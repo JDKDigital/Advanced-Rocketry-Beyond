@@ -4,15 +4,20 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public record PlacedMultiblock(Multiblock multiblock, Level level, BlockPos controller, Direction facing) {
     public static PlacedMultiblock of(BlockEntity entity, String id) {
+        return of(entity, Multiblocks.id(id));
+    }
+
+    public static PlacedMultiblock of(BlockEntity entity, Identifier id) {
         Level level = entity.getLevel();
         if (level == null) return null;
-        Multiblock multiblock = Multiblocks.get(level, id);
+        Multiblock multiblock = Multiblocks.get(level.registryAccess(), id);
         if (multiblock == null) return null;
         var state = entity.getBlockState();
         Direction facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)

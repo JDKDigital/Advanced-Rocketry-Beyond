@@ -66,7 +66,8 @@ public final class PlatePressBlock extends Block {
         if (!level.getBlockState(pos.below(2)).is(Blocks.OBSIDIAN)) return false;
         ItemStack input = new ItemStack(level.getBlockState(pos.below()).getBlock());
         if (input.isEmpty()) return false;
-        ProcessingInput recipeInput = new ProcessingInput(MachineType.PLATE_PRESS, List.of(input), List.of());
+        ProcessingInput recipeInput =
+                new ProcessingInput(MachineType.PLATE_PRESS.identifier(), List.of(input), List.of());
         for (var holder : ProcessingRecipes.all(level, ProcessingRegistry.RECIPE_TYPE.get())) {
             ProcessingRecipe recipe = holder.value();
             if (recipe.inputs().size() != 1

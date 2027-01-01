@@ -43,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -240,6 +241,24 @@ public final class ProcessingRegistry {
         if (color != -1) COLORS.put(name, color);
     }
 
+    /** Every machine that runs processing recipes, this mod's own first. */
+    public static Map<Identifier, Block> machines() {
+        Map<Identifier, Block> machines = new LinkedHashMap<>();
+        for (MachineType type : MachineType.values())
+            machines.put(type.identifier(), BuiltInRegistries.BLOCK.getValue(type.identifier()));
+        for (Block block : BuiltInRegistries.BLOCK)
+            if (block instanceof ProcessingBlock machine) machines.putIfAbsent(machine.machine(), block);
+        return machines;
+    }
+
+    private static void machineBlocks(BlockEntityTypeAddBlocksEvent event) {
+        event.modify(
+                BLOCK_ENTITY.get(),
+                BuiltInRegistries.BLOCK.stream()
+                        .filter(block -> block instanceof ProcessingBlock)
+                        .toArray(Block[]::new));
+    }
+
     public static Block part(String name) {
         return PART_BLOCKS.get(name).get();
     }
@@ -258,6 +277,7 @@ public final class ProcessingRegistry {
         MENUS.register(bus);
         SOUNDS.register(bus);
         bus.addListener(ProcessingRegistry::addCreative);
+        bus.addListener(ProcessingRegistry::machineBlocks);
         NeoForge.EVENT_BUS.addListener(ProcessingRecipes::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(ProcessingRecipes::onRecipesReceived);
     }

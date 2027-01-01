@@ -1,0 +1,13 @@
+{
+  "controller": "machine_type_test:star_forge",
+  "keys": {
+    "I": { "any": ["adv_rocketry:block_item_input_block"] },
+    "L": { "any": ["adv_rocketry:block_fluid_input_block"] },
+    "O": { "any": ["adv_rocketry:block_item_output_block"] },
+    "P": { "any": ["adv_rocketry:block_energy_input_block"] },
+    "S": { "any": ["adv_rocketry:block_structure_block"] }
+  },
+  "layers": [
+    ["IcO", "LSP"]
+  ]
+}

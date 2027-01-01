@@ -4,6 +4,7 @@
 package advRocketry.processing.client;
 
 import advRocketry.Main;
+import advRocketry.api.RegisterMachineRenderersEvent;
 import advRocketry.processing.MachinePorts;
 import advRocketry.processing.ProcessingFluids;
 import advRocketry.processing.ProcessingRegistry;
@@ -21,6 +22,7 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -63,7 +65,11 @@ public final class ProcessingClient {
 
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         ProcessingRegistry.clientMachineTick = MachineSounds::tick;
-        event.registerBlockEntityRenderer(ProcessingRegistry.BLOCK_ENTITY.get(), ProcessingRenderer::new);
+        var machines = new RegisterMachineRenderersEvent();
+        ModLoader.postEvent(machines);
+        event.registerBlockEntityRenderer(
+                ProcessingRegistry.BLOCK_ENTITY.get(),
+                context -> new ProcessingRenderer(context, machines.renderers()));
         event.registerBlockEntityRenderer(MachinePorts.ENTITY.get(), PortMarkerRenderer::new);
     }
 

@@ -21,7 +21,7 @@ condition.
 
 | Field | Meaning |
 |---|---|
-| `machine` | Machine id, e.g. `lathe`, `centrifuge`, `plate_press` |
+| `machine` | Machine id, e.g. `lathe`, `centrifuge`, `plate_press`, or `examplemod:star_forge` for a machine from another mod |
 | `ticks`, `energy` | Duration and FE per tick |
 | `inputs` | NeoForge sized ingredients such as `{ "ingredient": "#c:plates/gold", "count": 1 }`, used up |
 | `catalysts` | Sized ingredients that must be present but are not used up |
@@ -603,6 +603,65 @@ as seen from the front.
 
 Machines find some parts by key, so a replacement layout should keep the
 shipped letters for ports, motors, coils, lenses and panels.
+
+### Machines from other mods
+
+A mod adds a machine by registering a block of the class `advRocketry.processing.ProcessingBlock`, and an
+item for it. The block's id is also the id of the machine and of its layout:
+
+```java
+BLOCKS.registerBlock("star_forge", properties -> new ProcessingBlock(STAR_FORGE_SOUND, false, properties));
+```
+
+The first argument is the sound the machine loops while running, or null for none. The second hides the
+parts of the formed machine, for machines with their own renderer. ARB supplies the block entity, the
+menu, the projector entry and the JEI category. The blockstate file must cover the properties `facing`
+and `state`, which is true while the machine is formed.
+
+`data/examplemod/adv_rocketry/multiblock/star_forge.json`:
+
+```json
+{
+  "controller": "examplemod:star_forge",
+  "keys": {
+    "I": { "any": ["adv_rocketry:block_item_input_block"] },
+    "L": { "any": ["adv_rocketry:block_fluid_input_block"] },
+    "O": { "any": ["adv_rocketry:block_item_output_block"] },
+    "P": { "any": ["adv_rocketry:block_energy_input_block"] },
+    "S": { "any": ["adv_rocketry:block_structure_block"] }
+  },
+  "layers": [
+    ["IcO", "LSP"]
+  ]
+}
+```
+
+The keys `K` and `M` change the recipe time: coils in `K` and motors in `M` multiply it, as in ARB's own
+machines. Use other letters for coils and motors that are only decoration.
+
+`data/examplemod/recipe/star_forge/nether_star.json`:
+
+```json
+{
+  "type": "adv_rocketry:processing",
+  "machine": "examplemod:star_forge",
+  "ticks": 200,
+  "energy": 100,
+  "inputs": [{ "ingredient": "minecraft:diamond", "count": 2 }],
+  "fluid_inputs": [{ "ingredient": "minecraft:water", "amount": 500 }],
+  "outputs": [{ "id": "minecraft:nether_star" }]
+}
+```
+
+**Custom model.** Pass true to hide the parts, and register a block entity renderer in
+`advRocketry.api.RegisterMachineRenderersEvent` on the client. It draws only while the machine is formed.
+Only ARB's own casing, hatches and other machine parts can be hidden.
+Override `getRenderBoundingBox` if the model reaches outside the controller block, or it disappears when
+the controller is out of view.
+
+```java
+event.register(STAR_FORGE.get(), StarForgeRenderer::new);
+```
 
 ## Tags
 

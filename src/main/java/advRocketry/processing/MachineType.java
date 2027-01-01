@@ -1,11 +1,14 @@
 package advRocketry.processing;
 
+import advRocketry.Main;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import java.util.Arrays;
 import java.util.List;
-import net.minecraft.util.StringRepresentable;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
-public enum MachineType implements StringRepresentable {
+public enum MachineType {
     LATHE("lathe", "lathe"),
     ROLLING_MACHINE("rolling_machine", "rollingmachine"),
     CRYSTALLIZER("crystallizer", "crystallizer"),
@@ -18,7 +21,8 @@ public enum MachineType implements StringRepresentable {
     ELECTRIC_ARC_FURNACE("electric_arc_furnace", "electricarcfurnace"),
     PLATE_PRESS("plate_press", null);
 
-    public static final Codec<MachineType> CODEC = StringRepresentable.fromEnum(MachineType::values);
+    public static final Codec<Identifier> ID_CODEC = Codec.STRING.comapFlatMap(MachineType::parse, MachineType::format);
+
     public static final List<MachineType> MULTIBLOCKS =
             Arrays.stream(values()).filter(MachineType::multiblock).toList();
 
@@ -34,6 +38,14 @@ public enum MachineType implements StringRepresentable {
         return id;
     }
 
+    public Identifier identifier() {
+        return Identifier.fromNamespaceAndPath(Main.MODID, id);
+    }
+
+    public boolean is(Identifier machine) {
+        return identifier().equals(machine);
+    }
+
     public String sound() {
         return sound;
     }
@@ -47,8 +59,18 @@ public enum MachineType implements StringRepresentable {
         return null;
     }
 
-    @Override
-    public String getSerializedName() {
-        return id;
+    public static DataResult<Identifier> parse(String id) {
+        Identifier machine = id.contains(":") ? Identifier.tryParse(id) : Identifier.tryBuild(Main.MODID, id);
+        return machine != null && exists(machine)
+                ? DataResult.success(machine)
+                : DataResult.error(() -> "Unknown machine " + id);
+    }
+
+    private static boolean exists(Identifier machine) {
+        return PLATE_PRESS.is(machine) || BuiltInRegistries.BLOCK.getValue(machine) instanceof ProcessingBlock;
+    }
+
+    private static String format(Identifier machine) {
+        return machine.getNamespace().equals(Main.MODID) ? machine.getPath() : machine.toString();
     }
 }

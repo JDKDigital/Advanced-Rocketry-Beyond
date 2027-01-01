@@ -3,7 +3,6 @@
 
 package advRocketry.compat.guideme;
 
-import advRocketry.Main;
 import advRocketry.compat.ProcessingDisplay;
 import advRocketry.processing.ProcessingRecipe;
 import advRocketry.processing.ProcessingRegistry;
@@ -21,7 +20,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,8 +39,7 @@ public final class ProcessingRecipeLayouts implements RecipeTypeMappingSupplier 
 
     public static LytBlock create(ProcessingDisplay display) {
         var recipe = display.recipe();
-        var controller = new ItemStack(BuiltInRegistries.ITEM.getValue(
-                Identifier.fromNamespaceAndPath(Main.MODID, recipe.machine().id())));
+        var controller = new ItemStack(BuiltInRegistries.ITEM.getValue(recipe.machine()));
         var details = new LytVBox();
         details.setGap(3);
         details.modifyStyle(style -> style.color(SymbolicColor.CRAFTING_RECIPE_TYPE));

@@ -58,8 +58,12 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
         super(ProcessingRegistry.BLOCK_ENTITY.get(), pos, state);
     }
 
-    public MachineType machine() {
-        return ((ProcessingBlock) getBlockState().getBlock()).machine();
+    public ProcessingBlock block() {
+        return (ProcessingBlock) getBlockState().getBlock();
+    }
+
+    public Identifier machine() {
+        return block().machine();
     }
 
     public boolean running() {
@@ -103,13 +107,13 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
     }
 
     @Override
-    protected String multiblockId() {
-        return machine().id();
+    protected Identifier multiblockId() {
+        return machine();
     }
 
     @Override
     public boolean hideParts() {
-        return true;
+        return block().hidesParts();
     }
 
     @Override
@@ -145,17 +149,18 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
                 .map(RecipeHolder::value)
                 .filter(recipe -> recipe instanceof ProcessingRecipe)
                 .map(recipe -> (ProcessingRecipe) recipe)
-                .filter(recipe -> recipe.machine() == machine() && ProcessingRecipe.enabled(recipeId))
+                .filter(recipe -> recipe.machine().equals(machine()) && ProcessingRecipe.enabled(recipeId))
                 .orElse(null);
     }
 
     private void process() {
+        MachineType builtIn = block().builtIn();
         double maximumGravity = AdvancedRocketryConfig.crystallizerMaximumGravity();
-        if (machine() == MachineType.CRYSTALLIZER
+        if (builtIn == MachineType.CRYSTALLIZER
                 && maximumGravity > 0
                 && level instanceof ServerLevel serverLevel
                 && GalaxyData.get(serverLevel.getServer()).planet(serverLevel).gravity >= maximumGravity) return;
-        if (machine() == MachineType.CHEMICAL_REACTOR
+        if (builtIn == MachineType.CHEMICAL_REACTOR
                 && AdvancedRocketryConfig.enableOxygen()
                 && recipeId == null
                 && processSealing()) return;
@@ -178,7 +183,7 @@ public final class ProcessingBlockEntity extends MultiblockMachine implements Me
                 for (var port : getItemInTiles()) {
                     for (int slot = 0; slot < port.inventory.getSlots(); slot++) {
                         ProcessingRecipe candidate =
-                                MaterialRecipes.candidate(machine(), port.inventory.getStackInSlot(slot));
+                                MaterialRecipes.candidate(builtIn, port.inventory.getStackInSlot(slot));
                         if (candidate == null || !candidate.matches(input(), level)) continue;
                         dynamicRecipe = candidate;
                         recipe = candidate;

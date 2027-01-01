@@ -6,7 +6,6 @@ package advRocketry.processing.client;
 import advRocketry.Main;
 import advRocketry.client.effects.EffectProfiles;
 import advRocketry.processing.ProcessingBlockEntity;
-import advRocketry.processing.ProcessingRegistry;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -34,7 +33,7 @@ public final class MachineSounds {
         var client = Minecraft.getInstance();
         if (client.options.getSoundSourceVolume(SoundSource.BLOCKS) == 0
                 || client.options.getSoundSourceVolume(SoundSource.MASTER) == 0) return;
-        var sound = ProcessingRegistry.MACHINE_SOUNDS.get(machine.machine());
+        var sound = machine.block().sound();
         if (sound == null) return;
         var loop = new MachineLoop(machine, sound.get());
         SOUNDS.put(machine, loop);

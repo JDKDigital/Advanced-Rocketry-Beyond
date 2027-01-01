@@ -9,7 +9,6 @@ import advRocketry.life.client.SuitScreen;
 import advRocketry.orbit.AsteroidCatalog;
 import advRocketry.orbit.OrbitalRegistry;
 import advRocketry.processing.MachinePorts;
-import advRocketry.processing.MachineType;
 import advRocketry.processing.ProcessingBlockEntity;
 import advRocketry.processing.ProcessingRecipes;
 import advRocketry.processing.ProcessingRegistry;
@@ -36,10 +35,10 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
-/** Optional original eleven-machine JEI integration; no runtime dependency when JEI is absent. */
+/** Optional JEI integration for every machine; no runtime dependency when JEI is absent. */
 @JeiPlugin
 public final class ProcessingJeiPlugin implements IModPlugin {
-    private final Map<MachineType, IRecipeType<ProcessingDisplay>> types = new LinkedHashMap<>();
+    private final Map<Identifier, IRecipeType<ProcessingDisplay>> types = new LinkedHashMap<>();
     private List<ProcessingDisplay> recipes = List.of();
 
     @Override
@@ -57,24 +56,17 @@ public final class ProcessingJeiPlugin implements IModPlugin {
                 new RocketPropellantCategory(gui));
         recipes = ProcessingDisplay.collect();
         types.clear();
-        for (MachineType machine : MachineType.values()) {
-            var type = IRecipeType.create(Main.MODID, machine.id(), ProcessingDisplay.class);
+        ProcessingRegistry.machines().forEach((machine, block) -> {
+            IRecipeType<ProcessingDisplay> type = IRecipeType.create(machine, ProcessingDisplay.class);
             types.put(machine, type);
             registration.addRecipeCategories(new ProcessingCategory(
                     type,
-                    catalyst(machine),
+                    new ItemStack(block),
                     registration.getJeiHelpers().getGuiHelper(),
                     recipes.stream()
-                            .filter(display -> display.recipe().machine() == machine)
+                            .filter(display -> display.recipe().machine().equals(machine))
                             .toList()));
-        }
-    }
-
-    private static ItemStack catalyst(MachineType machine) {
-        return new ItemStack(
-                machine.multiblock()
-                        ? ProcessingRegistry.MACHINE_BLOCKS.get(machine).get()
-                        : ProcessingRegistry.part(machine.id()));
+        });
     }
 
     @Override
@@ -97,7 +89,7 @@ public final class ProcessingJeiPlugin implements IModPlugin {
         types.forEach((machine, type) -> registration.addRecipes(
                 type,
                 recipes.stream()
-                        .filter(display -> display.recipe().machine() == machine)
+                        .filter(display -> display.recipe().machine().equals(machine))
                         .toList()));
     }
 
@@ -112,7 +104,8 @@ public final class ProcessingJeiPlugin implements IModPlugin {
         RocketRegistry.parts()
                 .filter(part -> part.kind == RocketPartBlock.Kind.ENGINE)
                 .forEach(part -> registration.addRecipeCatalyst(new ItemStack(part), RocketPropellantCategory.TYPE));
-        types.forEach((machine, type) -> registration.addRecipeCatalyst(catalyst(machine), type));
+        ProcessingRegistry.machines()
+                .forEach((machine, block) -> registration.addRecipeCatalyst(new ItemStack(block), types.get(machine)));
     }
 
     @SuppressWarnings("unchecked")

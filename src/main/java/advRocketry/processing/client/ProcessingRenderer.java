@@ -44,6 +44,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
     private static final int NO_OVERLAY = OverlayTexture.NO_OVERLAY;
 
     private final ItemModelResolver items;
+    private final Map<ProcessingBlock, BlockEntityRenderer<ProcessingBlockEntity, ?>> custom = new HashMap<>();
 
     public static final class State extends BlockEntityRenderState {
         MachineType machine;
@@ -61,10 +62,32 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
         boolean showItem;
         final ItemStackRenderState item = new ItemStackRenderState();
         FormedDeckRenderer.Plan slabs;
+        CustomModel<?> custom;
     }
 
-    public ProcessingRenderer(BlockEntityRendererProvider.Context context) {
+    private record CustomModel<S extends BlockEntityRenderState>(
+            BlockEntityRenderer<ProcessingBlockEntity, S> renderer, S state) {
+        void submit(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            renderer.submit(state, pose, collector, camera);
+        }
+    }
+
+    public ProcessingRenderer(
+            BlockEntityRendererProvider.Context context,
+            Map<ProcessingBlock, BlockEntityRendererProvider<ProcessingBlockEntity, ?>> providers) {
         items = context.itemModelResolver();
+        providers.forEach((machine, provider) -> custom.put(machine, provider.create(context)));
+    }
+
+    private static <S extends BlockEntityRenderState> CustomModel<S> extract(
+            BlockEntityRenderer<ProcessingBlockEntity, S> renderer,
+            ProcessingBlockEntity tile,
+            float partialTick,
+            Vec3 cameraPosition,
+            ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        S state = renderer.createRenderState();
+        renderer.extractRenderState(tile, state, partialTick, cameraPosition, breakProgress);
+        return new CustomModel<>(renderer, state);
     }
 
     public static void clearModels() {
@@ -86,7 +109,16 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
 
     @Override
     public AABB getRenderBoundingBox(ProcessingBlockEntity tile) {
-        return new AABB(tile.getBlockPos()).inflate(6);
+        var renderer = custom.get(tile.block());
+        return renderer == null ? new AABB(tile.getBlockPos()).inflate(6) : renderer.getRenderBoundingBox(tile);
+    }
+
+    @Override
+    public boolean shouldRender(ProcessingBlockEntity tile, Vec3 cameraPosition) {
+        var renderer = custom.get(tile.block());
+        return renderer == null
+                ? BlockEntityRenderer.super.shouldRender(tile, cameraPosition)
+                : renderer.shouldRender(tile, cameraPosition);
     }
 
     @Override
@@ -98,7 +130,7 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
             ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderState.extractBase(tile, state, breakProgress);
         var level = tile.getLevel();
-        state.machine = tile.machine();
+        state.machine = tile.block().builtIn();
         state.formed = tile.getBlockState().getValue(ProcessingBlock.FORMED);
         state.facing = tile.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         state.running = tile.running();
@@ -108,11 +140,15 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
         state.progressTicks = tile.progressTicks();
         state.showItem = false;
         state.slabs = null;
+        state.custom = null;
         state.item.clear();
         if (!state.formed || level == null) return;
         state.frontLight =
                 LevelRenderer.getLightCoords(level, tile.getBlockPos().relative(state.facing));
+        var renderer = custom.get(tile.block());
+        if (renderer != null) state.custom = extract(renderer, tile, partialTick, cameraPosition, breakProgress);
         MachineType machine = state.machine;
+        if (machine == null) return;
         if (machine == MachineType.PRECISION_LASER_ETCHER) state.slabs = FormedMaterialRenderer.slabs(tile.structure());
         if (machine == MachineType.ELECTRIC_ARC_FURNACE)
             state.arcLight =
@@ -147,14 +183,15 @@ public final class ProcessingRenderer implements BlockEntityRenderer<ProcessingB
 
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        submitMachine(state, pose, collector);
+        if (state.custom != null) state.custom.submit(pose, collector, camera);
+        else submitMachine(state, pose, collector);
         MachineIndicators.render(
                 collector, pose, state.facing, state.running, state.progress, Vec3.atCenterOf(state.blockPos));
     }
 
     private void submitMachine(State state, PoseStack pose, SubmitNodeCollector collector) {
         MachineType machine = state.machine;
-        if (!state.formed) return;
+        if (!state.formed || machine == null) return;
         if (machine == MachineType.PRECISION_LASER_ETCHER)
             FormedMaterialRenderer.submitSlabs(state.slabs, collector, pose);
         if (machine == MachineType.ELECTRIC_ARC_FURNACE) {

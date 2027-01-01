@@ -26,13 +26,14 @@ public final class MachineRecipesTag extends BlockTagCompiler {
     @Override
     protected void compile(PageCompiler compiler, LytBlockContainer parent, MdxJsxElementFields element) {
         String machine = element.getAttributeString("machine", "");
+        Identifier machineId = MachineType.parse(machine).result().orElse(null);
         String item = element.getAttributeString("item", "");
         String kind = element.getAttributeString("kind", "all");
         var itemId = Identifier.tryParse(item);
         ItemStack result = itemId == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.getValue(itemId));
         boolean found = false;
         for (var display : ProcessingDisplay.collect()) {
-            if (!machine.isEmpty() && display.recipe().machine() != MachineType.byId(machine)) continue;
+            if (!machine.isEmpty() && !display.recipe().machine().equals(machineId)) continue;
             if (kind.equals("sealing") && display.armorOutput().isEmpty()) continue;
             if (kind.equals("processing") && !display.armorOutput().isEmpty()) continue;
             if (!item.isEmpty() && (result.isEmpty() || !produces(display, result))) continue;

@@ -27,7 +27,7 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import org.jetbrains.annotations.Nullable;
 
 public record ProcessingRecipe(
-        MachineType machine,
+        Identifier machine,
         int ticks,
         int energy,
         List<SizedIngredient> inputs,
@@ -40,7 +40,7 @@ public record ProcessingRecipe(
         implements Recipe<ProcessingInput> {
     public static final MapCodec<ProcessingRecipe> MAP_CODEC = RecordCodecBuilder.<ProcessingRecipe>mapCodec(instance ->
                     instance.group(
-                                    MachineType.CODEC.fieldOf("machine").forGetter(ProcessingRecipe::machine),
+                                    MachineType.ID_CODEC.fieldOf("machine").forGetter(ProcessingRecipe::machine),
                                     Codec.intRange(1, Integer.MAX_VALUE)
                                             .fieldOf("ticks")
                                             .forGetter(ProcessingRecipe::ticks),
@@ -97,7 +97,7 @@ public record ProcessingRecipe(
             List<SizedIngredient> inputs,
             List<SizedFluidIngredient> fluidInputs,
             List<ProcessingOutput> outputs) {
-        this(machine, ticks, energy, inputs, List.of(), fluidInputs, outputs, List.of(), List.of(), 0);
+        this(machine.identifier(), ticks, energy, inputs, List.of(), fluidInputs, outputs, List.of(), List.of(), 0);
     }
 
     public record WeightedOutput(ProcessingOutput output, int weight) {
@@ -240,7 +240,7 @@ public record ProcessingRecipe(
 
     @Override
     public boolean matches(ProcessingInput input, Level level) {
-        return input.machine() == machine
+        return input.machine().equals(machine)
                 && outputsResolvable()
                 && available(requiredItems(), fluidInputs, input.items(), input.fluids());
     }

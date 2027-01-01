@@ -3,12 +3,20 @@ package advRocketry.processing;
 import advRocketry.TestMultiblocks;
 import advRocketry.testing.GameTest;
 import advRocketry.testing.GameTestHolder;
+import advRocketry.testing.TestMachines;
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 @GameTestHolder("adv_rocketry")
 public final class ProcessingTests {
@@ -89,5 +97,65 @@ public final class ProcessingTests {
             helper.assertTrue(input.inventory.getStackInSlot(0).isEmpty(), "Input not consumed");
             helper.assertTrue(power.energyStorage.getEnergyStored() == 4000, "Wrong energy consumption");
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void recipesNameTheirMachine(GameTestHelper helper) {
+        for (String id : new String[] {"lathe", "plate_press", "machine_type_test:star_forge"}) {
+            var machine = MachineType.ID_CODEC
+                    .parse(JsonOps.INSTANCE, new JsonPrimitive(id))
+                    .getOrThrow();
+            helper.assertTrue(machine.toString().equals(id.contains(":") ? id : "adv_rocketry:" + id), "Misread " + id);
+            var written =
+                    MachineType.ID_CODEC.encodeStart(JsonOps.INSTANCE, machine).getOrThrow();
+            helper.assertTrue(written.getAsString().equals(id), id + " was written as " + written);
+        }
+        for (String id : new String[] {"star_forge", "minecraft:stone", "not an id"})
+            helper.assertTrue(MachineType.parse(id).isError(), id + " is not a machine");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void machineFromAnotherModRunsAndReloads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos anchor = helper.absolutePos(ANCHOR);
+        var block = BuiltInRegistries.BLOCK.getValue(TestMachines.STAR_FORGE);
+        level.setBlock(anchor, block.defaultBlockState(), 2);
+        var machine = helper.<ProcessingBlockEntity>getBlockEntity(ANCHOR, ProcessingBlockEntity.class);
+        for (var cell : machine.structure().cells())
+            if (!cell.pos().equals(anchor))
+                level.setBlock(cell.pos(), cell.key().blocks().getFirst().defaultBlockState(), 2);
+        helper.assertTrue(machine.scanStructure(), "Did not form");
+        var casing = level.getBlockState(machine.structure().first('S'));
+        helper.assertTrue(!casing.getValue(MachinePartBlock.ASSEMBLED), "Casing is hidden without a renderer");
+
+        var input = machine.getItemInTiles().getFirst();
+        var fluid = machine.getFluidInTiles().getFirst();
+        var output = machine.getItemOutTiles().getFirst();
+        var power = machine.getEnergyInputTiles().getFirst();
+        input.inventory.setStackInSlot(0, new ItemStack(Items.DIAMOND, 2));
+        fluid.myTank.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+        power.energyStorage.receiveEnergy(1000, false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.progressTicks() > 5, "Did not start"))
+                .thenExecute(() -> {
+                    int progress = machine.progressTicks();
+                    var saved = machine.saveWithFullMetadata(level.registryAccess());
+                    level.removeBlockEntity(anchor);
+                    var loaded =
+                            BlockEntity.loadStatic(anchor, level.getBlockState(anchor), saved, level.registryAccess());
+                    helper.assertTrue(loaded instanceof ProcessingBlockEntity, "Did not load");
+                    level.setBlockEntity(loaded);
+                    var reloaded = helper.<ProcessingBlockEntity>getBlockEntity(ANCHOR, ProcessingBlockEntity.class);
+                    helper.assertTrue(reloaded != machine && reloaded.progressTicks() == progress, "Lost its progress");
+                })
+                .thenWaitUntil(() ->
+                        helper.assertTrue(output.inventory.getStackInSlot(0).is(Items.NETHER_STAR), "No result yet"))
+                .thenExecute(() -> {
+                    helper.assertTrue(input.inventory.getStackInSlot(0).isEmpty(), "Input not consumed");
+                    helper.assertTrue(fluid.myTank.getFluidAmount() == 500, "Wrong fluid consumption");
+                    helper.assertTrue(power.energyStorage.getEnergyStored() == 600, "Wrong energy consumption");
+                })
+                .thenSucceed();
     }
 }
