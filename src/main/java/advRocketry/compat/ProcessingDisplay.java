@@ -152,7 +152,8 @@ public record ProcessingDisplay(Identifier id, ProcessingRecipe recipe, ItemStac
                     if (recipe == null
                             || material == null
                             || result.stream()
-                                    .anyMatch(display -> display.recipe().machine() == machine
+                                    .anyMatch(display -> machine.is(
+                                                    display.recipe().machine())
                                             && !display.recipe().inputs().isEmpty()
                                             && display.recipe()
                                                     .inputs()

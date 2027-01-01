@@ -4,9 +4,13 @@
 package advRocketry.processing;
 
 import advRocketry.util.Texts;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -22,27 +26,56 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 public final class ProcessingBlock extends Block implements EntityBlock {
     public static final BooleanProperty FORMED = BooleanProperty.create("state");
-    private final MachineType machine;
+    private final @Nullable MachineType builtIn;
+    private final @Nullable Supplier<SoundEvent> sound;
+    private final boolean hidesParts;
 
     public ProcessingBlock(MachineType machine, Properties properties) {
+        this(machine, ProcessingRegistry.MACHINE_SOUNDS.get(machine), true, properties);
+    }
+
+    public ProcessingBlock(@Nullable Supplier<SoundEvent> sound, boolean hidesParts, Properties properties) {
+        this(null, sound, hidesParts, properties);
+    }
+
+    private ProcessingBlock(
+            @Nullable MachineType builtIn,
+            @Nullable Supplier<SoundEvent> sound,
+            boolean hidesParts,
+            Properties properties) {
         super(properties);
-        this.machine = machine;
+        this.builtIn = builtIn;
+        this.sound = sound;
+        this.hidesParts = hidesParts;
         registerDefaultState(stateDefinition
                 .any()
                 .setValue(FORMED, false)
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
     }
 
-    public MachineType machine() {
-        return machine;
+    public Identifier machine() {
+        return BuiltInRegistries.BLOCK.getKey(this);
+    }
+
+    public @Nullable MachineType builtIn() {
+        return builtIn;
+    }
+
+    public @Nullable Supplier<SoundEvent> sound() {
+        return sound;
+    }
+
+    public boolean hidesParts() {
+        return hidesParts;
     }
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return machine == MachineType.ELECTRIC_ARC_FURNACE && state.getValue(FORMED)
+        return builtIn == MachineType.ELECTRIC_ARC_FURNACE && state.getValue(FORMED)
                 ? RenderShape.INVISIBLE
                 : RenderShape.MODEL;
     }

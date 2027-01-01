@@ -203,7 +203,7 @@ abstract class ModRecipeHelpers {
         output.accept(
                 key(path),
                 new ProcessingRecipe(
-                        machineType(machine),
+                        machine(machine),
                         ticks,
                         energy,
                         inputs.stream()
@@ -231,9 +231,9 @@ abstract class ModRecipeHelpers {
                 null);
     }
 
-    static MachineType machineType(String id) {
+    static Identifier machine(String id) {
         MachineType type = MachineType.byId(id);
         if (type == null) throw new IllegalStateException("Unknown machine " + id);
-        return type;
+        return type.identifier();
     }
 }

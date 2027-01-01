@@ -1,0 +1,9 @@
+{
+  "type": "adv_rocketry:processing",
+  "machine": "machine_type_test:star_forge",
+  "ticks": 40,
+  "energy": 10,
+  "inputs": [{ "ingredient": "minecraft:diamond", "count": 2 }],
+  "fluid_inputs": [{ "ingredient": "minecraft:water", "amount": 500 }],
+  "outputs": [{ "id": "minecraft:nether_star" }]
+}

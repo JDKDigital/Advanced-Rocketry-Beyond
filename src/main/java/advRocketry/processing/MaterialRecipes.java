@@ -14,12 +14,13 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import org.jspecify.annotations.Nullable;
 
 /** Original cross-mod plate and rod recipes, resolved from modern common material tags. */
 public final class MaterialRecipes {
     private MaterialRecipes() {}
 
-    public static ProcessingRecipe candidate(MachineType machine, ItemStack input) {
+    public static ProcessingRecipe candidate(@Nullable MachineType machine, ItemStack input) {
         if (input.isEmpty() || machine != MachineType.ROLLING_MACHINE && machine != MachineType.LATHE) return null;
         for (TagKey<Item> tag : input.typeHolder().tags().toList()) {
             Identifier id = tag.location();

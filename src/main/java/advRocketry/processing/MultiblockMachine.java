@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -28,7 +29,7 @@ public abstract class MultiblockMachine extends TagBlockEntity {
         super(type, pos, state);
     }
 
-    protected abstract String multiblockId();
+    protected abstract Identifier multiblockId();
 
     public abstract boolean hideParts();
 
