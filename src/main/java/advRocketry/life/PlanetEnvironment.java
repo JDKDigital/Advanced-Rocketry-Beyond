@@ -17,6 +17,8 @@ import advRocketry.space.Milestone;
 import advRocketry.space.Planet;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,8 +46,11 @@ public final class PlanetEnvironment {
 
     private PlanetEnvironment() {}
 
-    static boolean atmosphereBypass(EntityType<?> type) {
-        return type.builtInRegistryHolder().is(ModTags.ATMOSPHERE_IMMUNE);
+    static boolean atmosphereBypass(Planet planet, EntityType<?> type) {
+        var holder = BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type);
+        if (holder.is(ModTags.ATMOSPHERE_IMMUNE)) return true;
+        if (type == EntityType.PLAYER) return false;
+        return planet.atmosphereImmune.stream().anyMatch(entry -> entry.matches(holder, Registries.ENTITY_TYPE));
     }
 
     public static void checkSpawn(MobSpawnEvent.PositionCheck event) {
@@ -56,16 +61,16 @@ public final class PlanetEnvironment {
         var mob = event.getEntity();
         var planet = GalaxyData.get(level.getServer()).planet(level);
         if (!planet.breathable()
-                && !atmosphereBypass(mob.getType())
+                && !atmosphereBypass(planet, mob.getType())
                 && !SealedRooms.breathable(level, mob.blockPosition()))
             event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
     }
 
-    private static boolean isExempt(LivingEntity living) {
+    private static boolean isExempt(LivingEntity living, Planet planet) {
         return living instanceof Player player && (player.isCreative() || player.isSpectator())
                 || ProcessingFluids.isInLava(living)
                 || living.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())
-                || atmosphereBypass(living.getType())
+                || atmosphereBypass(planet, living.getType())
                 || living.getVehicle() instanceof RocketEntity
                 || living.getVehicle() instanceof ElevatorCapsule;
     }
@@ -101,10 +106,10 @@ public final class PlanetEnvironment {
                 || living instanceof ServerPlayer
                 || !(living.level() instanceof ServerLevel level)
                 || level.getGameTime() % 10 != 0
-                || !AdvancedRocketryConfig.enableOxygen()
-                || isExempt(living)) return;
+                || !AdvancedRocketryConfig.enableOxygen()) return;
         var planet = GalaxyData.get(level.getServer()).planet(level);
-        if (level.getGameTime() % cadence(planet) == 0) applyAtmosphere(living, level, planet);
+        if (level.getGameTime() % cadence(planet) == 0 && !isExempt(living, planet))
+            applyAtmosphere(living, level, planet);
     }
 
     private static void applyAtmosphere(LivingEntity living, ServerLevel level, Planet planet) {
@@ -152,12 +157,11 @@ public final class PlanetEnvironment {
     }
 
     public static void preventNarcosisJump(LivingEvent.LivingJumpEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || !AdvancedRocketryConfig.enableOxygen()
-                || isExempt(player)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || !AdvancedRocketryConfig.enableOxygen()) return;
         var level = player.level();
         var planet = GalaxyData.get(player.level().getServer()).planet(level);
-        if (planet.oxygen
+        if (isExempt(player, planet)
+                || planet.oxygen
                 || planet.atmosphere <= 800
                 || SealedRooms.breathable(level, SealedRooms.breathingPosition(player))) return;
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
@@ -214,7 +218,7 @@ public final class PlanetEnvironment {
         if (bootArmor.getItem() instanceof SpaceSuitItem boots
                 && boots.countModule(bootArmor, "padded_boots_upgrade") > 0
                 && (!AdvancedRocketryConfig.lowGravityBoots() || planet.gravity < 1)) player.fallDistance = 0;
-        if (!AdvancedRocketryConfig.enableOxygen() || isExempt(player)) return;
+        if (!AdvancedRocketryConfig.enableOxygen() || isExempt(player, planet)) return;
         Frostbite.tick(player, player.level(), planet);
         if (player.level().getGameTime() % cadence(planet) == 0) applyAtmosphere(player, player.level(), planet);
     }

@@ -269,6 +269,9 @@ position `x` and `z`, `black_hole`, `companions` (each with `temperature`,
   optional `data` compound for the spawned mob. Each entry spawns in its mob's own category, so
   monsters follow the usual monster spawn rules. `excluded_spawns` lists entity types, by id or `#`
   tag, removed from the spawns the planet's biomes provide; its own `spawns` still apply.
+  `atmosphere_immune` lists entity types, by id or `#` tag, that spawn on this planet and live there
+  unharmed even if its atmosphere isn't breathable. It never covers players. To make a mob immune on
+  every planet, use the `adv_rocketry:atmosphere_immune` entity type tag instead.
 
 Planet terrain uses AR's density fields for continents, ridges, warped channels,
 chambers and tunnels, alongside native carvers. Caves default to enabled.
